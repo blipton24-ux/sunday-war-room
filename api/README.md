@@ -57,6 +57,24 @@ python -m venv .venv
 Integration tests use the separate `swr_test` database and rebuild it from the
 Alembic migrations on every run, so the migrations are exercised too.
 
+## Model work in Linux (the `ml` service)
+Windows Smart App Control can block XGBoost's library (`WinError 4551: An Application Control
+policy has blocked this file`); when it does, anything that trains or loads the model fails on
+Windows. The `ml` service runs the same code in Linux, with the live code mounted (no rebuild per
+edit) and run caches in the git-ignored `api/.ml-runs/` (`/runs` inside):
+```bash
+docker compose --profile tools build ml                      # after pyproject.toml or uv.lock change
+docker compose --profile tools run --rm ml pytest -q tests/unit
+MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm ml \
+  python -m app.scripts.evaluate_ml --cache /runs/x.pkl --report /runs/x.md
+MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm ml \
+  python -m app.scripts.compare_ml_runs --base /runs/a.pkl --cand /runs/b.pkl
+```
+`MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `/runs/...` into a Windows path. The service
+sets `OMP_NUM_THREADS=8`: with all 16 of the VM's shared CPUs, XGBoost's threads fight and a
+realistic model took 40 s instead of 1.2 s. A four-season evaluation takes over an hour; keep
+the machine plugged in and awake.
+
 ## API contract
 `api/openapi.json` is committed and is what the web app's TypeScript client is generated from.
 After changing any route, request or response model:

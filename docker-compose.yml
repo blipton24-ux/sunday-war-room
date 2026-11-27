@@ -112,5 +112,31 @@ services:
       retries: 6
       start_period: 10s
 
+  # Model work and tests in Linux (never started by `up`): XGBoost runs here because Windows
+  # Smart App Control can block its library. The live code is mounted, so no rebuild per edit.
+  #   docker compose run --rm ml pytest -q tests/unit
+  #   docker compose run --rm ml python -m app.scripts.evaluate_ml --cache /runs/x.pkl
+  ml:
+    profiles: ["tools"]
+    build:
+      context: ./api
+      target: test
+    image: sunday-war-room-api-test
+    environment:
+      <<: *api-env
+      # XGBoost's threads fight over the VM's 16 shared CPUs: 16 threads trained a realistic
+      # model in 40 s, 8 threads in 1.2 s (measured 2026-11-27).
+      OMP_NUM_THREADS: "8"
+    volumes:
+      - ./api/app:/app/app
+      - ./api/tests:/app/tests
+      - ./api/alembic:/app/alembic
+      - ./api/benchmarks:/app/benchmarks:ro
+      - ./api/.ml-runs:/runs
+      - ./docs:/docs
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:

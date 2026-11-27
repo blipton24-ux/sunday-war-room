@@ -132,7 +132,7 @@ What is left after M-29 and M-35, in order, with each owner decision placed befo
 
 | Step | Work | Decisions first | Long runs |
 |---|---|---|---|
-| 7c | Tuning run ([ADR-070](../Decisions/ADR-070-P4-Tuning-Run-Grid-Targets-History.md)): grid of 24 (M-26), then training from 2012 against 2016 (M-31); every target keeps its model (M-27 stays open for play-by-play) | D1 (decided) | one or two evaluations (the wider grid roughly doubles training time) |
+| ~~7c~~ | **Done 2026-11-27:** tuning run ([ADR-070](../Decisions/ADR-070-P4-Tuning-Run-Grid-Targets-History.md)): grid of 24 (M-26) and training from 2013 (M-31) both changed nothing beyond chance, so neither is kept; every target keeps its model (M-27 stays open for play-by-play). Model runs now go through the `ml` Docker service (`api/README.md`) and `compare_ml_runs` | D1 (decided) | one or two evaluations (the wider grid roughly doubles training time) |
 | 7d | Play-by-play counts ([ADR-071](../Decisions/ADR-071-P4-Play-By-Play-Counts-Only.md)): goal-line and red-zone touches and targets (M-24), then the scoring rules it unlocks (M-12, M-17) | D2 (decided) | download, then one evaluation |
 | 7e | New signals (M-33: Next Gen Stats, route participation, changed teams, averaged seeds); re-measure the ordering gap to Sleeper (M-28). No blend with 1.0.0 ([ADR-072](../Decisions/ADR-072-P4-One-Model-No-Blend.md)) | none | one evaluation each |
 | 8 | Ranges refit on the final model's misses, per position and scoring family (M-08) | none ([ADR-031](../Decisions/ADR-031-Approved-Reuses.md)) | short |

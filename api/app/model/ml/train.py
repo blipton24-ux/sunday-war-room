@@ -44,7 +44,8 @@ BASE_PARAMS: dict[str, Any] = {
     "seed": SEED,
     "verbosity": 0,
 }
-# Candidate settings tried for every model; the held-back season picks one.
+# Candidate settings tried for every model; the held-back season picks one. A wider grid of 24
+# (depth 7, leaf 500 added) changed nothing beyond chance and is not kept (ADR-070 result).
 GRID: tuple[dict[str, Any], ...] = tuple(
     {"max_depth": depth, "min_child_weight": leaf, "colsample_bytree": columns}
     for depth in (3, 5)
