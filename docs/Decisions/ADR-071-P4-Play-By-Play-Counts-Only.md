@@ -31,6 +31,11 @@ nflverse publishes play-by-play per season through the `nflreadpy` library alrea
 ## Why
 Only the counts are needed, and re-downloading a season is cheap, so storing every play buys little while making the database ten times larger for deployment.
 
+## Result
+Built 2026-11-28: `nflverse.load_play_usage` and the tables `player_week_usage` and `team_week_usage` (2016-2026 loaded, about 2,100-2,500 red-zone targets a season; 3.25 red-zone drives per team per game in 2025), in the daily refresh. Tried as model inputs, each for the last 3 games, the season so far and last season: share of the team's red-zone targets, share of its carries inside the 10 and inside the 5, end-zone targets per game, and team red-zone drives per game; the leak test was extended to scramble the counts.
+
+Against the model without them, same four test seasons and games (`compare_ml_runs`): half PPR 5.472 to 5.472 (interval -0.014 to +0.013), full +0.003, standard +0.000; better in 2 of 4 seasons; rank accuracy 0.361 to 0.356. The touchdown-rate predictions themselves moved only tenths of a percent (WR -1.5% to -1.7% against the player's own average, RB rush -0.6% to -0.7%, QB rush +3.4% to +2.7%). **Not kept as model inputs** (owner, 2026-11-28): weekly touchdowns are mostly chance once target and carry shares and team scoring are known. The loader, tables and daily refresh are kept for the scoring rules (step 7d-2) and for showing red-zone usage later.
+
 ## Trade-offs accepted
 A count not foreseen now needs a re-download of every season (minutes, not hours). The daily refresh downloads about 20 MB more.
 

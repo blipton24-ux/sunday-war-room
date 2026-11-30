@@ -127,6 +127,8 @@ services:
       # XGBoost's threads fight over the VM's 16 shared CPUs: 16 threads trained a realistic
       # model in 40 s, 8 threads in 1.2 s (measured 2026-11-27).
       OMP_NUM_THREADS: "8"
+      # integration tests: their own database, reached by the service name inside compose
+      TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-swr}:${POSTGRES_PASSWORD:-swr}@db:5432/swr_test
     volumes:
       - ./api/app:/app/app
       - ./api/tests:/app/tests

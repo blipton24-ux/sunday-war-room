@@ -23,6 +23,8 @@ from app.db.models import (
     Player,
     PlayerBackground,
     PlayerWeekStats,
+    PlayerWeekUsage,
+    TeamWeekUsage,
 )
 from app.logging import get_logger
 from app.nfl_teams import defense_key
@@ -45,6 +47,7 @@ class NflverseFrames:
     injuries: pl.DataFrame | None = None
     depth: pl.DataFrame | None = None
     background: pl.DataFrame | None = None
+    usage: tuple[pl.DataFrame, pl.DataFrame] | None = None  # (players, teams), ADR-071
 
 
 def fetch_frames(seasons: Sequence[int]) -> NflverseFrames:
@@ -60,6 +63,7 @@ def fetch_frames(seasons: Sequence[int]) -> NflverseFrames:
         injuries=nflverse.load_injury_reports(seasons),
         depth=nflverse.load_depth_tiers(seasons),
         background=nflverse.load_player_background(),
+        usage=nflverse.load_play_usage(seasons),
     )
 
 
@@ -163,6 +167,18 @@ async def replace_depth_charts(db: AsyncSession, depth: pl.DataFrame) -> int:
     return len(rows)
 
 
+async def replace_play_usage(
+    db: AsyncSession, players: pl.DataFrame, teams: pl.DataFrame, seasons: Sequence[int]
+) -> int:
+    """Replace the loaded seasons' play-by-play counts (ADR-071). Deletes by the requested
+    seasons, so a season whose counts shrink never keeps stale rows."""
+    for model in (PlayerWeekUsage, TeamWeekUsage):
+        await db.execute(delete(model).where(model.season.in_(list(seasons))))
+    await _bulk_insert(db, PlayerWeekUsage, players.to_dicts())
+    await _bulk_insert(db, TeamWeekUsage, teams.to_dicts())
+    return players.height
+
+
 async def replace_player_background(db: AsyncSession, background: pl.DataFrame) -> int:
     """Every player at once: the source is one table, not split by season."""
     if background.is_empty():  # never wipe the table because a download came back empty
@@ -233,6 +249,7 @@ async def ingest_nflverse(db: AsyncSession, seasons: Sequence[int]) -> dict[str,
         marked = mark_played(frames.injuries, frames.snaps)
         injuries = await replace_injury_reports(db, marked)
     depth = await replace_depth_charts(db, frames.depth) if frames.depth is not None else 0
+    usage = await replace_play_usage(db, *frames.usage, seasons) if frames.usage is not None else 0
     background = (
         await replace_player_background(db, frames.background)
         if frames.background is not None
@@ -248,6 +265,7 @@ async def ingest_nflverse(db: AsyncSession, seasons: Sequence[int]) -> dict[str,
         "espn_ids": espn,
         "injury_reports": injuries,
         "depth_chart_weeks": depth,
+        "play_usage_weeks": usage,
         "player_background": background,
     }
     log.info("nflverse_ingested", seasons=list(seasons), **result)

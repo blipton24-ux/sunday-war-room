@@ -65,6 +65,7 @@ edit) and run caches in the git-ignored `api/.ml-runs/` (`/runs` inside):
 ```bash
 docker compose --profile tools build ml                      # after pyproject.toml or uv.lock change
 docker compose --profile tools run --rm ml pytest -q tests/unit
+docker compose --profile tools run --rm ml pytest -q tests/integration   # swr_test on `db`
 MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm ml \
   python -m app.scripts.evaluate_ml --cache /runs/x.pkl --report /runs/x.md
 MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm ml \

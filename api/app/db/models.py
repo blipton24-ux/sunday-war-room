@@ -375,6 +375,34 @@ class DepthChartWeek(Base):
     depth_tier: Mapped[int] = mapped_column(Integer)
 
 
+class PlayerWeekUsage(Base):
+    """Goal-line and red-zone usage per player-week, counted from nflverse play-by-play (P4,
+    ADR-071); the plays themselves are not stored. Only player-weeks with at least one count."""
+
+    __tablename__ = "player_week_usage"
+
+    gsis_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rz_targets: Mapped[int] = mapped_column(Integer)  # passes to him from the 20 or closer
+    ez_targets: Mapped[int] = mapped_column(Integer)  # air yards reaching the goal line
+    rz_carries: Mapped[int] = mapped_column(Integer)
+    carries_in10: Mapped[int] = mapped_column(Integer)
+    carries_in5: Mapped[int] = mapped_column(Integer)
+
+
+class TeamWeekUsage(Base):
+    """Red-zone drives per team-week (a drive with a run or pass snapped at the 20 or closer),
+    from nflverse play-by-play (ADR-071)."""
+
+    __tablename__ = "team_week_usage"
+
+    team: Mapped[str] = mapped_column(String(8), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rz_drives: Mapped[int] = mapped_column(Integer)
+
+
 class PlayerBackground(Base):
     """Facts about a player that do not change week to week, for every player nflverse knows,
     retired ones included (P4, ADR-063). Empty draft columns mean undrafted."""

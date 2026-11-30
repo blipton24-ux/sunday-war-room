@@ -297,6 +297,79 @@ def load_snap_shares(seasons: Sequence[int], ids: pl.DataFrame) -> pl.DataFrame:
     )
 
 
+RED_ZONE = 20  # yards from the opponent's goal line
+PBP_COLUMNS = ("season", "season_type", "week", "game_id", "posteam", "fixed_drive", "play_type",
+               "yardline_100", "two_point_attempt", "rusher_player_id", "receiver_player_id",
+               "air_yards")  # fmt: skip
+USAGE_COLUMNS = ("rz_targets", "ez_targets", "rz_carries", "carries_in10", "carries_in5")
+
+
+def load_play_usage(seasons: Sequence[int]) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Goal-line and red-zone usage from play-by-play, counts only (ADR-071).
+
+    Returns (player-week counts, team-week red-zone drives). Regular season only; penalty-wiped
+    plays (`no_play`) and two-point tries are left out. A red-zone target is a pass thrown to
+    him from the opponent's 20 or closer; an end-zone target is one whose air yards reach the
+    goal line; carries inside the 10 and 5 start at that yard line or closer. A team red-zone
+    drive has at least one run or pass snapped at the 20 or closer. Read one season at a time:
+    a season of plays is about 100 MB in memory, the counts a few hundred KB."""
+    players, teams = [], []
+    for season in seasons:
+        raw = nfl.load_pbp([season])
+        check_columns(raw, PBP_COLUMNS, "play_by_play")
+        _check_seasons(raw, [season], "play_by_play")
+        plays = raw.filter(
+            (pl.col("season_type") == "REG")
+            & pl.col("play_type").is_in(["run", "pass"])
+            & (pl.col("two_point_attempt").fill_null(0) == 0)
+            & pl.col("yardline_100").is_not_null()
+        ).select(*PBP_COLUMNS)
+        yl = pl.col("yardline_100")
+        targets = (
+            plays.filter(
+                (pl.col("play_type") == "pass") & pl.col("receiver_player_id").is_not_null()
+            )
+            .group_by(pl.col("receiver_player_id").alias("gsis_id"), "season", "week")
+            .agg(
+                (yl <= RED_ZONE).sum().alias("rz_targets"),
+                (pl.col("air_yards") >= yl).fill_null(False).sum().alias("ez_targets"),
+            )
+        )
+        carries = (
+            plays.filter((pl.col("play_type") == "run") & pl.col("rusher_player_id").is_not_null())
+            .group_by(pl.col("rusher_player_id").alias("gsis_id"), "season", "week")
+            .agg(
+                (yl <= RED_ZONE).sum().alias("rz_carries"),
+                (yl <= 10).sum().alias("carries_in10"),
+                (yl <= 5).sum().alias("carries_in5"),
+            )
+        )
+        both = targets.join(carries, on=["gsis_id", "season", "week"], how="full", coalesce=True)
+        players.append(
+            both.select(
+                "gsis_id", pl.col("season").cast(pl.Int64), pl.col("week").cast(pl.Int64),
+                *[pl.col(c).fill_null(0).cast(pl.Int64) for c in USAGE_COLUMNS],
+            ).filter(pl.sum_horizontal(*USAGE_COLUMNS) > 0)
+        )  # fmt: skip
+        teams.append(
+            plays.filter((yl <= RED_ZONE) & pl.col("posteam").is_not_null())
+            .group_by("posteam", "season", "week")
+            .agg(pl.struct("game_id", "fixed_drive").n_unique().alias("rz_drives"))
+            .select(
+                _canon("posteam").alias("team"), pl.col("season").cast(pl.Int64),
+                pl.col("week").cast(pl.Int64), pl.col("rz_drives").cast(pl.Int64),
+            )
+        )  # fmt: skip
+    empty_p = pl.DataFrame(schema={"gsis_id": pl.String, "season": pl.Int64, "week": pl.Int64,
+                                   **dict.fromkeys(USAGE_COLUMNS, pl.Int64)})  # fmt: skip
+    empty_t = pl.DataFrame(schema={"team": pl.String, "season": pl.Int64, "week": pl.Int64,
+                                   "rz_drives": pl.Int64})  # fmt: skip
+    return (
+        pl.concat(players) if players else empty_p,
+        pl.concat(teams) if teams else empty_t,
+    )
+
+
 def load_injury_reports(seasons: Sequence[int]) -> pl.DataFrame:
     """Weekly game-status injury reports, one row per player-week (regular season).
 
