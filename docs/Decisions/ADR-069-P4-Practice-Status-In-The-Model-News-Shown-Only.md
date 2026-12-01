@@ -54,4 +54,6 @@ The four-season points evaluation cannot see this change: it grades the "if he p
 ## Trade-offs accepted
 The ESPN endpoint is undocumented, like the ESPN scoreboard already used for live scores ([ADR-045](ADR-045-Live-Delivery-Polling.md)); it can change without notice, so the news line is optional. nflverse's practice report lags the teams' release by up to a day; a status that changes after the last refresh is caught by the live status work in step 10.
 
+**News line built in step 10f (2026-12-01), extended by [ADR-083](ADR-083-P4-Player-News-For-Every-Player-Archived.md):** every player gets this week's Rotowire note (not only injured ones), long injuries show the note since the injury began, and every note is archived so notes can be tested as a model input after a season.
+
 Related: [ADR-068](ADR-068-P4-Questionable-Players-Projected-If-Playing.md) · [ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)

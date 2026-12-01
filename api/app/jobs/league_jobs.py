@@ -29,7 +29,7 @@ from app.adapters.registry import adapter_for, espn_for, nfl_source, sleeper_dis
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun
 from app.jobs.tracking import create_run, run_tracked
 from app.logging import get_logger
-from app.services import late_injuries
+from app.services import late_injuries, news
 from app.services.credentials import (
     NEEDS_RECONNECT,
     OK,
@@ -287,6 +287,15 @@ async def scheduled_players_sync(ctx: Ctx) -> int | None:
     if not players_fetch_due(datetime.now(UTC)):
         return None
     return await sync_players_job(ctx)
+
+
+async def news_job(ctx: Ctx) -> dict[str, Any]:
+    """Every 3 hours (P4 step 10f, ADR-083): archive new Rotowire notes for every player the
+    followed leagues project; shown on the screens, never a model input."""
+    async with ctx["sessionmaker"]() as db, httpx.AsyncClient(timeout=20) as client:
+        result = await news.refresh(db, client, datetime.now(UTC))
+    log.info("news_refresh", **result)
+    return result
 
 
 async def late_injury_job(ctx: Ctx) -> dict[str, Any]:

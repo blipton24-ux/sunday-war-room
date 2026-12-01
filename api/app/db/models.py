@@ -274,6 +274,7 @@ class Player(Base):
     gameday_season: Mapped[int | None] = mapped_column(Integer)
     gameday_week: Mapped[int | None] = mapped_column(Integer)
     gameday_at: Mapped[datetime | None] = mapped_column(TZ)
+    news_checked_at: Mapped[datetime | None] = mapped_column(TZ)  # last news fetch (ADR-083)
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now(), onupdate=func.now())
 
 
@@ -416,6 +417,21 @@ class ModelTraining(Base):
     gate: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
     size_bytes: Mapped[int] = mapped_column(Integer)
     files: Mapped[bytes] = mapped_column(LargeBinary)  # train.to_bytes
+
+
+class PlayerNews(Base):
+    """Every Rotowire note fetched from ESPN's player news (P4 step 10f, ADR-083): an archive,
+    never deleted, so notes can be tested as a model input once a season has been kept. Shown
+    beside projections; not a model input now."""
+
+    __tablename__ = "player_news"
+
+    item_id: Mapped[str] = mapped_column(String(32), primary_key=True)  # ESPN's id
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
+    published: Mapped[datetime] = mapped_column(TZ, index=True)
+    headline: Mapped[str] = mapped_column(Text)
+    story: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
 
 
 class TeamWeekUsage(Base):

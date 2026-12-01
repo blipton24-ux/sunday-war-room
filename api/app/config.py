@@ -43,6 +43,8 @@ class Settings(BaseSettings):
     espn_scoreboard_url: str = "https://site.api.espn.com/apis/site/v2/sports/football/nfl"
     # ESPN's per-team injury feed (late injuries, P4 step 10d, ADR-074); undocumented too.
     espn_core_url: str = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl"
+    # ESPN's per-player news (Rotowire notes, P4 step 10f, ADR-069/083); undocumented too.
+    espn_news_url: str = "https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players"
 
     # ESPN fantasy API (ADR-053). The base URLs are overridden only by end-to-end tests, which
     # serve recorded league responses from a local stand-in.

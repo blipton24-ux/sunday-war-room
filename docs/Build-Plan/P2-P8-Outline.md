@@ -18,7 +18,7 @@ Decided and planned, restarted 2026-11-14: [P4 Build Plan](P4-Build-Plan.md) ([A
 
 ## P5 — AI assistant + strategy tendencies
 - Decide: news sources, embedding provider, daily message limit ([Open Questions](../Specs/Open-Questions.md) #9–11).
-- News ingestion + chunking + embeddings into pgvector; news badges on players.
+- News ingestion + chunking + embeddings into pgvector; news badges on players. ESPN's Rotowire notes are already fetched and archived for every projected player since P4 step 10f ([ADR-083](../Decisions/ADR-083-P4-Player-News-For-Every-Player-Archived.md)): the assistant explains them ("why is Allgeier up this week?").
 - Agent loop in FastAPI: Claude via the Anthropic API with read-only tools (matchup, projections, waivers, trades, `search_news`); streaming responses to the Chat tab.
 - Guardrails: quote verification, per-user limits, usage tracking, eval set of example questions with expected tool calls.
 - **Strategy tendencies** (new scope): decide what a manager's tendencies are measured from, where badges and nudges appear, and whether anything is reused from earlier projects (ADR-002).

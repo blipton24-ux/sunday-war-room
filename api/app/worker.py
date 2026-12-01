@@ -21,6 +21,7 @@ from app.jobs.league_jobs import (
     connect_sleeper,
     late_injury_job,
     live_update_job,
+    news_job,
     probe_espn,
     scheduled_players_sync,
     sync_all_leagues,
@@ -78,6 +79,8 @@ class WorkerSettings:
             cron(scheduled_players_sync, hour={9, 15, 16}, minute={15, 45}),
             # Every 15 minutes: game-day statuses for teams kicking off within two hours.
             cron(late_injury_job, minute={0, 15, 30, 45}, unique=True, timeout=600),
+            # Every 3 hours: Rotowire notes for every projected player (ADR-083).
+            cron(news_job, hour=set(range(0, 24, 3)), minute=40, unique=True, timeout=600),
             # Daily: nflverse publishes stats overnight after games (Tuesday run catches MNF).
             cron(ingest_nflverse_job, hour={10}, minute=0),
         ]

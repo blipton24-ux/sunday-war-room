@@ -44,6 +44,7 @@ from app.schemas import (
     LineupOut,
     MatchupOut,
     MoveOut,
+    NewsOut,
     PlayerLine,
     PlayerProjectionOut,
     ProjectionOut,
@@ -54,6 +55,7 @@ from app.schemas import (
 )
 from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
+from app.services.news import PickedNote, week_news
 from app.services.projections import GameInfo, has_kicked_off, week_games
 from app.services.versions import choose_projections, shown_version
 
@@ -73,6 +75,7 @@ class WeekData:
     now: datetime
     live: dict[str, LiveGame] = field(default_factory=dict)  # team -> ESPN game state
     live_points: dict[int, float] = field(default_factory=dict)  # platform points so far
+    news: dict[int, PickedNote] = field(default_factory=dict)  # player_id -> note (ADR-083)
 
 
 def headshot(p: Player) -> str | None:
@@ -121,8 +124,10 @@ async def load_week(
         if p.nfl_team in final_teams and pid not in actuals:
             actuals[pid] = 0.0
     live = await live_games_for_week(db, league.season, week)
+    statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
+    news = await week_news(db, list(players.values()), league.season, week, statuses)
     return WeekData(league, week, key, players, projections, games, actuals, final_teams,
-                    datetime.now(UTC), live)  # fmt: skip
+                    datetime.now(UTC), live, news=news)  # fmt: skip
 
 
 async def _final_teams(db: AsyncSession, season: int, week: int) -> set[str]:
@@ -182,7 +187,16 @@ def player_line(w: WeekData, player_id: int, slot: str) -> PlayerLine:
         game_detail=live.detail if live is not None and status != "upcoming" else None,
         has_ball=bool(live and status == "in_progress" and live.possession == p.nfl_team),
         remaining_fraction=remaining,
+        news=news_out(w.news.get(p.id)),
     )
+
+
+def news_out(picked: PickedNote | None) -> NewsOut | None:
+    if picked is None:
+        return None
+    n = picked.note
+    return NewsOut(headline=n.headline, story=n.story, published=n.published,
+                   this_week=picked.this_week)  # fmt: skip
 
 
 def sim_player(line: PlayerLine, floor: float) -> SimPlayer:

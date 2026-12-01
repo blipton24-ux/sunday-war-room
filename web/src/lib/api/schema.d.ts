@@ -705,6 +705,24 @@ export interface components {
             to_slot: string;
         };
         /**
+         * NewsOut
+         * @description A Rotowire note from ESPN, shown beside the projection; never a model input (ADR-083).
+         *     `this_week`: posted since his team's last game; else an older note about his current injury.
+         */
+        NewsOut: {
+            /** Headline */
+            headline: string;
+            /** Story */
+            story: string;
+            /**
+             * Published
+             * Format: date-time
+             */
+            published: string;
+            /** This Week */
+            this_week: boolean;
+        };
+        /**
          * PlatformOut
          * @description A connected platform account. Never carries the stored credentials.
          */
@@ -755,6 +773,7 @@ export interface components {
             has_ball: boolean;
             /** Remaining Fraction */
             remaining_fraction?: number | null;
+            news?: components["schemas"]["NewsOut"] | null;
         };
         /** PlayerProjectionOut */
         PlayerProjectionOut: {

@@ -144,6 +144,16 @@ class ProjectionOut(Schema):
     expected: float | None = None
 
 
+class NewsOut(Schema):
+    """A Rotowire note from ESPN, shown beside the projection; never a model input (ADR-083).
+    `this_week`: posted since his team's last game; else an older note about his current injury."""
+
+    headline: str
+    story: str
+    published: datetime
+    this_week: bool
+
+
 class PlayerLine(Schema):
     player_id: int
     name: str
@@ -163,6 +173,7 @@ class PlayerLine(Schema):
     game_detail: str | None = None  # e.g. "4:12 - 3rd", "Halftime"
     has_ball: bool = False
     remaining_fraction: float | None = None  # share of his game still to play
+    news: NewsOut | None = None  # ADR-083
 
 
 class TeamSide(Schema):
