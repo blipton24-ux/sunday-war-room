@@ -26,4 +26,6 @@ Built in P4 step 10e (2026-12-01): `app/model/lineup.py` (two passes of the exis
 ## Trade-offs accepted
 Two runs of the optimizer instead of one (milliseconds). A tiny swap can be suggested for a negligible gain (backlog U-18).
 
+**On screen (step 10g, 2026-12-01):** the Lineup card lists each advice line and each move ("Move McConkey to FLEX: if he is ruled out late, more positions can replace him there"); the player row's injury tag shows the chance he plays ("Q · 70%", `insights.injuryLabel`).
+
 Related: [ADR-075](ADR-075-P4-Questionable-Starters-Start-If-Active-With-Fallback.md) · [ADR-068](ADR-068-P4-Questionable-Players-Projected-If-Playing.md) · [ADR-074](ADR-074-P4-Late-Injuries-ESPN-Feed-And-Sunday-Sleeper-Fetch.md) · [ADR-081](ADR-081-P4-Going-Live-In-Shadow-Mode.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md)

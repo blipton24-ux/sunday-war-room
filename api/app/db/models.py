@@ -49,6 +49,8 @@ class User(Base):
     image: Mapped[str | None] = mapped_column(Text)
     # Ours, not Better Auth's: room for a paid tier later (ADR-011).
     plan: Mapped[str] = mapped_column(String(20), default="free", server_default="free")
+    # The owner's model preview (P4 step 10g, ADR-081): honored only for owners (OWNER_EMAILS).
+    preview_model: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(TZ, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         TZ, nullable=False, server_default=func.now(), onupdate=func.now()

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, initials, lastName, timeAgo } from "./format";
-import { bestPoints, headlinePoints, headsUp, matchupStatus, topPerformers, vibe } from "./insights";
+import { bestPoints, headlinePoints, headsUp, injuryLabel, matchupStatus, topPerformers, vibe } from "./insights";
 import { tint } from "./teams";
 
 type Line = Schemas["PlayerLine"];
@@ -40,6 +40,23 @@ function lineup(starters: Line[], swaps: Schemas["SwapOut"][] = []): Schemas["Li
     win_probability_current: null, win_probability_optimal: null,
   }; // prettier-ignore
 }
+
+describe("injuryLabel", () => {
+  it("shows the chance he plays when model 2.0.0 knows it", () => {
+    expect(injuryLabel("Questionable", 0.64)).toBe("Q · 64%");
+    expect(injuryLabel("Doubtful", 0.012)).toBe("D · 1%");
+  });
+  it("shows only the letter without a chance, or when he is ruled out", () => {
+    expect(injuryLabel("Questionable", null)).toBe("Q");
+    expect(injuryLabel("Questionable", undefined)).toBe("Q");
+    expect(injuryLabel("Out", 0)).toBe("O");
+    expect(injuryLabel("IR", 0)).toBe("I");
+  });
+  it("shows nothing for a healthy player", () => {
+    expect(injuryLabel(null, 1)).toBeNull();
+    expect(injuryLabel("", null)).toBeNull();
+  });
+});
 
 describe("format", () => {
   it("formats points, initials, names and ages", () => {

@@ -28,4 +28,6 @@ Built in P4 step 10f (2026-12-01): `app/sources/espn_news.py`, table `player_new
 ## Trade-offs accepted
 About one ESPN request per projected player every three hours (undocumented endpoint, like the scoreboard). A player with an injury status missing locally (the daily player list not refreshed) gets no injury fallback until it is.
 
+**On screen (step 10g, 2026-12-01):** a dot on the row for news this week; the opened row shows the note's date and headline, "Read more" for the story, and the last practice on the official report (`PlayerLine.practice`: this week's, or last week's before Wednesday).
+
 Related: [ADR-069](ADR-069-P4-Practice-Status-In-The-Model-News-Shown-Only.md) · [ADR-074](ADR-074-P4-Late-Injuries-ESPN-Feed-And-Sunday-Sleeper-Fetch.md) · [ADR-077](ADR-077-P4-Rest-Of-Season-Points-Over-Replacement.md) · [ADR-081](ADR-081-P4-Going-Live-In-Shadow-Mode.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md)

@@ -31,6 +31,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Preview
+         * @description Switch the owner's model preview on or off (P4 step 10g, ADR-081): his Matchup, Lineup and
+         *     player screens show the unshipped model. Owners only.
+         */
+        patch: operations["set_preview"];
+        trace?: never;
+    };
     "/api/v1/platforms/sleeper/connect": {
         parameters: {
             query?: never;
@@ -676,6 +697,16 @@ export interface components {
             platforms: components["schemas"]["PlatformOut"][];
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
+            /**
+             * Is Owner
+             * @default false
+             */
+            is_owner: boolean;
+            /**
+             * Preview Model
+             * @default false
+             */
+            preview_model: boolean;
         };
         /** MembershipOut */
         MembershipOut: {
@@ -774,6 +805,8 @@ export interface components {
             /** Remaining Fraction */
             remaining_fraction?: number | null;
             news?: components["schemas"]["NewsOut"] | null;
+            /** Practice */
+            practice?: string | null;
         };
         /** PlayerProjectionOut */
         PlayerProjectionOut: {
@@ -799,6 +832,11 @@ export interface components {
             headshot_url: string | null;
             /** Injury Status */
             injury_status: string | null;
+        };
+        /** PreviewIn */
+        PreviewIn: {
+            /** On */
+            on: boolean;
         };
         /** ProjectionOut */
         ProjectionOut: {
@@ -1181,6 +1219,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing, invalid or expired token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found (also returned for another user's league) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not ready yet (e.g. first sync unfinished, or no team chosen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
             };
             /** @description Missing, invalid or expired token */
             401: {

@@ -44,6 +44,13 @@ class MeOut(Schema):
     sleeper_username: str | None
     platforms: list[PlatformOut]
     memberships: list[MembershipOut]
+    # P4 step 10g (ADR-081): an owner may preview the unshipped model on his screens.
+    is_owner: bool = False
+    preview_model: bool = False
+
+
+class PreviewIn(Schema):
+    on: bool
 
 
 class JobAccepted(Schema):
@@ -174,6 +181,9 @@ class PlayerLine(Schema):
     has_ball: bool = False
     remaining_fraction: float | None = None  # share of his game still to play
     news: NewsOut | None = None  # ADR-083
+    # His last practice this week on the official report: Full, Limited or Did not practice
+    # (last week's before this week's first report). P4 step 10g.
+    practice: str | None = None
 
 
 class TeamSide(Schema):

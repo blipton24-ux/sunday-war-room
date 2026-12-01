@@ -11,6 +11,18 @@ import { slotLabel } from "./positions";
 type Line = Schemas["PlayerLine"];
 type Lineup = Schemas["LineupOut"];
 
+/**
+ * The injury tag on a player row (P4 step 10g): the status's first letter, with the chance he
+ * plays when model 2.0.0 knows it ("Q · 64%"); null when he has no injury tag.
+ * `status`: "Questionable", "Out", "IR"...; `pPlay`: 0-1, or null/undefined (model 1.0.0).
+ */
+export function injuryLabel(status: string | null | undefined, pPlay: number | null | undefined): string | null {
+  if (!status) return null;
+  const letter = status.slice(0, 1).toUpperCase();
+  // a chance only when it adds something: unknown (1.0.0) or 0 (ruled out) shows the letter alone
+  return pPlay != null && pPlay > 0 ? `${letter} · ${Math.round(pPlay * 100)}%` : letter;
+}
+
 /** What the player row's big number shows. */
 export function headlinePoints(p: Line): { main: string; sub: string } {
   if (p.game_status === "bye") return { main: "--", sub: "on bye" };

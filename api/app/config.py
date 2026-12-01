@@ -65,6 +65,15 @@ class Settings(BaseSettings):
     owner_alert_email: str = ""
     email_from: str = "Sunday War Room <alerts@example.com>"
 
+    # The app's owners (P4 step 10g, ADR-081): comma-separated sign-in emails, set locally and
+    # never committed. Owners can preview an unshipped model; a database role may replace this
+    # with an owner dashboard later (backlog).
+    owner_emails: str = ""
+
+    @property
+    def owner_email_set(self) -> frozenset[str]:
+        return frozenset(e.strip().lower() for e in self.owner_emails.split(",") if e.strip())
+
     @model_validator(mode="after")
     def _no_dev_secret_in_production(self) -> "Settings":
         if self.environment == "production" and self.api_jwt_secret == DEV_JWT_SECRET:

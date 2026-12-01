@@ -478,3 +478,58 @@ async def test_a_game_day_status_and_the_chance_weighted_total_reach_the_screen(
     assert line.injury_status == "Out"  # the game-day status, not the weekly one
     assert line.projection is not None and line.projection.p_play == 0.8
     assert projected_points(line) == 8.0  # team totals use the chance-weighted value
+
+
+# --------------------------------------------------------------------------- owner preview (10g)
+async def test_only_an_owner_can_preview_and_then_the_screens_show_2_0_0(
+    db: AsyncSession, client: httpx.AsyncClient, world: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:  # fmt: skip
+    from app.config import get_settings
+    from app.model.ml.train import METHOD_VERSION
+
+    await live_stub_training(db, monkeypatch)
+    league = world["league"]
+    await compute_projections(db, league, 9, now=BEFORE)
+    h = auth_headers(world["user"].id)
+
+    # not an owner: no switch, no preview
+    me = (await client.get("/api/v1/me", headers=h)).json()
+    assert me["is_owner"] is False and me["preview_model"] is False
+    denied = await client.patch("/api/v1/me/preview", json={"on": True}, headers=h)
+    assert denied.status_code == 403 and denied.json()["code"] == "not_owner"
+
+    # the owner switches it on: Matchup and Lineup show 2.0.0 (with the chance he plays)
+    monkeypatch.setattr(get_settings(), "owner_emails", "ANA@example.com, someone@else.com")
+    on = (await client.patch("/api/v1/me/preview", json={"on": True}, headers=h)).json()
+    assert on["is_owner"] is True and on["preview_model"] is True
+    lineup = (await client.get(f"/api/v1/leagues/{league.id}/lineup?week=9", headers=h)).json()
+    assert lineup["model_version"] == METHOD_VERSION
+    assert any(s["projection"] and s["projection"]["p_play"] == 0.8 for s in lineup["starters"])
+    matchup = (await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9", headers=h)).json()
+    assert matchup["model_version"] == METHOD_VERSION
+
+    # the owner list changes: the stored switch is no longer honored
+    monkeypatch.setattr(get_settings(), "owner_emails", "")
+    back = (await client.get(f"/api/v1/leagues/{league.id}/lineup?week=9", headers=h)).json()
+    assert back["model_version"] == MODEL_VERSION
+
+
+async def test_last_practice_comes_from_this_weeks_report_or_last_weeks(
+    db: AsyncSession, world: dict[str, Any]
+) -> None:
+    from app.db.models import InjuryReport
+    from app.services.news import last_practice
+
+    a, b, c = (await db.scalars(select(Player).where(Player.gsis_id.is_not(None)).limit(3))).all()
+    db.add_all([
+        InjuryReport(gsis_id=a.gsis_id, season=2026, week=9,
+                     practice_status="Limited Participation in Practice"),
+        InjuryReport(gsis_id=b.gsis_id, season=2026, week=8,  # this week's report not out yet
+                     practice_status="Did Not Participate In Practice"),
+        InjuryReport(gsis_id=b.gsis_id, season=2026, week=7,
+                     practice_status="Full Participation in Practice"),
+    ])  # fmt: skip
+    await db.commit()
+    got = await last_practice(db, [a, b, c], 2026, 9)
+    assert got == {a.id: "Limited", b.id: "Did not practice"}  # c: nothing on any report

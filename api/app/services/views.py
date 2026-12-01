@@ -55,7 +55,7 @@ from app.schemas import (
 )
 from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
-from app.services.news import PickedNote, week_news
+from app.services.news import PickedNote, last_practice, week_news
 from app.services.projections import GameInfo, has_kicked_off, week_games
 from app.services.versions import choose_projections, shown_version
 
@@ -76,6 +76,7 @@ class WeekData:
     live: dict[str, LiveGame] = field(default_factory=dict)  # team -> ESPN game state
     live_points: dict[int, float] = field(default_factory=dict)  # platform points so far
     news: dict[int, PickedNote] = field(default_factory=dict)  # player_id -> note (ADR-083)
+    practice: dict[int, str] = field(default_factory=dict)  # player_id -> last practice
 
 
 def headshot(p: Player) -> str | None:
@@ -126,8 +127,9 @@ async def load_week(
     live = await live_games_for_week(db, league.season, week)
     statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
     news = await week_news(db, list(players.values()), league.season, week, statuses)
+    practice = await last_practice(db, list(players.values()), league.season, week)
     return WeekData(league, week, key, players, projections, games, actuals, final_teams,
-                    datetime.now(UTC), live, news=news)  # fmt: skip
+                    datetime.now(UTC), live, news=news, practice=practice)  # fmt: skip
 
 
 async def _final_teams(db: AsyncSession, season: int, week: int) -> set[str]:
@@ -188,6 +190,7 @@ def player_line(w: WeekData, player_id: int, slot: str) -> PlayerLine:
         has_ball=bool(live and status == "in_progress" and live.possession == p.nfl_team),
         remaining_fraction=remaining,
         news=news_out(w.news.get(p.id)),
+        practice=w.practice.get(p.id),
     )
 
 
@@ -312,7 +315,12 @@ def _live_flags(w: WeekData, starters: list[PlayerLine], row: Matchup | None) ->
 
 # --------------------------------------------------------------------------- screens
 async def matchup_view(
-    db: AsyncSession, league: League, m: LeagueMembership, week: int | None
+    db: AsyncSession,
+    league: League,
+    m: LeagueMembership,
+    week: int | None,
+    *,
+    preview: bool = False,
 ) -> MatchupOut:
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
@@ -337,7 +345,7 @@ async def matchup_view(
     my_entries = await _roster(db, my_id, week)
     opp_entries = await _roster(db, opp_id, week) if opp_id else []
     ids = {e.player_id for e in my_entries + opp_entries}
-    w = await load_week(db, league, week, ids)
+    w = await load_week(db, league, week, ids, preview=preview)
     w.live_points = live_points
 
     my_team = await db.get(Team, my_id)
@@ -352,7 +360,9 @@ async def matchup_view(
         league_id=league.id,
         week=week,
         as_of=league.last_synced_at,
-        model_version=shown_version(w.projections.values()),
+        model_version=shown_version(
+            w.projections.values(), METHOD_VERSION if preview else MODEL_VERSION
+        ),
         me=me,
         opponent=opponent,
         outlook=outlook(me.starters, opponent.starters) if opponent else None,
@@ -362,12 +372,17 @@ async def matchup_view(
 
 
 async def lineup_view(
-    db: AsyncSession, league: League, m: LeagueMembership, week: int | None
+    db: AsyncSession,
+    league: League,
+    m: LeagueMembership,
+    week: int | None,
+    *,
+    preview: bool = False,
 ) -> LineupOut:
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
     entries = _slot_order(league, await _roster(db, my_id, week))
-    w = await load_week(db, league, week, {e.player_id for e in entries})
+    w = await load_week(db, league, week, {e.player_id for e in entries}, preview=preview)
     lines = {e.player_id: player_line(w, e.player_id, e.slot) for e in entries}
 
     def pts(ln: PlayerLine) -> float:
@@ -410,7 +425,9 @@ async def lineup_view(
         opp_id = row.away_team_id if row.home_team_id == my_id else row.home_team_id
         if opp_id:
             opp_entries = [e for e in await _roster(db, opp_id, week) if e.is_starter]
-            ow = await load_week(db, league, week, {e.player_id for e in opp_entries})
+            ow = await load_week(
+                db, league, week, {e.player_id for e in opp_entries}, preview=preview
+            )
             opp_lines = [player_line(ow, e.player_id, e.slot) for e in opp_entries]
 
     starters = [lines[e.player_id] for e in entries if e.is_starter]
@@ -424,7 +441,9 @@ async def lineup_view(
         league_id=league.id,
         week=week,
         as_of=league.last_synced_at,
-        model_version=shown_version(w.projections.values()),
+        model_version=shown_version(
+            w.projections.values(), METHOD_VERSION if preview else MODEL_VERSION
+        ),
         starters=starters,
         bench=[lines[e.player_id] for e in entries if not e.is_starter],
         optimal=result.slots,
@@ -485,13 +504,18 @@ def questionable_out(plan: QuestionablePlan, lines: dict[int, PlayerLine]) -> Qu
 
 
 async def player_projection_view(
-    db: AsyncSession, league: League, player_id: int, week: int | None
+    db: AsyncSession,
+    league: League,
+    player_id: int,
+    week: int | None,
+    *,
+    preview: bool = False,
 ) -> PlayerProjectionOut:
     week = _resolve_week(league, week)
     player = await db.get(Player, player_id)
     if player is None:
         raise NotFound("Player not found", code="player_not_found")
-    w = await load_week(db, league, week, {player_id})
+    w = await load_week(db, league, week, {player_id}, preview=preview)
     entry = await db.scalar(
         select(RosterEntry.slot)
         .join(Team, Team.id == RosterEntry.team_id)

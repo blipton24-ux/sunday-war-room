@@ -141,6 +141,88 @@
         }
       }
     },
+    "/api/v1/me/preview": {
+      "patch": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Set Preview",
+        "description": "Switch the owner's model preview on or off (P4 step 10g, ADR-081): his Matchup, Lineup and\nplayer screens show the unshipped model. Owners only.",
+        "operationId": "set_preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also returned for another user's league)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready yet (e.g. first sync unfinished, or no team chosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platforms/sleeper/connect": {
       "post": {
         "tags": [
@@ -2648,6 +2730,16 @@
             },
             "type": "array",
             "title": "Memberships"
+          },
+          "is_owner": {
+            "type": "boolean",
+            "title": "Is Owner",
+            "default": false
+          },
+          "preview_model": {
+            "type": "boolean",
+            "title": "Preview Model",
+            "default": false
           }
         },
         "type": "object",
@@ -2959,6 +3051,17 @@
                 "type": "null"
               }
             ]
+          },
+          "practice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice"
           }
         },
         "type": "object",
@@ -3079,6 +3182,19 @@
           "injury_status"
         ],
         "title": "PlayerRef"
+      },
+      "PreviewIn": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "PreviewIn"
       },
       "ProjectionOut": {
         "properties": {

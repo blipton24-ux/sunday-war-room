@@ -124,6 +124,39 @@ async def refresh(db: AsyncSession, client: httpx.AsyncClient, now: datetime) ->
 
 
 # --------------------------------------------------------------------------- reading
+PRACTICE_WORDS = {
+    "Full Participation in Practice": "Full",
+    "Limited Participation in Practice": "Limited",
+    "Did Not Participate In Practice": "Did not practice",
+}
+
+
+async def last_practice(
+    db: AsyncSession, players: Sequence[Player], season: int, week: int
+) -> dict[int, str]:
+    """Each player's last practice on the official report for `week`, or for the week before
+    when this week's report is not out yet (it starts on Wednesday)."""
+    from app.db.models import InjuryReport
+
+    gsis = {p.gsis_id: p.id for p in players if p.gsis_id}
+    if not gsis:
+        return {}
+    query = select(InjuryReport).where(
+        InjuryReport.season == season,
+        InjuryReport.week.in_([week - 1, week]),
+        InjuryReport.gsis_id.in_(list(gsis)),
+        InjuryReport.practice_status.is_not(None),
+    )
+    rows = (await db.scalars(query)).all()
+    best: dict[int, tuple[int, str]] = {}
+    for r in rows:
+        word = PRACTICE_WORDS.get(r.practice_status or "")
+        pid = gsis[r.gsis_id]
+        if word and (pid not in best or r.week > best[pid][0]):
+            best[pid] = (r.week, word)
+    return {pid: word for pid, (_, word) in best.items()}
+
+
 async def notes_by_player(
     db: AsyncSession, player_ids: Iterable[int], since: datetime
 ) -> dict[int, list[NewsNote]]:
