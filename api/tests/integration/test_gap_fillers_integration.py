@@ -65,6 +65,7 @@ def test_worker_registers_every_job_and_its_schedule() -> None:
 
     assert {name(f) for f in WorkerSettings.functions} == {
         "train_model_job",  # P4 step 10a: train on everything played so far (ADR-073)
+        "retrain_model_job",  # P4 step 10b: Tuesday retrain through the gate (ADR-076)
         "connect_sleeper",
         "connect_espn",  # P3: list a user's ESPN leagues from their saved cookies
         "probe_espn",  # P3: is a pasted ESPN league public?

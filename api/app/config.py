@@ -55,6 +55,12 @@ class Settings(BaseSettings):
     # Manual refresh rate limit (per user, per league).
     refresh_min_interval_seconds: int = 60
 
+    # Owner alerts (P4 step 10b, ADR-076/081): a failed model training is emailed through the
+    # same service as sign-in links when both are set; otherwise it is only logged. Never commit.
+    resend_api_key: str = ""
+    owner_alert_email: str = ""
+    email_from: str = "Sunday War Room <alerts@example.com>"
+
     @model_validator(mode="after")
     def _no_dev_secret_in_production(self) -> "Settings":
         if self.environment == "production" and self.api_jwt_secret == DEV_JWT_SECRET:

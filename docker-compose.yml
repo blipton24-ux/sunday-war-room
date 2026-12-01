@@ -15,6 +15,10 @@ x-api-env: &api-env
   API_JWT_SECRET: ${API_JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
   # Encrypts stored ESPN cookies (ADR-052). The default is public and only for local runs.
   CREDENTIALS_KEYS: ${CREDENTIALS_KEYS:-ZGV2LW9ubHktc3dyLWNyZWRlbnRpYWxzLWtleS0wMDA=}
+  # Owner alerts from the worker (a failed model training); empty = log only.
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  OWNER_ALERT_EMAIL: ${OWNER_ALERT_EMAIL:-}
+  EMAIL_FROM: ${EMAIL_FROM:-Sunday War Room <alerts@example.com>}
 
 services:
   db:

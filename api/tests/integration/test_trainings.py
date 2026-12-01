@@ -36,3 +36,19 @@ async def test_a_stored_training_loads_back_and_only_the_gate_makes_one_live(
 
 async def test_latest_week_played_is_zero_before_the_first_game(db: AsyncSession) -> None:
     assert await trainings.latest_week_played(db, 2031) == 0
+
+
+async def test_the_owner_can_promote_a_training_by_hand(db: AsyncSession) -> None:
+    from app.services import model_gate
+
+    t = table()
+    models = train_all(t, [2019, 2020, 2021], positions=("WR",), grid=TINY_GRID)
+    first = await trainings.store(db, models, season=2022, week=0)
+    second = await trainings.store(db, models, season=2022, week=1)
+    await model_gate.promote(db, first.id)
+    await model_gate.promote(db, second.id)  # e.g. the gate rejected it by mistake
+    await db.refresh(first)
+    live = await trainings.live_training(db)
+    assert live is not None and live.id == second.id and first.status == "retired"
+    assert live.gate["promoted_by_owner"] is True
+    assert [r.id for r in await model_gate.list_trainings(db)] == [second.id, first.id]

@@ -71,6 +71,16 @@ MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm ml \
 MSYS_NO_PATHCONV=1 docker compose --profile tools run --rm ml \
   python -m app.scripts.compare_ml_runs --base /runs/a.pkl --cand /runs/b.pkl
 ```
+Model trainings (P4 step 10, ADR-073/076): the worker retrains every Tuesday after the stats load
+and a gate decides whether the new training goes live. The owner's commands:
+```bash
+docker compose --profile tools run --rm ml python -m app.scripts.trainings list
+docker compose --profile tools run --rm ml python -m app.scripts.trainings retrain
+docker compose --profile tools run --rm ml python -m app.scripts.trainings promote 7
+```
+A failed training is emailed when `RESEND_API_KEY` and `OWNER_ALERT_EMAIL` are set (never commit
+them), otherwise logged.
+
 `MSYS_NO_PATHCONV=1` stops Git Bash from rewriting `/runs/...` into a Windows path. The service
 sets `OMP_NUM_THREADS=8`: with all 16 of the VM's shared CPUs, XGBoost's threads fight and a
 realistic model took 40 s instead of 1.2 s. A four-season evaluation takes over an hour; keep

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -36,7 +37,17 @@ async def ingest_nflverse_job(ctx: Ctx, run_id: int | None = None, full: bool = 
         graded = await grade_finished(db, current)
         return {"seasons": seasons, **loaded, "graded": graded}
 
-    return await run_tracked(sm, run_id, body, job_try=ctx.get("job_try", 1))
+    result = await run_tracked(sm, run_id, body, job_try=ctx.get("job_try", 1))
+    # A failed refresh raises above, so this only runs once Tuesday's stats are in.
+    if not full and is_retrain_day(datetime.now(UTC)) and "redis" in ctx:
+        day = datetime.now(UTC).date().isoformat()
+        await ctx["redis"].enqueue_job("retrain_model_job", _job_id=f"retrain-{day}")
+    return result
+
+
+def is_retrain_day(now: datetime) -> bool:
+    """Tuesday (UTC): Monday night's stats are in the morning refresh (ADR-076)."""
+    return now.weekday() == 1
 
 
 INITIAL_INGEST_JOB_ID = "initial-nflverse-ingest"

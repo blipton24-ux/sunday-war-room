@@ -25,7 +25,7 @@ from app.jobs.league_jobs import (
     sync_league_job,
     sync_players_job,
 )
-from app.jobs.model_jobs import TRAIN_TIMEOUT, train_model_job
+from app.jobs.model_jobs import TRAIN_TIMEOUT, retrain_model_job, train_model_job
 from app.jobs.nfl_jobs import enqueue_initial_ingest, ingest_nflverse_job
 from app.jobs.tracking import MAX_TRIES
 from app.logging import configure_logging, get_logger
@@ -62,6 +62,7 @@ class WorkerSettings:
         sync_players_job,
         ingest_nflverse_job,
         func(train_model_job, timeout=TRAIN_TIMEOUT),
+        func(retrain_model_job, timeout=TRAIN_TIMEOUT),
     ]
     cron_jobs: ClassVar[list[Any]] = (
         []
