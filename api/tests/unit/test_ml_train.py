@@ -179,3 +179,16 @@ def test_injury_reports_follow_the_training_seasons_and_weeks() -> None:
     empty = table()
     t = TrainingTable(empty.features.iloc[0:0], empty.stats.iloc[0:0], rows)
     assert len(t.seasons([2021]).reports) == 1 and len(t.before(2021, 2).reports) == 1
+
+
+def test_a_training_packed_into_one_blob_predicts_exactly_the_same() -> None:
+    from app.model.ml.train import from_bytes, to_bytes
+
+    t = table()
+    models = train_all(t, [2019, 2020, 2021], positions=("WR",), grid=TINY_GRID)
+    rows = t.seasons([2022]).features
+    blob = to_bytes(models)
+    back = from_bytes(blob)
+    pd.testing.assert_frame_equal(back.predict(rows), models.predict(rows))
+    assert back.trim == models.trim and back.play_rates == models.play_rates
+    assert to_bytes(back)[:2] == b"PK"  # a zip archive

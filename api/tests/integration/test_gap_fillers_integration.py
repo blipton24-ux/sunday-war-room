@@ -56,9 +56,15 @@ async def test_the_queue_connects_to_redis_and_closes_cleanly(
 
 # --------------------------------------------------------------------------- the worker
 def test_worker_registers_every_job_and_its_schedule() -> None:
+    from arq.worker import Function
+
     from app.worker import WorkerSettings
 
-    assert {f.__name__ for f in WorkerSettings.functions} == {  # type: ignore[attr-defined]
+    def name(f: object) -> str:  # a job with its own timeout is wrapped in an arq Function
+        return f.name if isinstance(f, Function) else f.__name__  # type: ignore[attr-defined]
+
+    assert {name(f) for f in WorkerSettings.functions} == {
+        "train_model_job",  # P4 step 10a: train on everything played so far (ADR-073)
         "connect_sleeper",
         "connect_espn",  # P3: list a user's ESPN leagues from their saved cookies
         "probe_espn",  # P3: is a pasted ESPN league public?
@@ -67,6 +73,8 @@ def test_worker_registers_every_job_and_its_schedule() -> None:
         "sync_players_job",
         "ingest_nflverse_job",
     }
+    train = next(f for f in WorkerSettings.functions if name(f) == "train_model_job")
+    assert isinstance(train, Function) and train.timeout_s == 1800  # longer than the default
     assert {c.name for c in WorkerSettings.cron_jobs} == {
         "cron:sync_all_leagues",
         "cron:live_update_job",  # P2: every minute, quiet outside game windows

@@ -27,11 +27,12 @@ from app.model.distribution import (
     load_calibration,
     range_file,
 )
+from app.model.ml.train import METHOD_VERSION
 from app.model.projection import MODEL_VERSION
 from app.scripts.compare_ml_runs import load_run
 from app.scripts.evaluate_ml import paired_frames
 
-RANGES_VERSION = "2.0.0"
+RANGES_VERSION = METHOD_VERSION
 KEEP_FROM_1_0_0 = ("K", "DEF")  # 1.0.0's method and ranges until step 12
 
 

@@ -21,6 +21,7 @@ from sqlalchemy import (
     Identity,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -389,6 +390,25 @@ class PlayerWeekUsage(Base):
     rz_carries: Mapped[int] = mapped_column(Integer)
     carries_in10: Mapped[int] = mapped_column(Integer)
     carries_in5: Mapped[int] = mapped_column(Integer)
+
+
+class ModelTraining(Base):
+    """One training of the ML model (ADR-073): its files, what data it saw and its held-back
+    scores. `status`: "candidate" until the Tuesday gate decides (ADR-076), then "live" or
+    "rejected" with the reasons in `gate`. Kept, so any past projection can be reproduced."""
+
+    __tablename__ = "model_trainings"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    method_version: Mapped[str] = mapped_column(String(16))  # "2.0.0": the method, not the data
+    trained_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    data_season: Mapped[int] = mapped_column(Integer)  # the newest games it learned from
+    data_week: Mapped[int] = mapped_column(Integer)  # 0: none of that season yet
+    status: Mapped[str] = mapped_column(String(16), server_default="candidate")
+    holdout: Mapped[dict[str, float]] = mapped_column(JSONB)  # "QB/targets" -> held-back score
+    gate: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    files: Mapped[bytes] = mapped_column(LargeBinary)  # train.to_bytes
 
 
 class TeamWeekUsage(Base):

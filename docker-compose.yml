@@ -78,7 +78,11 @@ services:
     build: ./api
     image: sunday-war-room-api
     command: ["arq", "app.worker.WorkerSettings"]
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # The worker trains the ML model (P4 step 10): XGBoost's threads fight over shared CPUs
+      # unless capped (see the ml service).
+      OMP_NUM_THREADS: "8"
     depends_on:
       migrate:
         condition: service_completed_successfully

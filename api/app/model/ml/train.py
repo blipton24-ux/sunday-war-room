@@ -8,7 +8,10 @@ repeatable: the same seasons and settings give the same model (fixed seed).
 
 from __future__ import annotations
 
+import io
 import json
+import tempfile
+import zipfile
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -34,6 +37,7 @@ from app.model.ml.project import (
 from app.model.ml.targets import BY_POSITION, Target, label
 
 SEED = 2026
+METHOD_VERSION = "2.0.0"  # the method, not the data (ADR-073)
 LEARNING_RATE = 0.05
 MAX_TREES = 2000
 EARLY_STOPPING = 50
@@ -319,3 +323,20 @@ def load(directory: Path) -> ModelSet:
             entry["trees"], entry["features"], entry["train_seasons"], entry["holdout_score"],
         )  # fmt: skip
     return out
+
+
+def to_bytes(models: ModelSet) -> bytes:
+    """The files `save` writes, zipped into one blob (stored in `model_trainings`, ADR-073)."""
+    buf = io.BytesIO()
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        save(models, Path(tmp))
+        for file in sorted(Path(tmp).iterdir()):
+            z.write(file, file.name)
+    return buf.getvalue()
+
+
+def from_bytes(blob: bytes) -> ModelSet:
+    """A `to_bytes` blob back into models, through `load` (one file format only)."""
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(io.BytesIO(blob)) as z:
+        z.extractall(tmp)
+        return load(Path(tmp))

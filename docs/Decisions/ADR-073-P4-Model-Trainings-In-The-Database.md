@@ -39,4 +39,7 @@ The database is the one store both containers already share on any host, it is b
 ## Trade-offs accepted
 The database grows by tens of MB a week during the season (about 1 GB a season if every training is kept); old trainings can be pruned later, keeping those that produced frozen projections.
 
+## Result
+Built 2026-11-30 (P4 step 10a): table `model_trainings` (migration `3b5eac9f177f`), `train.to_bytes` / `from_bytes` (the files `save` writes, zipped, so there is one file format), `app/services/trainings.py` (`train_now`, `store`, `live_training`, `models_of`) and the worker job `train_model_job` (30-minute timeout; the worker is capped at 8 XGBoost threads). A new training is always a candidate; only the Tuesday gate makes one live (step 10b). On real data, everything through 2026 week 10: trained and stored in 3.6 minutes, 3.1 MB, unpacked in 0.7 seconds; a stored training predicts exactly as the one in memory (tested). At about 3 MB a training, keeping every weekly training costs about 50 MB a season, far below the estimate above.
+
 Related: [ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Score.md) · [ADR-065](ADR-065-P4-Retrain-Every-Four-Weeks-In-Testing.md) · [ADR-030](ADR-030-Stats-In-PostgreSQL.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)

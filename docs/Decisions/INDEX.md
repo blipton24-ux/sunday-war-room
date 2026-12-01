@@ -81,6 +81,8 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-077 Rest-of-season points over replacement](ADR-077-P4-Rest-Of-Season-Points-Over-Replacement.md): value shown over the last starter league-wide; the long-range model built only if 2.0.0 carried across still loses
 - [ADR-078 Step 7 trimmed](ADR-078-P4-Trim-Step-7-Scoring-Rules-To-Step-12.md): 7e is one test (changed-teams flag); the play-by-play scoring rules move to step 12, where the owner's league needs them (defense)
 - [ADR-079 Ranges per scoring family](ADR-079-P4-Ranges-Per-Scoring-Family.md): ranges refit on the ML model's misses per position and scoring family, checked on a held-out season, refit once a season
+- [ADR-080 Explanations from his usual, after going live](ADR-080-P4-Explanations-From-His-Usual-After-Going-Live.md): factors explain the change from his usual projection; step 10 is built before step 9
+- [ADR-081 Going live in shadow mode](ADR-081-P4-Going-Live-In-Shadow-Mode.md): 2.0.0 computed and graded beside 1.0.0 until the ship decision; owner preview; minimal screen changes
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in
