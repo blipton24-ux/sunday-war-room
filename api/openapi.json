@@ -2386,6 +2386,22 @@
             "type": "array",
             "title": "Swaps"
           },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveOut"
+            },
+            "type": "array",
+            "title": "Moves",
+            "default": []
+          },
+          "questionable": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionablePlanOut"
+            },
+            "type": "array",
+            "title": "Questionable",
+            "default": []
+          },
           "current_points": {
             "type": "number",
             "title": "Current Points"
@@ -2699,6 +2715,29 @@
           "last_synced_at"
         ],
         "title": "MembershipOut"
+      },
+      "MoveOut": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerLine"
+          },
+          "from_slot": {
+            "type": "string",
+            "title": "From Slot"
+          },
+          "to_slot": {
+            "type": "string",
+            "title": "To Slot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "from_slot",
+          "to_slot"
+        ],
+        "title": "MoveOut",
+        "description": "A starter who changes slot, e.g. a Questionable WR to FLEX so more positions can replace\nhim if he is ruled out late (ADR-082)."
       },
       "PlatformOut": {
         "properties": {
@@ -3031,6 +3070,28 @@
           "model_version": {
             "type": "string",
             "title": "Model Version"
+          },
+          "p_play": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Play"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
           }
         },
         "type": "object",
@@ -3044,6 +3105,70 @@
           "model_version"
         ],
         "title": "ProjectionOut"
+      },
+      "QuestionablePlanOut": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerLine"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
+          "p_play": {
+            "type": "number",
+            "title": "P Play"
+          },
+          "status_due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Due"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "kind",
+          "slot",
+          "p_play",
+          "status_due",
+          "fallback",
+          "advice"
+        ],
+        "title": "QuestionablePlanOut",
+        "description": "Start/sit advice for a player who may not play (ADR-082). `kind`: start_if_active,\ndecided_start, decided_bench, benched_low_chance."
       },
       "RosterPlayer": {
         "properties": {

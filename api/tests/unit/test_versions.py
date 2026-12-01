@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime, timedelta
 
+import pytest
+
 from app.db.models import Projection
 from app.services.versions import MIXED, choose_projections, shown_version
 
@@ -53,3 +55,23 @@ def test_the_label_names_one_version_or_says_mixed() -> None:
     assert shown_version([], "1.1.0") == "1.1.0"
     assert shown_version([row(1, "1.0.0", True), row(2, "1.0.0", True)], "1.1.0") == "1.0.0"
     assert shown_version([row(1, "1.0.0", True), row(2, "1.1.0", False)], "1.1.0") == MIXED
+
+
+def test_shadow_rows_never_reach_a_screen_until_its_version_ships(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services import versions
+
+    # both froze at the same kickoff, same refresh: before 10e the database order decided
+    rows = [row(1, "2.0.0", True, points=14.0), row(1, "1.0.0", True, points=13.8)]
+    assert choose_projections(rows, "1.0.0")[1].points == 13.8
+    assert choose_projections(list(reversed(rows)), "1.0.0")[1].points == 13.8
+    assert choose_projections([row(2, "2.0.0", False)], "1.0.0") == {}  # nothing else: nothing
+    # the owner's preview shows the shadow version
+    assert choose_projections(rows, "2.0.0", preview=True)[1].points == 14.0
+
+    # shipped at T0 + 1 hour: older rows stay what users saw, newer ones show normally
+    monkeypatch.setitem(versions.SHADOW, "2.0.0", T0 + timedelta(hours=1))
+    assert choose_projections(rows, "2.0.0")[1].points == 13.8  # week computed before ship
+    later = [row(3, "2.0.0", False, minutes=90, points=9.0), row(3, "1.0.0", False, minutes=95)]
+    assert choose_projections(later, "2.0.0")[3].points == 9.0

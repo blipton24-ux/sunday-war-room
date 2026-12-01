@@ -439,3 +439,42 @@ async def test_without_a_live_training_only_1_0_0_is_projected(
     await compute_projections(db, world["league"], 9, now=BEFORE)
     versions = {r.model_version for r in await db.scalars(select(Projection))}
     assert versions == {MODEL_VERSION}
+
+
+async def test_screens_never_show_shadow_rows_but_the_preview_does(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The 10c bug: both versions frozen at kickoff tied; 1.0.0 must win (ADR-081, 10e)."""
+    from app.model.ml.train import METHOD_VERSION
+    from app.services.views import load_week
+
+    await live_stub_training(db, monkeypatch)
+    await compute_projections(db, world["league"], 9, now=BEFORE)
+    await compute_projections(db, world["league"], 9, now=AFTER)  # both versions freeze
+    db.expunge_all()
+    rows = (await db.scalars(select(Projection))).all()
+    ids = {r.player_id for r in rows if r.model_version == METHOD_VERSION}
+    shown = await load_week(db, world["league"], 9, ids)
+    assert {r.model_version for r in shown.projections.values()} == {MODEL_VERSION}
+    preview = await load_week(db, world["league"], 9, ids, preview=True)
+    assert {r.model_version for r in preview.projections.values()} == {METHOD_VERSION}
+
+
+async def test_a_game_day_status_and_the_chance_weighted_total_reach_the_screen(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services.views import load_week, player_line, projected_points
+
+    await live_stub_training(db, monkeypatch)  # 2.0.0: 10 points, 80% to play
+    await compute_projections(db, world["league"], 9, now=BEFORE)
+    player = await db.scalar(select(Player).where(Player.position == "WR").limit(1))
+    assert player is not None
+    player.injury_status, player.gameday_status = "Questionable", "Out"
+    player.gameday_season, player.gameday_week = 2026, 9
+    await db.commit()
+    w = await load_week(db, world["league"], 9, {player.id}, preview=True)
+    w.now = BEFORE
+    line = player_line(w, player.id, "WR")
+    assert line.injury_status == "Out"  # the game-day status, not the weekly one
+    assert line.projection is not None and line.projection.p_play == 0.8
+    assert projected_points(line) == 8.0  # team totals use the chance-weighted value

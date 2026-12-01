@@ -201,3 +201,27 @@ def test_grade_definitions() -> None:
     assert g["coverage_80"] == pytest.approx(3 / 5)
     # ranks proj [3,4,1,5,2] vs actual [4,3,2,5,1]: sum d^2 = 4 -> 1 - 6*4/(5*24) = 0.8
     assert g["rank_corr"] == pytest.approx(0.8)
+
+
+def test_a_player_who_may_not_play_scores_zero_in_that_share_of_the_draws() -> None:
+    """ADR-068: 0 with chance 1 - p_play, a draw from his range otherwise; range never shrunk."""
+    import numpy as np
+
+    from app.model.winprob import _totals
+
+    star = SimPlayer(10, 15, 22)
+    rng = np.random.default_rng(1)
+    full = _totals([star], rng, 20_000)
+    half = _totals([SimPlayer(10, 15, 22, p_play=0.5)], np.random.default_rng(1), 20_000)
+    none = _totals([SimPlayer(10, 15, 22, p_play=0.0)], np.random.default_rng(1), 20_000)
+    assert none.max() == 0.0
+    assert abs(half.mean() - full.mean() / 2) < 0.3  # about half the points on average
+    assert abs((half == 0).mean() - 0.5) < 0.02  # ... by sitting out half the time
+    assert np.median(half[half > 0]) > 13  # when he plays, his full range
+
+
+def test_everyone_certain_to_play_simulates_exactly_as_before() -> None:
+    even = [SimPlayer(8, 12, 18)] * 9
+    assert simulate(even, even) == simulate([SimPlayer(8, 12, 18, p_play=1.0)] * 9, even)
+    questionable = [SimPlayer(8, 12, 18, p_play=0.64), *even[1:]]
+    assert simulate(questionable, even).win_prob < simulate(even, even).win_prob

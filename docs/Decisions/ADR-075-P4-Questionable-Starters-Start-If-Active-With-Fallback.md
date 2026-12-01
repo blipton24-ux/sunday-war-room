@@ -30,4 +30,6 @@ It follows how a manager handles a Questionable starter: plan, check inactives, 
 ## Trade-offs accepted
 More logic in the lineup service (a fallback per Questionable starter, lock times compared) and one more line on the screen. A manager who never checks before kickoff relies on the alert.
 
+**Refined by [ADR-082](ADR-082-P4-Start-Sit-With-Chance-And-Lock-Timing.md) (owner, 2026-12-01):** players under 50% to play are benched with a note; players who may not play and late games go to flex slots; and the decide-now case is generalised to a jam check (no eligible bench player still unlocked at his status time).
+
 Related: [ADR-068](ADR-068-P4-Questionable-Players-Projected-If-Playing.md) · [ADR-074](ADR-074-P4-Late-Injuries-ESPN-Feed-And-Sunday-Sleeper-Fetch.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)

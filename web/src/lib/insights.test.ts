@@ -36,7 +36,7 @@ function line(over: Partial<Line> & Pick<Line, "player_id" | "name">): Line {
 function lineup(starters: Line[], swaps: Schemas["SwapOut"][] = []): Schemas["LineupOut"] {
   return {
     league_id: 1, week: 10, as_of: null, model_version: "1.0.0", starters, bench: [], optimal: [],
-    swaps, current_points: 0, optimal_points: 0,
+    swaps, moves: [], questionable: [], current_points: 0, optimal_points: 0,
     win_probability_current: null, win_probability_optimal: null,
   }; // prettier-ignore
 }

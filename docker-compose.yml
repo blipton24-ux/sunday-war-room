@@ -141,6 +141,7 @@ services:
       - ./api/app:/app/app
       - ./api/tests:/app/tests
       - ./api/alembic:/app/alembic
+      - ./api/openapi.json:/app/openapi.json  # the contract test and export_openapi
       - ./api/benchmarks:/app/benchmarks:ro
       - ./api/.ml-runs:/runs
       - ./docs:/docs

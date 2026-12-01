@@ -606,6 +606,16 @@ export interface components {
             ][];
             /** Swaps */
             swaps: components["schemas"]["SwapOut"][];
+            /**
+             * Moves
+             * @default []
+             */
+            moves: components["schemas"]["MoveOut"][];
+            /**
+             * Questionable
+             * @default []
+             */
+            questionable: components["schemas"]["QuestionablePlanOut"][];
             /** Current Points */
             current_points: number;
             /** Optimal Points */
@@ -681,6 +691,18 @@ export interface components {
             my_team_id: number | null;
             /** Last Synced At */
             last_synced_at: string | null;
+        };
+        /**
+         * MoveOut
+         * @description A starter who changes slot, e.g. a Questionable WR to FLEX so more positions can replace
+         *     him if he is ruled out late (ADR-082).
+         */
+        MoveOut: {
+            player: components["schemas"]["PlayerLine"];
+            /** From Slot */
+            from_slot: string;
+            /** To Slot */
+            to_slot: string;
         };
         /**
          * PlatformOut
@@ -778,6 +800,29 @@ export interface components {
             computed_at: string;
             /** Model Version */
             model_version: string;
+            /** P Play */
+            p_play?: number | null;
+            /** Expected */
+            expected?: number | null;
+        };
+        /**
+         * QuestionablePlanOut
+         * @description Start/sit advice for a player who may not play (ADR-082). `kind`: start_if_active,
+         *     decided_start, decided_bench, benched_low_chance.
+         */
+        QuestionablePlanOut: {
+            player: components["schemas"]["PlayerLine"];
+            /** Kind */
+            kind: string;
+            /** Slot */
+            slot: string | null;
+            /** P Play */
+            p_play: number;
+            /** Status Due */
+            status_due: string | null;
+            fallback: components["schemas"]["PlayerLine"] | null;
+            /** Advice */
+            advice: string;
         };
         /** RosterPlayer */
         RosterPlayer: {

@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 from sqlalchemy import select
@@ -29,7 +30,8 @@ from app.db.models import (
 from app.errors import ApiError, NotFound
 from app.model import metrics
 from app.model.distribution import load_calibration
-from app.model.lineup import LineupPlayer, optimal_lineup
+from app.model.lineup import LineupPlayer, QuestionablePlan, optimal_lineup
+from app.model.ml.train import METHOD_VERSION
 from app.model.projection import MODEL_VERSION
 from app.model.scoring import check_rules, score, scoring_key
 from app.model.winprob import SimPlayer, simulate
@@ -41,13 +43,16 @@ from app.schemas import (
     GameLine,
     LineupOut,
     MatchupOut,
+    MoveOut,
     PlayerLine,
     PlayerProjectionOut,
     ProjectionOut,
+    QuestionablePlanOut,
     SwapOut,
     TeamSide,
     WinOutlook,
 )
+from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
 from app.services.projections import GameInfo, has_kicked_off, week_games
 from app.services.versions import choose_projections, shown_version
@@ -76,7 +81,10 @@ def headshot(p: Player) -> str | None:
     return espn_headshot_url(p.espn_id) if p.espn_id else None
 
 
-async def load_week(db: AsyncSession, league: League, week: int, player_ids: set[int]) -> WeekData:
+async def load_week(
+    db: AsyncSession, league: League, week: int, player_ids: set[int], *, preview: bool = False
+) -> WeekData:
+    """`preview`: the owner viewing the unshipped model (ADR-081); its rows replace 1.0.0's."""
     key = league.scoring_key or scoring_key(league.scoring_rules)
     players = {p.id: p for p in await db.scalars(select(Player).where(Player.id.in_(player_ids)))}
     projections = choose_projections(  # frozen rows keep their version (backlog M-01)
@@ -87,7 +95,9 @@ async def load_week(db: AsyncSession, league: League, week: int, player_ids: set
                 Projection.week == week,
                 Projection.scoring_key == key,
             )
-        )
+        ),
+        METHOD_VERSION if preview else MODEL_VERSION,
+        preview=preview,
     )
     games = await week_games(db, league.season, week)
     final_teams = await _final_teams(db, league.season, week)
@@ -162,7 +172,7 @@ def player_line(w: WeekData, player_id: int, slot: str) -> PlayerLine:
         nfl_team=p.nfl_team,
         headshot_url=headshot(p),
         slot=slot,
-        injury_status=p.injury_status,
+        injury_status=effective_status(p, w.league.season, w.week),
         opponent=opp,
         kickoff_at=game.kickoff_at if game else None,
         game_status=status,
@@ -184,9 +194,11 @@ def sim_player(line: PlayerLine, floor: float) -> SimPlayer:
         return SimPlayer(so_far, so_far, so_far, so_far)
     pr = line.projection
     r = 1.0 if line.remaining_fraction is None else line.remaining_fraction
+    # Before kickoff he may not play (ADR-068); once his game starts, live points tell.
+    plays = pr.p_play if line.game_status == "upcoming" and pr.p_play is not None else 1.0
     # Live: what he has, plus his projected range scaled by the share of the game left.
     return SimPlayer(so_far + pr.p10 * r, so_far + pr.p50 * r, so_far + pr.p90 * r,
-                     so_far + min(floor, pr.p10) * r)  # fmt: skip
+                     so_far + min(floor, pr.p10) * r, p_play=plays)  # fmt: skip
 
 
 def _floors() -> dict[str, float]:
@@ -198,6 +210,12 @@ def projected_points(ln: PlayerLine) -> float:
     if ln.actual_points is not None:
         return ln.actual_points
     proj = ln.projection.points if ln.projection else 0.0
+    if (
+        ln.projection is not None
+        and ln.projection.expected is not None
+        and ln.game_status == "upcoming"
+    ):
+        proj = ln.projection.expected  # team totals count the chance he plays (ADR-068)
     r = 1.0 if ln.remaining_fraction is None else ln.remaining_fraction
     return (ln.live_points or 0.0) + proj * r
 
@@ -343,6 +361,13 @@ async def lineup_view(
             return ln.actual_points
         return ln.projection.points if ln.projection else 0.0
 
+    def chance(ln: PlayerLine) -> tuple[float, float | None, datetime | None]:
+        """(p_play, expected, kickoff) while his game is upcoming (model 2.0.0 rows only)."""
+        pr = ln.projection
+        if ln.game_status != "upcoming" or pr is None or pr.p_play is None:
+            return 1.0, None, ln.kickoff_at if ln.game_status == "upcoming" else None
+        return pr.p_play, pr.expected, ln.kickoff_at
+
     roster = [
         LineupPlayer(
             player_id=e.player_id,
@@ -350,6 +375,9 @@ async def lineup_view(
             points=pts(lines[e.player_id]),
             current_slot=e.slot,
             locked=lines[e.player_id].game_status in ("in_progress", "final"),
+            p_play=chance(lines[e.player_id])[0],
+            expected=chance(lines[e.player_id])[1],
+            kickoff_at=chance(lines[e.player_id])[2],
         )
         for e in entries
     ]
@@ -395,11 +423,51 @@ async def lineup_view(
             )
             for s in result.swaps
         ],
+        moves=[
+            MoveOut(player=lines[m.player_id], from_slot=m.from_slot, to_slot=m.to_slot)
+            for m in result.moves
+        ],
+        questionable=[questionable_out(p, lines) for p in result.plans],
         current_points=result.current_points,
         optimal_points=result.optimal_points,
         win_probability_current=win_now,
         win_probability_optimal=win_best,
     )
+
+
+EASTERN = ZoneInfo("America/New_York")  # advice reads in NFL time
+
+
+def _when(t: datetime | None) -> str:
+    """'7:00 PM ET Sun' for advice text."""
+    if t is None:
+        return "his status time"
+    return t.astimezone(EASTERN).strftime("%-I:%M %p ET %a")
+
+
+def questionable_out(plan: QuestionablePlan, lines: dict[int, PlayerLine]) -> QuestionablePlanOut:
+    """A plan in words (ADR-082)."""
+    me = lines[plan.player_id]
+    fb = lines[plan.fallback] if plan.fallback is not None else None
+    chance = f"{plan.p_play:.0%} to play"
+    if plan.kind == "start_if_active":
+        advice = (f"Start {me.name} if he is active ({chance}); if he is out, swap in {fb.name} "
+                  f"before {_when(plan.status_due)}." if fb else
+                  f"Start {me.name} if he is active ({chance}); no bench player can replace "
+                  "him in time.")  # fmt: skip
+    elif plan.kind == "decided_start":
+        advice = (f"Starting {me.name} ({chance}): his status comes too late to swap anyone in, "
+                  "and he is still the better bet.")  # fmt: skip
+    elif plan.kind == "decided_bench":
+        taker = fb.name if fb else "the healthy option"
+        advice = (f"Benching {me.name} ({chance}): his status comes after every eligible bench "
+                  f"player has locked, so {taker} starts now.")  # fmt: skip
+    else:  # benched_low_chance
+        advice = (f"{me.name} is unlikely to play ({chance}); "
+                  f"{fb.name if fb else 'a healthy player'} starts. If he is active, consider "
+                  "swapping him in.")  # fmt: skip
+    return QuestionablePlanOut(player=me, kind=plan.kind, slot=plan.slot, p_play=plan.p_play,
+                               status_due=plan.status_due, fallback=fb, advice=advice)  # fmt: skip
 
 
 async def player_projection_view(

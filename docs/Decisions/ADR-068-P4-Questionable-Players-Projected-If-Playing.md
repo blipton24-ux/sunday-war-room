@@ -48,4 +48,6 @@ Four test seasons 2022-2025, startable players, injury games left out, average m
 ## Trade-offs accepted
 A start/sit list sorted by the shown number treats a Questionable player as if he plays; whether lineup advice uses the shown or the chance-weighted value is decided with the live wiring in step 10. Practice status changes the chance a lot (41% to 75%) but is not in the live player feed yet, so it is left out for now (backlog M-35).
 
+**Used in step 10e (2026-12-01):** win probability draws a player who may not play as 0 in a share 1 - `p_play` of its simulations and from his full range otherwise (his range is never shrunk; everyone certain to play is simulated exactly as before), and team totals use the chance-weighted value for games not yet started. Start/sit follows [ADR-082](ADR-082-P4-Start-Sit-With-Chance-And-Lock-Timing.md).
+
 Related: [ADR-067](ADR-067-P4-Scope-For-The-Best-Model-Now.md) · [ADR-064](ADR-064-P4-Spread-Aware-Scoring-Of-Predicted-Stats.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)

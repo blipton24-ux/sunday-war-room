@@ -139,6 +139,9 @@ class ProjectionOut(Schema):
     frozen: bool
     computed_at: datetime
     model_version: str
+    # Model 2.0.0 (ADR-068): the chance he plays and points x that chance; null for 1.0.0.
+    p_play: float | None = None
+    expected: float | None = None
 
 
 class PlayerLine(Schema):
@@ -204,6 +207,28 @@ class SwapOut(Schema):
     gain: float
 
 
+class MoveOut(Schema):
+    """A starter who changes slot, e.g. a Questionable WR to FLEX so more positions can replace
+    him if he is ruled out late (ADR-082)."""
+
+    player: PlayerLine
+    from_slot: str
+    to_slot: str
+
+
+class QuestionablePlanOut(Schema):
+    """Start/sit advice for a player who may not play (ADR-082). `kind`: start_if_active,
+    decided_start, decided_bench, benched_low_chance."""
+
+    player: PlayerLine
+    kind: str
+    slot: str | None
+    p_play: float
+    status_due: datetime | None
+    fallback: PlayerLine | None
+    advice: str
+
+
 class LineupOut(Schema):
     league_id: int
     week: int
@@ -213,6 +238,8 @@ class LineupOut(Schema):
     bench: list[PlayerLine]
     optimal: list[tuple[str, int | None]]  # (slot, player_id) in league slot order
     swaps: list[SwapOut]
+    moves: list[MoveOut] = []
+    questionable: list[QuestionablePlanOut] = []
     current_points: float
     optimal_points: float
     win_probability_current: float | None
