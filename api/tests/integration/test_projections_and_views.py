@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+import pandas as pd
 import pytest
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +28,7 @@ from app.db.models import (
 )
 from app.jobs.league_jobs import sync_league_job
 from app.jobs.tracking import create_run
+from app.model.projection import MODEL_VERSION
 from app.services.grading import grade_finished
 from app.services.projections import compute_projections
 from tests.conftest import auth_headers, make_user
@@ -356,3 +358,84 @@ async def test_status_snapshots_are_kept_only_when_something_changed(
     ).all()
     assert mine[-1].injury_status == "Questionable" and mine[-2].injury_status is None
     assert len((await db.scalars(select(PlayerStatusSnapshot))).all()) == first + 1
+
+
+# --------------------------------------------------------------------------- shadow 2.0.0
+async def live_stub_training(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) -> int:
+    """A live training row, with 2.0.0's projection math replaced by a stand-in (the math is
+    unit-tested; here only the wiring is checked): 10 points, 80% to play, for every player."""
+    from app.model.ml.train import train_all
+    from app.services import shadow, trainings
+    from tests.unit.test_ml_train import TINY_GRID, table
+
+    models = train_all(table(), [2019, 2020, 2021], positions=("WR",), grid=TINY_GRID)
+    row = await trainings.store(db, models, season=2026, week=8)
+    row.status = "live"
+    await db.commit()
+
+    def stand_in(models: Any, features: Any, rules: Any) -> Any:
+        n = len(features)
+        return pd.DataFrame({"points": [10.0] * n, "p_play": [0.8] * n, "expected": [8.0] * n})
+
+    monkeypatch.setattr(shadow, "project", stand_in)
+    return row.id
+
+
+async def test_shadow_2_0_0_rows_sit_beside_1_0_0_and_freeze_with_them(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.model.ml.train import METHOD_VERSION
+
+    training_id = await live_stub_training(db, monkeypatch)
+    await compute_projections(db, world["league"], 9, now=BEFORE)
+    db.expunge_all()
+    rows = (await db.scalars(select(Projection))).all()
+    v1 = {r.player_id: r for r in rows if r.model_version == MODEL_VERSION}
+    v2 = {r.player_id: r for r in rows if r.model_version == METHOD_VERSION}
+    positions = {p.id: p.position for p in await db.scalars(select(Player))}
+    skill = {pid for pid in v1 if positions[pid] in ("QB", "RB", "WR", "TE")}
+    assert skill and skill <= set(v2)  # every skill player 1.0.0 projected (all linked here)
+    some = v2[next(iter(skill))]
+    assert (some.points, some.p_play, some.expected, some.training_id) == (10.0, 0.8, 8.0,
+                                                                           training_id)  # fmt: skip
+    assert some.p10 < some.points < some.p90  # ranged by the league's scoring family
+    # kickers and defenses carry 1.0.0's numbers under the 2.0.0 label
+    kdef = [pid for pid in v1 if positions[pid] in ("K", "DEF")]
+    assert kdef and all(v2[pid].points == v1[pid].points and v2[pid].p_play is None
+                        for pid in kdef)  # fmt: skip
+    assert all(r.p_play is None and r.training_id is None for r in v1.values())
+
+    await compute_projections(db, world["league"], 9, now=AFTER)  # kickoff: both freeze
+    db.expunge_all()
+    frozen = {(r.player_id, r.model_version) for r in await db.scalars(select(Projection))
+              if r.frozen}  # fmt: skip
+    # 2.0.0 freezes exactly the players 1.0.0 freezes (a team on a bye has no kickoff)
+    frozen_v1 = {pid for pid, v in frozen if v == MODEL_VERSION and pid in skill}
+    frozen_v2 = {pid for pid, v in frozen if v == METHOD_VERSION and pid in skill}
+    assert frozen_v1 and frozen_v2 == frozen_v1
+
+
+async def test_a_failing_2_0_0_never_touches_1_0_0(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.model.ml.train import METHOD_VERSION
+    from app.services import projections
+
+    await live_stub_training(db, monkeypatch)
+
+    async def broken(*args: Any, **kw: Any) -> Any:
+        raise RuntimeError("model files unreadable")
+
+    monkeypatch.setattr(projections, "shadow_rows", broken)
+    result = await compute_projections(db, world["league"], 9, now=BEFORE)
+    db.expunge_all()
+    versions = {r.model_version for r in await db.scalars(select(Projection))}
+    assert result["computed"] > 300 and versions == {MODEL_VERSION} != {METHOD_VERSION}
+
+
+async def test_without_a_live_training_only_1_0_0_is_projected(
+    db: AsyncSession, world: dict[str, Any]
+) -> None:
+    await compute_projections(db, world["league"], 9, now=BEFORE)
+    versions = {r.model_version for r in await db.scalars(select(Projection))}
+    assert versions == {MODEL_VERSION}

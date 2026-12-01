@@ -1,6 +1,7 @@
 """Model trainings stored in the database (P4 step 10a, ADR-073)."""
 
 import pandas as pd
+import pytest
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import ModelTraining
@@ -52,3 +53,42 @@ async def test_the_owner_can_promote_a_training_by_hand(db: AsyncSession) -> Non
     assert live is not None and live.id == second.id and first.status == "retired"
     assert live.gate["promoted_by_owner"] is True
     assert [r.id for r in await model_gate.list_trainings(db)] == [second.id, first.id]
+
+
+async def test_a_full_load_and_tuesdays_refresh_queue_a_training(
+    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A new database gets 2.0.0 the same day; Tuesday's refresh retrains (ADR-076, ADR-081)."""
+    from datetime import UTC, datetime
+    from typing import Any
+
+    from app.db.session import get_sessionmaker
+    from app.jobs import nfl_jobs
+
+    async def no_download(db: Any, seasons: Any) -> dict[str, Any]:
+        return {}
+
+    async def no_grading(db: Any, season: Any) -> int:
+        return 0
+
+    class Queue:
+        def __init__(self) -> None:
+            self.jobs: list[str] = []
+
+        async def enqueue_job(self, name: str, **kw: Any) -> None:
+            self.jobs.append(name)
+
+    class Day(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> "Day":
+            return cls(2026, 12, 3, 10, tzinfo=UTC)
+
+    monkeypatch.setattr(nfl_jobs, "ingest_nflverse", no_download)
+    monkeypatch.setattr(nfl_jobs, "grade_finished", no_grading)
+    monkeypatch.setattr(nfl_jobs, "datetime", Day)
+    queue = Queue()
+    ctx = {"sessionmaker": get_sessionmaker(), "redis": queue}
+    await nfl_jobs.ingest_nflverse_job(ctx)  # a Thursday's daily refresh: no training
+    assert queue.jobs == []
+    await nfl_jobs.ingest_nflverse_job(ctx, None, True)  # a full load: train now
+    assert queue.jobs == ["retrain_model_job"]

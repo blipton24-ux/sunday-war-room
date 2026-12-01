@@ -30,10 +30,12 @@ from app.db.models import (
 )
 from app.logging import get_logger
 from app.model.distribution import load_calibration
+from app.model.ml.train import METHOD_VERSION
 from app.model.projection import MODEL_VERSION, Context, project_week
 from app.model.rest_of_season import Horizon, project_rest_of_season, season_horizon
 from app.model.scoring import scoring_key
 from app.services.history import load_stat_rows, scored_history
+from app.services.shadow import shadow_rows
 
 log = get_logger("projections")
 
@@ -169,6 +171,7 @@ async def compute_projections(
         )
         await _upsert(db, result, season, week, key, now)
         await record_status_snapshots(db, to_compute, season, week, now)
+        await _shadow(db, league, season, week, to_compute, games, result, key, now)
 
     # Freeze everything whose game has started (including rows computed in an earlier run).
     started = [p.id for p in players if has_kicked_off(games.get(p.nfl_team or ""), now)]
@@ -190,6 +193,31 @@ async def compute_projections(
     log.info("projections_computed", league_id=league.id, week=week, computed=len(to_compute),
              newly_frozen=frozen)  # fmt: skip
     return {"computed": len(to_compute), "frozen": frozen}
+
+
+async def _shadow(
+    db: AsyncSession,
+    league: League,
+    season: int,
+    week: int,
+    players: list[Player],
+    games: dict[str, GameInfo],
+    v1_result: pd.DataFrame,
+    key: str,
+    now: datetime,
+) -> None:
+    """Model 2.0.0 beside 1.0.0 (shadow mode, ADR-081). A savepoint keeps any failure here from
+    touching 1.0.0's rows: users only ever see 1.0.0 until step 11."""
+    opponents = {team: g.opponent for team, g in games.items()}
+    try:
+        async with db.begin_nested():
+            rows, training_id = await shadow_rows(
+                db, league, season, week, players, opponents, v1_result
+            )
+            await _upsert(db, rows, season, week, key, now,
+                          model_version=METHOD_VERSION, training_id=training_id)  # fmt: skip
+    except Exception:
+        log.exception("shadow_projections_failed", league_id=league.id, week=week)
 
 
 async def record_status_snapshots(
@@ -236,8 +264,17 @@ async def record_status_snapshots(
 
 
 async def _upsert(
-    db: AsyncSession, result: pd.DataFrame, season: int, week: int, key: str, now: datetime
+    db: AsyncSession,
+    result: pd.DataFrame | list[dict[str, Any]],
+    season: int,
+    week: int,
+    key: str,
+    now: datetime,
+    *,
+    model_version: str = MODEL_VERSION,
+    training_id: int | None = None,
 ) -> None:
+    records = result.to_dict("records") if isinstance(result, pd.DataFrame) else result
     rows: list[dict[str, Any]] = [
         {
             "player_id": int(r["player_id"]),
@@ -249,12 +286,17 @@ async def _upsert(
             "p50": float(r["p50"]),
             "p90": float(r["p90"]),
             "factors": r["factors"],
-            "model_version": MODEL_VERSION,
+            "model_version": model_version,
             "computed_at": now,
             "frozen": False,
+            "p_play": r.get("p_play"),
+            "expected": r.get("expected"),
+            "training_id": training_id,
         }
-        for r in result.to_dict("records")
+        for r in records
     ]
+    if not rows:
+        return
     for i in range(0, len(rows), 1000):
         stmt = insert(Projection).values(rows[i : i + 1000])
         ex = stmt.excluded
@@ -265,7 +307,8 @@ async def _upsert(
                     Projection.scoring_key, Projection.model_version,
                 ],
                 set_={k: getattr(ex, k) for k in ("points", "p10", "p50", "p90", "factors",
-                                                   "computed_at")},
+                                                   "computed_at", "p_play", "expected",
+                                                   "training_id")},
                 where=and_(Projection.frozen.is_(False)),  # never touch a frozen row
             )
         )  # fmt: skip

@@ -39,8 +39,10 @@ async def ingest_nflverse_job(ctx: Ctx, run_id: int | None = None, full: bool = 
 
     result = await run_tracked(sm, run_id, body, job_try=ctx.get("job_try", 1))
     # A failed refresh raises above, so this only runs once Tuesday's stats are in.
-    if not full and is_retrain_day(datetime.now(UTC)) and "redis" in ctx:
-        day = datetime.now(UTC).date().isoformat()
+    day = datetime.now(UTC).date().isoformat()
+    if "redis" in ctx and (full or is_retrain_day(datetime.now(UTC))):
+        # Tuesday's refresh, or a full load (a new database: the gate compares the first
+        # training with 1.0.0, owner 2026-11-30), queues a training.
         await ctx["redis"].enqueue_job("retrain_model_job", _job_id=f"retrain-{day}")
     return result
 

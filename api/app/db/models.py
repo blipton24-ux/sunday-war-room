@@ -476,6 +476,11 @@ class Projection(Base):
     model_version: Mapped[str] = mapped_column(String(32))
     computed_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
     frozen: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Model 2.0.0 (ADR-068, ADR-073): the chance he plays, points x that chance (win probability
+    # and team totals use it), and the training that made the row. Null on 1.0.0's rows.
+    p_play: Mapped[float | None] = mapped_column(Float)
+    expected: Mapped[float | None] = mapped_column(Float)
+    training_id: Mapped[int | None] = mapped_column(ForeignKey("model_trainings.id"))
 
 
 class RestOfSeasonProjection(Base):
