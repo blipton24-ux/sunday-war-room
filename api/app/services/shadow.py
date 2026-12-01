@@ -21,6 +21,7 @@ from app.model.ml.data import load_model_data
 from app.model.ml.features import SKILL, build_features
 from app.model.ml.project import project
 from app.model.ml.train import METHOD_VERSION, ModelSet
+from app.services.late_injuries import effective_status
 from app.services.trainings import live_training, models_of
 
 log = get_logger("shadow")
@@ -79,7 +80,8 @@ async def shadow_rows(
     targets = pd.DataFrame(
         [{"player_id": p.id, "gsis_id": p.gsis_id, "season": season, "week": week,
           "position": p.position, "team": p.nfl_team, "opponent": opponents[p.nfl_team or ""],
-          "injury_status": p.injury_status, "depth_chart_order": p.depth_chart_order}
+          "injury_status": effective_status(p, season, week),
+          "depth_chart_order": p.depth_chart_order}
          for p in playing]
     )  # fmt: skip
     rows: list[dict[str, Any]] = []

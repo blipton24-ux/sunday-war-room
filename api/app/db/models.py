@@ -267,6 +267,13 @@ class Player(Base):
     status: Mapped[str | None] = mapped_column(String(32))
     injury_status: Mapped[str | None] = mapped_column(String(32))
     depth_chart_order: Mapped[int | None] = mapped_column(Integer)
+    # Game-day status from ESPN's injury feed (P4 step 10d, ADR-074): inactives and late changes
+    # posted in the hours before kickoff, for one game only. The daily player-list sync never
+    # touches these, so an older report cannot undo an inactive. "" means active.
+    gameday_status: Mapped[str | None] = mapped_column(String(32))
+    gameday_season: Mapped[int | None] = mapped_column(Integer)
+    gameday_week: Mapped[int | None] = mapped_column(Integer)
+    gameday_at: Mapped[datetime | None] = mapped_column(TZ)
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now(), onupdate=func.now())
 
 

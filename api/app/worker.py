@@ -19,8 +19,10 @@ from app.db.session import get_engine, get_sessionmaker
 from app.jobs.league_jobs import (
     connect_espn,
     connect_sleeper,
+    late_injury_job,
     live_update_job,
     probe_espn,
+    scheduled_players_sync,
     sync_all_leagues,
     sync_league_job,
     sync_players_job,
@@ -71,7 +73,11 @@ class WorkerSettings:
             cron(sync_all_leagues, minute=5, run_at_startup=False),  # hourly, at :05
             # Every minute; returns at once unless an NFL game is about to start or is live.
             cron(live_update_job, unique=True, timeout=50),
-            cron(sync_players_job, hour=9, minute=15),  # daily (UTC)
+            # The player list: daily at 09:15 UTC, but Sunday at 11:45 Eastern after the 1 PM
+            # inactives (ADR-074); the job checks which is due (daylight saving moves the hour).
+            cron(scheduled_players_sync, hour={9, 15, 16}, minute={15, 45}),
+            # Every 15 minutes: game-day statuses for teams kicking off within two hours.
+            cron(late_injury_job, minute={0, 15, 30, 45}, unique=True, timeout=600),
             # Daily: nflverse publishes stats overnight after games (Tuesday run catches MNF).
             cron(ingest_nflverse_job, hour={10}, minute=0),
         ]

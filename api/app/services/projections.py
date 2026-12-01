@@ -35,6 +35,7 @@ from app.model.projection import MODEL_VERSION, Context, project_week
 from app.model.rest_of_season import Horizon, project_rest_of_season, season_horizon
 from app.model.scoring import scoring_key
 from app.services.history import load_stat_rows, scored_history
+from app.services.late_injuries import effective_status
 from app.services.shadow import shadow_rows
 
 log = get_logger("projections")
@@ -160,7 +161,7 @@ async def compute_projections(
                     "position": p.position,
                     "team": p.nfl_team,
                     "opponent": g.opponent if (g := games.get(p.nfl_team or "")) else None,
-                    "injury_status": p.injury_status,
+                    "injury_status": effective_status(p, season, week),
                     "depth_chart_order": p.depth_chart_order,
                 }
                 for p in to_compute
@@ -250,11 +251,11 @@ async def record_status_snapshots(
             "season": season,
             "week": week,
             "captured_at": now,
-            "injury_status": p.injury_status,
+            "injury_status": effective_status(p, season, week),
             "depth_chart_order": p.depth_chart_order,
         }
         for p in players
-        if latest.get(p.id) != (p.injury_status, p.depth_chart_order)
+        if latest.get(p.id) != (effective_status(p, season, week), p.depth_chart_order)
     ]
     for i in range(0, len(rows), 1000):
         await db.execute(

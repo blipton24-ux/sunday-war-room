@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     sleeper_base_url: str = "https://api.sleeper.app/v1"
     # ESPN's public NFL scoreboard: game clocks for live win chance (ADR-044). Same override.
     espn_scoreboard_url: str = "https://site.api.espn.com/apis/site/v2/sports/football/nfl"
+    # ESPN's per-team injury feed (late injuries, P4 step 10d, ADR-074); undocumented too.
+    espn_core_url: str = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl"
 
     # ESPN fantasy API (ADR-053). The base URLs are overridden only by end-to-end tests, which
     # serve recorded league responses from a local stand-in.

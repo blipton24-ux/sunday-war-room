@@ -79,7 +79,8 @@ def test_worker_registers_every_job_and_its_schedule() -> None:
     assert {c.name for c in WorkerSettings.cron_jobs} == {
         "cron:sync_all_leagues",
         "cron:live_update_job",  # P2: every minute, quiet outside game windows
-        "cron:sync_players_job",
+        "cron:scheduled_players_sync",  # P4 step 10d: Sunday at 11:45 Eastern (ADR-074)
+        "cron:late_injury_job",  # P4 step 10d: game-day statuses every 15 minutes
         "cron:ingest_nflverse_job",
     }
     assert WorkerSettings.max_tries == 3
