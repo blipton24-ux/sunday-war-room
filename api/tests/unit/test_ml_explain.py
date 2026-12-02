@@ -292,3 +292,11 @@ def test_a_player_ruled_out_shows_only_why(models: ModelSet, simple_strength: No
 )
 def test_strength_is_relative_to_his_usual(effect: float, usual: float, arrow: int) -> None:
     assert ex.strength(effect, usual) == arrow
+
+
+def test_an_estimated_line_says_so() -> None:
+    row = {"implied_team": 22.4, "line_estimated": 1.0, "spread": -0.6}
+    assert fact("implied_team", ctx(row, {"implied_team": 25.0})) == (
+        "team projected to score 22 (our estimate: no line posted yet)"
+    )
+    assert fact("spread", ctx(row)) == "team underdog by 0.6 (our estimate: no line posted yet)"

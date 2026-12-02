@@ -33,7 +33,7 @@ The total is what the model really says; the direction of each reason is robust,
 ## Result
 Built in P4 step 9 (2026-12-01): `app/model/ml/explain.py` (categories, `pred_contribs`, his usual, the fair split in one batch of 256 runs of the projection pipeline, `strength`, fact wording), filled in the hourly compute by `app/services/shadow.py` (a failure there keeps the projections, without reasons), shown by `insights.explanation` in the opened player row; model 1.0.0's chips unchanged. On the owner's league, week 13: about 1.6 seconds per league compute; about 1.6 reasons a player, 1 in 5 doubled; McConkey "12.9, up from usually 6.9 · ↑↑ Role: 25% of targets lately (usually 13%)"; Puka Nacua (IR) shows only "↓↓ Injury & depth: Listed IR". A fact that moved against its arrow ("scoring 43 a game, usually 31" beside ↓) is not shown; the category's general wording is.
 
-Found on the way: two week-13 games had no betting lines yet, and the model reads a missing line as a large boost (Cousins +5.6, McConkey +3.4); the explanation says "no scoring outlook for this game yet", and the model fix is backlog M-38.
+Found on the way: two week-13 games had no betting lines yet, and the model reads a missing line as a large boost (Cousins +5.6, McConkey +3.4); the explanation says "no scoring outlook for this game yet", and the model fix is backlog M-38, done in [ADR-085](ADR-085-P4-Missing-Lines-Estimated-From-Team-Scoring.md) (the explanation now says "(our estimate: no line posted yet)").
 
 ## Trade-offs accepted
 Strength is a display choice, not a probability. Facts pick the one input that moved most within a category, so a reason driven by many small changes shows its general wording.

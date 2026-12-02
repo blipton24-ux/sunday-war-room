@@ -260,3 +260,110 @@ def test_no_injury_data_at_all() -> None:
     wr1 = row(build_features(bare, targets(bare, 2025, 4)), "wr1")
     assert wr1["report_status"] == 0.0 and wr1["out_teammate_share"] == 0.0
     assert wr1["back_from_reserve"] == 0.0
+
+
+# --------------------------------------------------------------------------- missing lines, ADR-085
+def schedule(
+    seasons: tuple[int, ...] = (2024, 2025),
+    weeks: int = 17,
+    seed: int = 0,
+    step: int = 2,
+    noise: float = 7.0,
+) -> pd.DataFrame:
+    """8 teams, 4 games a week; team i scores about 16 + 2i, and its posted line agrees."""
+    from app.model.ml.features import _team_sides  # noqa: F401  (the code under test reads these)
+
+    rng = np.random.default_rng(seed)
+    teams = [f"T{i}" for i in range(8)]
+    rows = []
+    for season in seasons:
+        for week in range(1, weeks + 1):
+            order = list(rng.permutation(8))
+            for a, b in zip(order[::2], order[1::2], strict=True):
+                home_pts, away_pts = 16 + step * a + 1, 16 + step * b
+                rows.append({
+                    "season": season, "week": week, "home": teams[a], "away": teams[b],
+                    "spread_line": float(home_pts - away_pts),
+                    "total_line": float(home_pts + away_pts),
+                    "home_score": home_pts + rng.normal(0, noise),
+                    "away_score": away_pts + rng.normal(0, noise),
+                    "roof": "outdoors", "kickoff_at": kickoff(season, week),
+                })  # fmt: skip
+    return pd.DataFrame(rows)
+
+
+def blank(games: pd.DataFrame, season: int, week: int) -> pd.DataFrame:
+    g = games.copy()
+    at = (g["season"] == season) & (g["week"] == week)
+    g.loc[at, ["spread_line", "total_line"]] = np.nan
+    g.loc[at, ["home_score", "away_score"]] = np.nan  # not played yet
+    return g
+
+
+def test_a_missing_line_is_estimated_close_to_the_real_one_and_only_there() -> None:
+    from app.model.ml.features import _team_sides
+
+    games = schedule()
+    real = _team_sides(games, estimate=False).set_index(["season", "week", "team"])
+    filled = _team_sides(blank(games, 2025, 12)).set_index(["season", "week", "team"])
+    wk = filled.xs((2025, 12), level=("season", "week"))
+    assert (wk["line_estimated"] == 1.0).all()
+    assert (filled.drop(index=wk.index.map(lambda t: (2025, 12, t)))["line_estimated"] == 0).all()
+    truth = real.xs((2025, 12), level=("season", "week"))
+    assert (wk["implied_team"] - truth["implied_team"]).abs().mean() < 2.5
+    # one game, two sides that agree with each other
+    assert wk["spread"].to_numpy() == pytest.approx(
+        (wk["implied_team"] - wk["implied_opponent"]).to_numpy()
+    )
+    assert wk["total"].to_numpy() == pytest.approx(
+        (wk["implied_team"] + wk["implied_opponent"]).to_numpy()
+    )
+    for _, r in wk.iterrows():
+        other = wk.loc[r["opponent_team"]]
+        assert other["spread"] == pytest.approx(-r["spread"]) and other["total"] == pytest.approx(
+            r["total"]
+        )
+    # everything with a posted line is untouched
+    kept = filled["line_estimated"] == 0
+    assert filled.loc[kept, "spread"].to_numpy() == pytest.approx(
+        real.loc[filled.index[kept], "spread"].to_numpy()
+    )
+
+
+def test_the_estimate_reads_nothing_from_its_own_week_on() -> None:
+    from app.model.ml.features import _team_sides
+
+    games = blank(schedule(), 2025, 12)
+    base = _team_sides(games).query("season == 2025 and week == 12").set_index("team")
+    later = games.copy()
+    on = (later["season"] == 2025) & (later["week"] >= 13)
+    later.loc[on, ["home_score", "away_score"]] = 99.0
+    later.loc[on, "spread_line"] = 30.0
+    moved = _team_sides(later).query("season == 2025 and week == 12").set_index("team")
+    assert moved["implied_team"].to_numpy() == pytest.approx(
+        base.loc[moved.index, "implied_team"].to_numpy()
+    )
+
+
+def test_with_too_few_lined_games_it_falls_back_to_scoring_and_home_field() -> None:
+    from app.model.ml.features import HOME_EDGE, _team_sides
+
+    # 8 equal teams (scoring 16 home and away alike... plus 1 at home), 2 weeks of history:
+    # too few lined games to fit, so each side is its form, and home field splits them
+    games = blank(schedule(seasons=(2025,), weeks=3, step=0, noise=0.0), 2025, 3)
+    wk = _team_sides(games).query("season == 2025 and week == 3")
+    home = wk[wk["home"] == 1.0]
+    assert (home["line_estimated"] == 1.0).all() and len(home) == 4
+    assert home["spread"].to_numpy() == pytest.approx(2 * HOME_EDGE)
+
+
+def test_nothing_missing_means_nothing_changes_and_the_flag_is_no_model_input() -> None:
+    from app.model.ml.features import _team_sides, feature_columns
+
+    games = schedule()
+    assert _team_sides(games)["spread"].to_numpy() == pytest.approx(
+        _team_sides(games, estimate=False)["spread"].to_numpy()
+    )
+    data = league()
+    table = build_features(data, targets(data, 2025, 4))
+    assert "line_estimated" in table.columns and "line_estimated" not in feature_columns(table)

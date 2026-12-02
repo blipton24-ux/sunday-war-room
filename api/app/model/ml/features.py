@@ -197,7 +197,7 @@ def _team_features(games: pd.DataFrame, game_rows: pd.DataFrame, tg: pd.DataFram
     per = per.reset_index()
     per["dropbacks"] = per["attempts"] + per["sacks_suffered"]
     per["plays"] = per["dropbacks"] + per["carries"]
-    scores = _team_sides(game_rows)[["team", "season", "week", "points_for"]]
+    scores = _team_sides(game_rows, estimate=False)[["team", "season", "week", "points_for"]]
     per = per.merge(scores, on=["team", "season", "week"], how="left")
     per["points_for"] = per["points_for"].fillna(0.0)
     per["games"] = 1.0
@@ -258,9 +258,10 @@ def _opponent_features(games: pd.DataFrame, tg: pd.DataFrame) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- game context
-def _team_sides(game_rows: pd.DataFrame) -> pd.DataFrame:
+def _team_sides(game_rows: pd.DataFrame, estimate: bool = True) -> pd.DataFrame:
     """One row per team per game: spread from the team's side (positive: favoured), implied
-    scores, roof, kickoff, and the final score (read only for earlier games)."""
+    scores, roof, kickoff, and the final score (read only for earlier games). With `estimate`,
+    a game with no posted line gets one from the teams' scoring (`estimate_lines`, ADR-085)."""
     sides = []
     for home in (True, False):
         me, other = ("home", "away") if home else ("away", "home")
@@ -286,14 +287,101 @@ def _team_sides(game_rows: pd.DataFrame) -> pd.DataFrame:
     out = pd.concat(sides, ignore_index=True).sort_values(["team", "kickoff_at"])
     prev = out.groupby(["team", "season"])["kickoff_at"].shift(1)
     out["rest_days"] = (out["kickoff_at"] - prev).dt.total_seconds() / 86400.0
+    out["line_estimated"] = 0.0
+    return estimate_lines(out) if estimate else out
+
+
+# --------------------------------------------------------------------------- missing lines
+# Every training game since 2016 has a line, so the trees never learned what a missing one
+# means and send it down an arbitrary branch (M-38: +2 to +6 points). A game with no posted
+# line yet gets an estimate from the teams' scoring instead (owner, 2026-12-01, ADR-085).
+LAST_SEASON_GAMES = 4  # early in a season, last season counts as this many games
+LEAGUE_POINTS = 22.0  # a team's points a game, when there is nothing else to go on
+HOME_EDGE = 0.75  # points, for the fallback with too few lined games to fit
+MIN_FIT_ROWS = 100
+
+
+def scoring_form(sides: pd.DataFrame) -> pd.DataFrame:
+    """Per team-game, from games before it only: points scored and allowed a game this season,
+    leaning on last season's averages early on (LAST_SEASON_GAMES), else the league average."""
+    s = sides.sort_values("kickoff_at").copy()
+    against = s[["season", "week", "opponent_team", "points_for"]].rename(
+        columns={"opponent_team": "team", "points_for": "points_against"}
+    )
+    s = s.merge(against, on=["season", "week", "team"], how="left")
+    out = s[["season", "week", "team", "kickoff_at"]].copy()
+    played = s["points_for"].notna() & s["points_against"].notna()
+    for col in ("points_for", "points_against"):
+        val = s[col].where(played, 0.0)
+        g = s.assign(v=val, n=played.astype(float)).groupby(["team", "season"])
+        before_sum = g["v"].cumsum() - val
+        before_n = g["n"].cumsum() - played.astype(float)
+        season_avg = (s.assign(v=s[col].where(played)).groupby(["team", "season"])["v"]
+                      .mean().rename("last").reset_index())  # fmt: skip
+        season_avg["season"] = season_avg["season"] + 1  # last season's, seen from this one
+        last = s[["team", "season"]].merge(season_avg, on=["team", "season"], how="left")["last"]
+        prior = last.fillna(LEAGUE_POINTS).to_numpy()
+        out[col] = (before_sum.to_numpy() + LAST_SEASON_GAMES * prior) / (
+            before_n.to_numpy() + LAST_SEASON_GAMES
+        )
     return out
 
 
-def _game_features(game_rows: pd.DataFrame, tg: pd.DataFrame) -> pd.DataFrame:
-    sides = _team_sides(game_rows)
+def estimate_lines(sides: pd.DataFrame) -> pd.DataFrame:
+    """Fill spread, total and implied scores for team-games with no posted line. Each side's
+    implied score = a + b x its points a game + c x the opponent's points allowed a game +
+    d x home, fitted on the earlier games in `sides` that have lines (nothing from the missing
+    games' kickoff on); spread and total follow from the two sides' estimates."""
+    missing = sides["spread"].isna() | sides["total"].isna()
+    if not missing.any():
+        return sides
+    form = scoring_form(sides)
+    allowed = form[["season", "week", "team", "points_against"]].rename(
+        columns={"team": "opponent_team", "points_against": "opp_allowed"}
+    )
+    x = (
+        sides[["season", "week", "team", "opponent_team", "home", "kickoff_at"]]
+        .merge(
+            form[["season", "week", "team", "points_for"]],
+            on=["season", "week", "team"],
+            how="left",
+        )
+        .merge(allowed, on=["season", "week", "opponent_team"], how="left")
+    )
+    x.index = sides.index
+    inputs = np.column_stack([np.ones(len(x)), x["points_for"], x["opp_allowed"], x["home"]])
+    first_missing = sides.loc[missing, "kickoff_at"].min()
+    fit = (~missing & (sides["kickoff_at"] < first_missing) & np.isfinite(inputs).all(1)).to_numpy()
+    if fit.sum() >= MIN_FIT_ROWS:
+        coef, *_ = np.linalg.lstsq(inputs[fit], sides["implied_team"].to_numpy()[fit], rcond=None)
+        guess = inputs @ coef
+    else:
+        guess = (x["points_for"] + x["opp_allowed"]) / 2 + (x["home"] - 0.5) * 2 * HOME_EDGE
+        guess = guess.to_numpy()
+    est = pd.DataFrame({"season": x["season"], "week": x["week"], "team": x["team"],
+                        "mine": guess}, index=sides.index)  # fmt: skip
+    theirs = est.rename(columns={"team": "opponent_team", "mine": "theirs"})
+    both = x[["season", "week", "opponent_team"]].merge(
+        theirs, on=["season", "week", "opponent_team"], how="left"
+    )
+    mine, other = est["mine"].to_numpy(), both["theirs"].to_numpy()
+    out = sides.copy()
+    fill = missing.to_numpy() & np.isfinite(mine) & np.isfinite(other)
+    out.loc[fill, "implied_team"] = mine[fill]
+    out.loc[fill, "implied_opponent"] = other[fill]
+    out.loc[fill, "spread"] = mine[fill] - other[fill]
+    out.loc[fill, "total"] = mine[fill] + other[fill]
+    out.loc[fill, "line_estimated"] = 1.0
+    return out
+
+
+def _game_features(
+    game_rows: pd.DataFrame, tg: pd.DataFrame, estimate: bool = True
+) -> pd.DataFrame:
+    sides = _team_sides(game_rows, estimate)
     m = tg[["_row", "team", "season", "week"]].merge(
         sides[["team", "season", "week", "home", "spread", "total", "implied_team",
-               "implied_opponent", "roof", "rest_days", "kickoff_at"]],
+               "implied_opponent", "roof", "rest_days", "kickoff_at", "line_estimated"]],
         on=["team", "season", "week"], how="left",
     )  # fmt: skip
     roof = m["roof"]
@@ -311,6 +399,7 @@ def _game_features(game_rows: pd.DataFrame, tg: pd.DataFrame) -> pd.DataFrame:
             "week_of_season": m["week"].astype(float),
             "early_season": (m["week"] <= EARLY_WEEKS).astype(float),
             "kickoff_at": m["kickoff_at"],
+            "line_estimated": m["line_estimated"],
         }
     )
     return out.set_index("_row")
@@ -426,7 +515,7 @@ def _background(data: ModelData, tg: pd.DataFrame, kickoff: pd.Series) -> pd.Dat
 
 
 # --------------------------------------------------------------------------- the table
-def build_features(data: ModelData, targets: pd.DataFrame) -> pd.DataFrame:
+def build_features(data: ModelData, targets: pd.DataFrame, fill_lines: bool = True) -> pd.DataFrame:
     """`targets`: TARGET_COLUMNS, one row per player-week to project (skill positions).
     Returns `targets` (same order) plus every model input (`feature_columns`)."""
     missing = set(TARGET_COLUMNS) - set(targets.columns)
@@ -445,7 +534,7 @@ def build_features(data: ModelData, targets: pd.DataFrame) -> pd.DataFrame:
         _team_features(games, game_rows, tg),
         _opponent_features(games, tg),
     ]
-    context = _game_features(game_rows, tg)
+    context = _game_features(game_rows, tg, fill_lines)
     parts += [
         context.drop(columns=["kickoff_at"]),
         _availability(data, games, tg),
@@ -456,6 +545,10 @@ def build_features(data: ModelData, targets: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+# Added by build_features but never a model input: a game's line was estimated (ADR-085).
+NOT_INPUTS = ("line_estimated",)
+
+
 def feature_columns(table: pd.DataFrame) -> list[str]:
-    """The model inputs: every column `build_features` adds."""
-    return [c for c in table.columns if c not in TARGET_COLUMNS]
+    """The model inputs: every column `build_features` adds, except NOT_INPUTS."""
+    return [c for c in table.columns if c not in TARGET_COLUMNS and c not in NOT_INPUTS]

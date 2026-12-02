@@ -354,15 +354,18 @@ def fact(column: str, ctx: FactContext) -> str | None:
         return (yes if now else no) + was
     if column == "rest_days":
         return f"{now:.0f} days of rest" + (f" (usually {usual:.0f})" if usual is not None else "")
+    estimated = " (our estimate: no line posted yet)" if _num(ctx.row.get("line_estimated")) else ""
     if column == "spread":
         side = (
             f"favored by {now:.1f}"
             if now > 0
             else (f"underdog by {-now:.1f}" if now < 0 else "even game")
         )
-        return f"team {side}" if side != "even game" else side
+        return (f"team {side}" if side != "even game" else side) + estimated
     if column in VEGAS_WORDS:
         text, fmt = VEGAS_WORDS[column]
+        if estimated:  # "usually" would compare an estimate with real lines
+            return text.format(fmt(now)) + estimated
         if usual is not None and fmt(usual) == fmt(now):
             return None
         return text.format(fmt(now)) + (f" (usually {fmt(usual)})" if usual is not None else "")
