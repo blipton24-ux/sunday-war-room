@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, initials, lastName, timeAgo } from "./format";
-import { bestPoints, headlinePoints, headsUp, matchupStatus, topPerformers, vibe } from "./insights";
+import { bestPoints, explanation, headlinePoints, headsUp, injuryLabel, matchupStatus, topPerformers, vibe } from "./insights";
 import { tint } from "./teams";
 
 type Line = Schemas["PlayerLine"];
@@ -36,10 +36,27 @@ function line(over: Partial<Line> & Pick<Line, "player_id" | "name">): Line {
 function lineup(starters: Line[], swaps: Schemas["SwapOut"][] = []): Schemas["LineupOut"] {
   return {
     league_id: 1, week: 10, as_of: null, model_version: "1.0.0", starters, bench: [], optimal: [],
-    swaps, current_points: 0, optimal_points: 0,
+    swaps, moves: [], questionable: [], current_points: 0, optimal_points: 0,
     win_probability_current: null, win_probability_optimal: null,
   }; // prettier-ignore
 }
+
+describe("injuryLabel", () => {
+  it("shows the chance he plays when model 2.0.0 knows it", () => {
+    expect(injuryLabel("Questionable", 0.64)).toBe("Q · 64%");
+    expect(injuryLabel("Doubtful", 0.012)).toBe("D · 1%");
+  });
+  it("shows only the letter without a chance, or when he is ruled out", () => {
+    expect(injuryLabel("Questionable", null)).toBe("Q");
+    expect(injuryLabel("Questionable", undefined)).toBe("Q");
+    expect(injuryLabel("Out", 0)).toBe("O");
+    expect(injuryLabel("IR", 0)).toBe("I");
+  });
+  it("shows nothing for a healthy player", () => {
+    expect(injuryLabel(null, 1)).toBeNull();
+    expect(injuryLabel("", null)).toBeNull();
+  });
+});
 
 describe("format", () => {
   it("formats points, initials, names and ages", () => {
@@ -127,5 +144,30 @@ describe("live game day (P2)", () => {
     const p = line({ player_id: 2, name: "Early", game_status: "in_progress" });
     expect(headlinePoints(p).main).toBe("12.0");
     expect(bestPoints(p)).toBe(12);
+  });
+});
+
+describe("explanation (P4 step 9, ADR-084)", () => {
+  const usual = { name: "usual", value: 13.4, effect: 0, note: "His last 5 games" };
+  it("says the total against his usual, then arrows and facts with no points", () => {
+    const e = explanation(15.0, [
+      usual,
+      { name: "matchup", value: 2, effect: 1.1, note: "CHI allows the 3rd-most receiving yards to WRs" },
+      { name: "efficiency", value: -1, effect: -0.3, note: "Catching 61% of targets lately (usually 68%)" },
+    ]);
+    expect(e?.headline).toBe("15.0, up from usually 13.4");
+    expect(e?.reasons.map((r) => `${r.arrow} ${r.label}: ${r.note}`)).toEqual([
+      "↑↑ Matchup: CHI allows the 3rd-most receiving yards to WRs",
+      "↓ Efficiency: Catching 61% of targets lately (usually 68%)",
+    ]);
+    expect(JSON.stringify(e)).not.toContain("1.1");
+  });
+  it("starts a player with no recent games from his position's average", () => {
+    const e = explanation(6.0, [{ name: "average", value: 7.2, effect: 0, note: "An average WR: no recent games" }]);
+    expect(e?.headline).toBe("6.0, down from an average WR (7.2)");
+  });
+  it("leaves model 1.0.0's factors to the old chips", () => {
+    expect(explanation(12, [{ name: "baseline", value: 11, effect: 11, note: "" }])).toBeNull();
+    expect(explanation(12, [])).toBeNull();
   });
 });

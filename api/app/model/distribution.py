@@ -12,11 +12,14 @@ stored with the model version that produced them.
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from app.model.scoring import score_one
 
 QUANTILES = (0.10, 0.50, 0.90)
 MIN_SCALE = 1.0
@@ -103,6 +106,71 @@ def fit_calibration(frame: pd.DataFrame, model_version: str, fitted_on: str) -> 
         if len(g) >= 50
     }
     return Calibration(model_version, fitted_on, fits)
+
+
+# --------------------------------------------------------------------------- scoring families
+# Ranges are fit per scoring family (ADR-079): points for one catch in each family's reference
+# rules. A league uses the family nearest its own points per catch.
+FAMILIES: dict[str, float] = {"standard": 0.0, "half": 0.5, "full": 1.0}
+
+
+def points_per_catch(rules: Mapping[str, float]) -> float:
+    """What one catch for no yards scores a receiver under `rules` (any platform's keys)."""
+    return score_one({"receptions": 1.0}, "WR", rules) - score_one({}, "WR", rules)
+
+
+def scoring_family(rules: Mapping[str, float]) -> str:
+    """The family ("standard", "half" or "full") whose ranges a league with `rules` uses."""
+    ppc = points_per_catch(rules)
+    if ppc <= 0.25:
+        return "standard"
+    elif ppc > 0.75:
+        return "full"
+    else:
+        return "half"
+
+
+@dataclass(frozen=True)
+class RangeSet:
+    """One calibration per scoring family, for one model version (ADR-079)."""
+
+    model_version: str
+    families: dict[str, Calibration]
+
+    def for_rules(self, rules: Mapping[str, float]) -> Calibration:
+        return self.families[scoring_family(rules)]
+
+    def to_json(self) -> str:
+        return json.dumps(
+            {
+                "model_version": self.model_version,
+                "families": {
+                    name: json.loads(cal.to_json()) for name, cal in sorted(self.families.items())
+                },
+            },
+            indent=2,
+        )
+
+    @classmethod
+    def from_json(cls, text: str) -> RangeSet:
+        raw = json.loads(text)
+        return cls(
+            raw["model_version"],
+            {name: Calibration.from_json(json.dumps(c)) for name, c in raw["families"].items()},
+        )
+
+
+def range_file(model_version: str) -> Path:
+    return CALIBRATION_FILE.with_name(f"ranges-{model_version}.json")
+
+
+def load_ranges(model_version: str) -> RangeSet:
+    """The committed per-family ranges for `model_version`; fails loudly if missing or stale."""
+    rs = RangeSet.from_json(range_file(model_version).read_text(encoding="utf-8"))
+    if rs.model_version != model_version or set(rs.families) != set(FAMILIES):
+        raise RuntimeError(f"{range_file(model_version).name} does not hold model "
+                           f"{model_version}'s ranges for {sorted(FAMILIES)}")  # fmt: skip
+    return rs
 
 
 def apply_range(proj: float, position: str, cal: Calibration) -> tuple[float, float, float]:
