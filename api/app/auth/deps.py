@@ -44,6 +44,21 @@ async def current_user(
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
+def is_owner(user: User, settings: Settings | None = None) -> bool:
+    """One of the app's owners (OWNER_EMAILS). The only place that answers it, so the source can
+    change (a database role with an owner dashboard) without touching anything else."""
+    owners = (settings or get_settings()).owner_email_set
+    return bool(user.email) and user.email.strip().lower() in owners
+
+
+async def model_preview(user: CurrentUser) -> bool:
+    """Show the unshipped model on this request's screens: an owner who switched preview on."""
+    return user.preview_model and is_owner(user)
+
+
+Preview = Annotated[bool, Depends(model_preview)]
+
+
 async def get_membership(db: AsyncSession, user: User, league_id: int) -> LeagueMembership:
     """The ownership helper: the user's membership in a league, or 404."""
     membership = await db.scalar(

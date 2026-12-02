@@ -9,17 +9,19 @@ mapping in web/src/lib/server/auth-schema.ts; Better Auth checks this at startup
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
     Identity,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -47,6 +49,8 @@ class User(Base):
     image: Mapped[str | None] = mapped_column(Text)
     # Ours, not Better Auth's: room for a paid tier later (ADR-011).
     plan: Mapped[str] = mapped_column(String(20), default="free", server_default="free")
+    # The owner's model preview (P4 step 10g, ADR-081): honored only for owners (OWNER_EMAILS).
+    preview_model: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(TZ, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         TZ, nullable=False, server_default=func.now(), onupdate=func.now()
@@ -265,6 +269,14 @@ class Player(Base):
     status: Mapped[str | None] = mapped_column(String(32))
     injury_status: Mapped[str | None] = mapped_column(String(32))
     depth_chart_order: Mapped[int | None] = mapped_column(Integer)
+    # Game-day status from ESPN's injury feed (P4 step 10d, ADR-074): inactives and late changes
+    # posted in the hours before kickoff, for one game only. The daily player-list sync never
+    # touches these, so an older report cannot undo an inactive. "" means active.
+    gameday_status: Mapped[str | None] = mapped_column(String(32))
+    gameday_season: Mapped[int | None] = mapped_column(Integer)
+    gameday_week: Mapped[int | None] = mapped_column(Integer)
+    gameday_at: Mapped[datetime | None] = mapped_column(TZ)
+    news_checked_at: Mapped[datetime | None] = mapped_column(TZ)  # last news fetch (ADR-083)
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now(), onupdate=func.now())
 
 
@@ -281,6 +293,12 @@ class NflGame(Base):
     kickoff_at: Mapped[datetime | None] = mapped_column(TZ)
     home_score: Mapped[int | None] = mapped_column(Integer)
     away_score: Mapped[int | None] = mapped_column(Integer)
+    # Betting lines from nflverse (a P4 model feature): the home team's spread (positive: home
+    # favoured by that many points) and the total. Pre-game; refreshed by the daily ingest.
+    spread_line: Mapped[float | None] = mapped_column(Float)
+    total_line: Mapped[float | None] = mapped_column(Float)
+    # nflverse roof: dome, closed, open or outdoors (a P4 model feature)
+    roof: Mapped[str | None] = mapped_column(String(16))
 
     __table_args__ = (Index("ix_nfl_games_season_week", "season", "week"),)
 
@@ -332,6 +350,136 @@ class PlayerWeekStats(Base):
     offense_snap_pct: Mapped[float | None] = mapped_column(Float)
 
 
+class InjuryReport(Base):
+    """Weekly game-status injury report per player, from nflverse (P4).
+
+    Kept so models can be tested on real injury history; `report_status` is the final game
+    designation (Out, Doubtful, Questionable) or null for a player listed without one, and
+    `roster_status` is "RES" while he is on a reserve list (injured reserve shows here, not on
+    the report). `played`: he took an offensive snap that week (snap counts, so a player with no
+    stats still counts); null until that week's snap counts are published (ADR-068).
+    """
+
+    __tablename__ = "injury_reports"
+
+    gsis_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    report_status: Mapped[str | None] = mapped_column(String(16))
+    roster_status: Mapped[str | None] = mapped_column(String(8))  # "RES": on a reserve list
+    practice_status: Mapped[str | None] = mapped_column(Text)
+    injury: Mapped[str | None] = mapped_column(Text)
+    played: Mapped[bool | None] = mapped_column(Boolean)
+
+
+class DepthChartWeek(Base):
+    """Each offensive player's depth-chart tier the week of each game, from nflverse (P4,
+    ADR-063): 1 starter, 2 next in line, 3 deeper. A row exists whether or not he then played,
+    and only charts published before that week's first kickoff are read
+    (`nflverse.load_depth_tiers`)."""
+
+    __tablename__ = "depth_chart_weeks"
+
+    gsis_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    depth_tier: Mapped[int] = mapped_column(Integer)
+
+
+class PlayerWeekUsage(Base):
+    """Goal-line and red-zone usage per player-week, counted from nflverse play-by-play (P4,
+    ADR-071); the plays themselves are not stored. Only player-weeks with at least one count."""
+
+    __tablename__ = "player_week_usage"
+
+    gsis_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rz_targets: Mapped[int] = mapped_column(Integer)  # passes to him from the 20 or closer
+    ez_targets: Mapped[int] = mapped_column(Integer)  # air yards reaching the goal line
+    rz_carries: Mapped[int] = mapped_column(Integer)
+    carries_in10: Mapped[int] = mapped_column(Integer)
+    carries_in5: Mapped[int] = mapped_column(Integer)
+
+
+class ModelTraining(Base):
+    """One training of the ML model (ADR-073): its files, what data it saw and its held-back
+    scores. `status`: "candidate" until the Tuesday gate decides (ADR-076), then "live" or
+    "rejected" with the reasons in `gate`. Kept, so any past projection can be reproduced."""
+
+    __tablename__ = "model_trainings"
+
+    id: Mapped[int] = mapped_column(Integer, Identity(), primary_key=True)
+    method_version: Mapped[str] = mapped_column(String(16))  # "2.0.0": the method, not the data
+    trained_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    data_season: Mapped[int] = mapped_column(Integer)  # the newest games it learned from
+    data_week: Mapped[int] = mapped_column(Integer)  # 0: none of that season yet
+    status: Mapped[str] = mapped_column(String(16), server_default="candidate")
+    holdout: Mapped[dict[str, float]] = mapped_column(JSONB)  # "QB/targets" -> held-back score
+    gate: Mapped[dict[str, Any]] = mapped_column(JSONB, server_default=text("'{}'::jsonb"))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    files: Mapped[bytes] = mapped_column(LargeBinary)  # train.to_bytes
+
+
+class PlayerNews(Base):
+    """Every Rotowire note fetched from ESPN's player news (P4 step 10f, ADR-083): an archive,
+    never deleted, so notes can be tested as a model input once a season has been kept. Shown
+    beside projections; not a model input now."""
+
+    __tablename__ = "player_news"
+
+    item_id: Mapped[str] = mapped_column(String(32), primary_key=True)  # ESPN's id
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), index=True)
+    published: Mapped[datetime] = mapped_column(TZ, index=True)
+    headline: Mapped[str] = mapped_column(Text)
+    story: Mapped[str] = mapped_column(Text)
+    fetched_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
+class TeamWeekUsage(Base):
+    """Red-zone drives per team-week (a drive with a run or pass snapped at the 20 or closer),
+    from nflverse play-by-play (ADR-071)."""
+
+    __tablename__ = "team_week_usage"
+
+    team: Mapped[str] = mapped_column(String(8), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    rz_drives: Mapped[int] = mapped_column(Integer)
+
+
+class PlayerBackground(Base):
+    """Facts about a player that do not change week to week, for every player nflverse knows,
+    retired ones included (P4, ADR-063). Empty draft columns mean undrafted."""
+
+    __tablename__ = "player_background"
+
+    gsis_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    birth_date: Mapped[date | None] = mapped_column(Date)
+    rookie_season: Mapped[int | None] = mapped_column(Integer)
+    draft_year: Mapped[int | None] = mapped_column(Integer)
+    draft_round: Mapped[int | None] = mapped_column(Integer)
+    draft_pick: Mapped[int | None] = mapped_column(Integer)
+
+
+class PlayerStatusSnapshot(Base):
+    """What the app knew about a player's injury and depth-chart status when it projected him.
+
+    Written when a compute sees a change (not every run). nflverse has weekly injury history but
+    Sleeper's live status and depth chart have none, so this is how a later model version can be
+    tested on them (backlog M-11).
+    """
+
+    __tablename__ = "player_status_snapshots"
+
+    player_id: Mapped[int] = mapped_column(ForeignKey("players.id"), primary_key=True)
+    season: Mapped[int] = mapped_column(Integer, primary_key=True)
+    week: Mapped[int] = mapped_column(Integer, primary_key=True)
+    captured_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
+    injury_status: Mapped[str | None] = mapped_column(String(32))
+    depth_chart_order: Mapped[int | None] = mapped_column(Integer)
+
+
 # --------------------------------------------------------------------------- projections
 class Projection(Base):
     __tablename__ = "projections"
@@ -353,6 +501,11 @@ class Projection(Base):
     model_version: Mapped[str] = mapped_column(String(32))
     computed_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
     frozen: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Model 2.0.0 (ADR-068, ADR-073): the chance he plays, points x that chance (win probability
+    # and team totals use it), and the training that made the row. Null on 1.0.0's rows.
+    p_play: Mapped[float | None] = mapped_column(Float)
+    expected: Mapped[float | None] = mapped_column(Float)
+    training_id: Mapped[int | None] = mapped_column(ForeignKey("model_trainings.id"))
 
 
 class RestOfSeasonProjection(Base):

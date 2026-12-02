@@ -9,6 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 from sqlalchemy import select
@@ -29,7 +30,8 @@ from app.db.models import (
 from app.errors import ApiError, NotFound
 from app.model import metrics
 from app.model.distribution import load_calibration
-from app.model.lineup import LineupPlayer, optimal_lineup
+from app.model.lineup import LineupPlayer, QuestionablePlan, optimal_lineup
+from app.model.ml.train import METHOD_VERSION
 from app.model.projection import MODEL_VERSION
 from app.model.scoring import check_rules, score, scoring_key
 from app.model.winprob import SimPlayer, simulate
@@ -41,15 +43,21 @@ from app.schemas import (
     GameLine,
     LineupOut,
     MatchupOut,
+    MoveOut,
+    NewsOut,
     PlayerLine,
     PlayerProjectionOut,
     ProjectionOut,
+    QuestionablePlanOut,
     SwapOut,
     TeamSide,
     WinOutlook,
 )
+from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
+from app.services.news import PickedNote, last_practice, week_news
 from app.services.projections import GameInfo, has_kicked_off, week_games
+from app.services.versions import choose_projections, shown_version
 
 ESTIMATED_GAME_LENGTH_S = 3 * 3600  # when the scoreboard is down: a game lasts about 3 hours
 
@@ -67,6 +75,8 @@ class WeekData:
     now: datetime
     live: dict[str, LiveGame] = field(default_factory=dict)  # team -> ESPN game state
     live_points: dict[int, float] = field(default_factory=dict)  # platform points so far
+    news: dict[int, PickedNote] = field(default_factory=dict)  # player_id -> note (ADR-083)
+    practice: dict[int, str] = field(default_factory=dict)  # player_id -> last practice
 
 
 def headshot(p: Player) -> str | None:
@@ -75,21 +85,24 @@ def headshot(p: Player) -> str | None:
     return espn_headshot_url(p.espn_id) if p.espn_id else None
 
 
-async def load_week(db: AsyncSession, league: League, week: int, player_ids: set[int]) -> WeekData:
+async def load_week(
+    db: AsyncSession, league: League, week: int, player_ids: set[int], *, preview: bool = False
+) -> WeekData:
+    """`preview`: the owner viewing the unshipped model (ADR-081); its rows replace 1.0.0's."""
     key = league.scoring_key or scoring_key(league.scoring_rules)
     players = {p.id: p for p in await db.scalars(select(Player).where(Player.id.in_(player_ids)))}
-    projections = {
-        pr.player_id: pr
-        for pr in await db.scalars(
+    projections = choose_projections(  # frozen rows keep their version (backlog M-01)
+        await db.scalars(
             select(Projection).where(
                 Projection.player_id.in_(player_ids),
                 Projection.season == league.season,
                 Projection.week == week,
                 Projection.scoring_key == key,
-                Projection.model_version == MODEL_VERSION,
             )
-        )
-    }
+        ),
+        METHOD_VERSION if preview else MODEL_VERSION,
+        preview=preview,
+    )
     games = await week_games(db, league.season, week)
     final_teams = await _final_teams(db, league.season, week)
 
@@ -112,8 +125,11 @@ async def load_week(db: AsyncSession, league: League, week: int, player_ids: set
         if p.nfl_team in final_teams and pid not in actuals:
             actuals[pid] = 0.0
     live = await live_games_for_week(db, league.season, week)
+    statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
+    news = await week_news(db, list(players.values()), league.season, week, statuses)
+    practice = await last_practice(db, list(players.values()), league.season, week)
     return WeekData(league, week, key, players, projections, games, actuals, final_teams,
-                    datetime.now(UTC), live)  # fmt: skip
+                    datetime.now(UTC), live, news=news, practice=practice)  # fmt: skip
 
 
 async def _final_teams(db: AsyncSession, season: int, week: int) -> set[str]:
@@ -163,7 +179,7 @@ def player_line(w: WeekData, player_id: int, slot: str) -> PlayerLine:
         nfl_team=p.nfl_team,
         headshot_url=headshot(p),
         slot=slot,
-        injury_status=p.injury_status,
+        injury_status=effective_status(p, w.league.season, w.week),
         opponent=opp,
         kickoff_at=game.kickoff_at if game else None,
         game_status=status,
@@ -173,7 +189,17 @@ def player_line(w: WeekData, player_id: int, slot: str) -> PlayerLine:
         game_detail=live.detail if live is not None and status != "upcoming" else None,
         has_ball=bool(live and status == "in_progress" and live.possession == p.nfl_team),
         remaining_fraction=remaining,
+        news=news_out(w.news.get(p.id)),
+        practice=w.practice.get(p.id),
     )
+
+
+def news_out(picked: PickedNote | None) -> NewsOut | None:
+    if picked is None:
+        return None
+    n = picked.note
+    return NewsOut(headline=n.headline, story=n.story, published=n.published,
+                   this_week=picked.this_week)  # fmt: skip
 
 
 def sim_player(line: PlayerLine, floor: float) -> SimPlayer:
@@ -185,9 +211,11 @@ def sim_player(line: PlayerLine, floor: float) -> SimPlayer:
         return SimPlayer(so_far, so_far, so_far, so_far)
     pr = line.projection
     r = 1.0 if line.remaining_fraction is None else line.remaining_fraction
+    # Before kickoff he may not play (ADR-068); once his game starts, live points tell.
+    plays = pr.p_play if line.game_status == "upcoming" and pr.p_play is not None else 1.0
     # Live: what he has, plus his projected range scaled by the share of the game left.
     return SimPlayer(so_far + pr.p10 * r, so_far + pr.p50 * r, so_far + pr.p90 * r,
-                     so_far + min(floor, pr.p10) * r)  # fmt: skip
+                     so_far + min(floor, pr.p10) * r, p_play=plays)  # fmt: skip
 
 
 def _floors() -> dict[str, float]:
@@ -199,6 +227,12 @@ def projected_points(ln: PlayerLine) -> float:
     if ln.actual_points is not None:
         return ln.actual_points
     proj = ln.projection.points if ln.projection else 0.0
+    if (
+        ln.projection is not None
+        and ln.projection.expected is not None
+        and ln.game_status == "upcoming"
+    ):
+        proj = ln.projection.expected  # team totals count the chance he plays (ADR-068)
     r = 1.0 if ln.remaining_fraction is None else ln.remaining_fraction
     return (ln.live_points or 0.0) + proj * r
 
@@ -281,7 +315,12 @@ def _live_flags(w: WeekData, starters: list[PlayerLine], row: Matchup | None) ->
 
 # --------------------------------------------------------------------------- screens
 async def matchup_view(
-    db: AsyncSession, league: League, m: LeagueMembership, week: int | None
+    db: AsyncSession,
+    league: League,
+    m: LeagueMembership,
+    week: int | None,
+    *,
+    preview: bool = False,
 ) -> MatchupOut:
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
@@ -306,7 +345,7 @@ async def matchup_view(
     my_entries = await _roster(db, my_id, week)
     opp_entries = await _roster(db, opp_id, week) if opp_id else []
     ids = {e.player_id for e in my_entries + opp_entries}
-    w = await load_week(db, league, week, ids)
+    w = await load_week(db, league, week, ids, preview=preview)
     w.live_points = live_points
 
     my_team = await db.get(Team, my_id)
@@ -321,7 +360,9 @@ async def matchup_view(
         league_id=league.id,
         week=week,
         as_of=league.last_synced_at,
-        model_version=MODEL_VERSION,
+        model_version=shown_version(
+            w.projections.values(), METHOD_VERSION if preview else MODEL_VERSION
+        ),
         me=me,
         opponent=opponent,
         outlook=outlook(me.starters, opponent.starters) if opponent else None,
@@ -331,18 +372,30 @@ async def matchup_view(
 
 
 async def lineup_view(
-    db: AsyncSession, league: League, m: LeagueMembership, week: int | None
+    db: AsyncSession,
+    league: League,
+    m: LeagueMembership,
+    week: int | None,
+    *,
+    preview: bool = False,
 ) -> LineupOut:
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
     entries = _slot_order(league, await _roster(db, my_id, week))
-    w = await load_week(db, league, week, {e.player_id for e in entries})
+    w = await load_week(db, league, week, {e.player_id for e in entries}, preview=preview)
     lines = {e.player_id: player_line(w, e.player_id, e.slot) for e in entries}
 
     def pts(ln: PlayerLine) -> float:
         if ln.actual_points is not None:
             return ln.actual_points
         return ln.projection.points if ln.projection else 0.0
+
+    def chance(ln: PlayerLine) -> tuple[float, float | None, datetime | None]:
+        """(p_play, expected, kickoff) while his game is upcoming (model 2.0.0 rows only)."""
+        pr = ln.projection
+        if ln.game_status != "upcoming" or pr is None or pr.p_play is None:
+            return 1.0, None, ln.kickoff_at if ln.game_status == "upcoming" else None
+        return pr.p_play, pr.expected, ln.kickoff_at
 
     roster = [
         LineupPlayer(
@@ -351,6 +404,9 @@ async def lineup_view(
             points=pts(lines[e.player_id]),
             current_slot=e.slot,
             locked=lines[e.player_id].game_status in ("in_progress", "final"),
+            p_play=chance(lines[e.player_id])[0],
+            expected=chance(lines[e.player_id])[1],
+            kickoff_at=chance(lines[e.player_id])[2],
         )
         for e in entries
     ]
@@ -369,7 +425,9 @@ async def lineup_view(
         opp_id = row.away_team_id if row.home_team_id == my_id else row.home_team_id
         if opp_id:
             opp_entries = [e for e in await _roster(db, opp_id, week) if e.is_starter]
-            ow = await load_week(db, league, week, {e.player_id for e in opp_entries})
+            ow = await load_week(
+                db, league, week, {e.player_id for e in opp_entries}, preview=preview
+            )
             opp_lines = [player_line(ow, e.player_id, e.slot) for e in opp_entries]
 
     starters = [lines[e.player_id] for e in entries if e.is_starter]
@@ -383,7 +441,9 @@ async def lineup_view(
         league_id=league.id,
         week=week,
         as_of=league.last_synced_at,
-        model_version=MODEL_VERSION,
+        model_version=shown_version(
+            w.projections.values(), METHOD_VERSION if preview else MODEL_VERSION
+        ),
         starters=starters,
         bench=[lines[e.player_id] for e in entries if not e.is_starter],
         optimal=result.slots,
@@ -396,6 +456,11 @@ async def lineup_view(
             )
             for s in result.swaps
         ],
+        moves=[
+            MoveOut(player=lines[m.player_id], from_slot=m.from_slot, to_slot=m.to_slot)
+            for m in result.moves
+        ],
+        questionable=[questionable_out(p, lines) for p in result.plans],
         current_points=result.current_points,
         optimal_points=result.optimal_points,
         win_probability_current=win_now,
@@ -403,14 +468,54 @@ async def lineup_view(
     )
 
 
+EASTERN = ZoneInfo("America/New_York")  # advice reads in NFL time
+
+
+def _when(t: datetime | None) -> str:
+    """'7:00 PM ET Sun' for advice text."""
+    if t is None:
+        return "his status time"
+    return t.astimezone(EASTERN).strftime("%-I:%M %p ET %a")
+
+
+def questionable_out(plan: QuestionablePlan, lines: dict[int, PlayerLine]) -> QuestionablePlanOut:
+    """A plan in words (ADR-082)."""
+    me = lines[plan.player_id]
+    fb = lines[plan.fallback] if plan.fallback is not None else None
+    chance = f"{plan.p_play:.0%} to play"
+    if plan.kind == "start_if_active":
+        advice = (f"Start {me.name} if he is active ({chance}); if he is out, swap in {fb.name} "
+                  f"before {_when(plan.status_due)}." if fb else
+                  f"Start {me.name} if he is active ({chance}); no bench player can replace "
+                  "him in time.")  # fmt: skip
+    elif plan.kind == "decided_start":
+        advice = (f"Starting {me.name} ({chance}): his status comes too late to swap anyone in, "
+                  "and he is still the better bet.")  # fmt: skip
+    elif plan.kind == "decided_bench":
+        taker = fb.name if fb else "the healthy option"
+        advice = (f"Benching {me.name} ({chance}): his status comes after every eligible bench "
+                  f"player has locked, so {taker} starts now.")  # fmt: skip
+    else:  # benched_low_chance
+        advice = (f"{me.name} is unlikely to play ({chance}); "
+                  f"{fb.name if fb else 'a healthy player'} starts. If he is active, consider "
+                  "swapping him in.")  # fmt: skip
+    return QuestionablePlanOut(player=me, kind=plan.kind, slot=plan.slot, p_play=plan.p_play,
+                               status_due=plan.status_due, fallback=fb, advice=advice)  # fmt: skip
+
+
 async def player_projection_view(
-    db: AsyncSession, league: League, player_id: int, week: int | None
+    db: AsyncSession,
+    league: League,
+    player_id: int,
+    week: int | None,
+    *,
+    preview: bool = False,
 ) -> PlayerProjectionOut:
     week = _resolve_week(league, week)
     player = await db.get(Player, player_id)
     if player is None:
         raise NotFound("Player not found", code="player_not_found")
-    w = await load_week(db, league, week, {player_id})
+    w = await load_week(db, league, week, {player_id}, preview=preview)
     entry = await db.scalar(
         select(RosterEntry.slot)
         .join(Team, Team.id == RosterEntry.team_id)
@@ -448,13 +553,34 @@ async def player_projection_view(
     )
 
 
-async def accuracy_view(db: AsyncSession, league: League) -> AccuracyOut:
-    """Genuine (pre-kickoff), graded projections for players rostered in this league."""
+async def accuracy_view(
+    db: AsyncSession, league: League, model_version: str | None = None
+) -> AccuracyOut:
+    """Genuine (pre-kickoff), graded projections for players rostered in this league.
+
+    One model version at a time (default: the current one): projections from different versions
+    are never averaged together. `available_versions` lists every version with graded rows, so
+    the history before a version bump stays reachable (backlog M-01).
+    """
     key = league.scoring_key or scoring_key(league.scoring_rules)
+    version = model_version or MODEL_VERSION
     rostered = (
         select(RosterEntry.player_id)
         .join(Team, Team.id == RosterEntry.team_id)
         .where(Team.league_id == league.id)
+    )
+    available = sorted(
+        await db.scalars(
+            select(Projection.model_version)
+            .join(ProjectionGrade, ProjectionGrade.projection_id == Projection.id)
+            .where(
+                Projection.scoring_key == key,
+                Projection.season == league.season,
+                Projection.player_id.in_(rostered),
+                ProjectionGrade.genuine.is_(True),
+            )
+            .distinct()
+        )
     )
     rows = (
         await db.execute(
@@ -464,15 +590,16 @@ async def accuracy_view(db: AsyncSession, league: League) -> AccuracyOut:
             .where(
                 Projection.scoring_key == key,
                 Projection.season == league.season,
-                Projection.model_version == MODEL_VERSION,
+                Projection.model_version == version,
                 Projection.player_id.in_(rostered),
                 ProjectionGrade.genuine.is_(True),
             )
         )
     ).all()
     if not rows:
-        return AccuracyOut(league_id=league.id, model_version=MODEL_VERSION, n=0, mae=None,
-                           bias=None, coverage_80=None, by_position={}, weeks=[])  # fmt: skip
+        return AccuracyOut(league_id=league.id, model_version=version, n=0, mae=None,
+                           bias=None, coverage_80=None, by_position={}, weeks=[],
+                           available_versions=available)  # fmt: skip
     df = pd.DataFrame(
         [
             {"position": pos, "season": pr.season, "week": pr.week, "proj": pr.points,
@@ -495,7 +622,7 @@ async def accuracy_view(db: AsyncSession, league: League) -> AccuracyOut:
         )
     return AccuracyOut(
         league_id=league.id,
-        model_version=MODEL_VERSION,
+        model_version=version,
         n=overall["n"],
         mae=round(overall["mae"], 2),
         bias=round(overall["bias"], 2),
@@ -509,4 +636,5 @@ async def accuracy_view(db: AsyncSession, league: League) -> AccuracyOut:
             for pos, v in by_pos.items()
         },
         weeks=weeks,
+        available_versions=available,
     )

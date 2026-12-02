@@ -88,3 +88,54 @@ def test_crosswalk_drops_ambiguous_ids(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(nflreadpy, "load_ff_playerids", lambda: ids)
     out = nflverse.load_id_crosswalk()
     assert out.select("gsis_id", "sleeper_id").rows() == [("00-1", "100")]
+
+
+def test_play_usage_counts_red_zone_and_goal_line_chances(monkeypatch: pytest.MonkeyPatch) -> None:
+    def play(**kw: object) -> dict[str, object]:
+        base = {
+            "season": 2025,
+            "season_type": "REG",
+            "week": 3,
+            "game_id": "g1",
+            "posteam": "LA",
+            "fixed_drive": 1,
+            "play_type": "pass",
+            "yardline_100": 50,
+            "two_point_attempt": 0,
+            "rusher_player_id": None,
+            "receiver_player_id": None,
+            "air_yards": None,
+        }
+        return {**base, **kw}
+
+    plays = pl.DataFrame([
+        play(receiver_player_id="puka", yardline_100=18, air_yards=20),  # red zone, end zone
+        play(receiver_player_id="puka", yardline_100=15, air_yards=5),  # red zone only
+        play(receiver_player_id="puka", yardline_100=40, air_yards=45),  # end zone from the 40
+        play(receiver_player_id="puka", yardline_100=8, play_type="no_play"),  # wiped out
+        play(play_type="run", rusher_player_id="kyren", yardline_100=4, fixed_drive=2),
+        play(play_type="run", rusher_player_id="kyren", yardline_100=9, fixed_drive=2),
+        play(play_type="run", rusher_player_id="kyren", yardline_100=2, two_point_attempt=1),
+        play(play_type="run", rusher_player_id="kyren", yardline_100=3, season_type="POST"),
+    ])  # fmt: skip
+    monkeypatch.setattr(nflreadpy, "load_pbp", lambda seasons: plays)
+    players, teams = nflverse.load_play_usage([2025])
+    by = {r["gsis_id"]: r for r in players.to_dicts()}
+    assert {k: by["puka"][k] for k in ("rz_targets", "ez_targets", "rz_carries")} == {
+        "rz_targets": 2,
+        "ez_targets": 2,
+        "rz_carries": 0,
+    }
+    assert {k: by["kyren"][k] for k in ("rz_carries", "carries_in10", "carries_in5")} == {
+        "rz_carries": 2,
+        "carries_in10": 2,
+        "carries_in5": 1,
+    }
+    # drives 1 and 2 both reached the red zone
+    assert teams.to_dicts() == [{"team": "LA", "season": 2025, "week": 3, "rz_drives": 2}]
+
+
+def test_play_usage_needs_its_columns_and_season(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(nflreadpy, "load_pbp", lambda seasons: pl.DataFrame({"season": [2025]}))
+    with pytest.raises(nflverse.NflverseSchemaError):
+        nflverse.load_play_usage([2025])

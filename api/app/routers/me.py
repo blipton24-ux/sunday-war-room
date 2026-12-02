@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Response
 from sqlalchemy import delete, select
 
-from app.auth.deps import DB, CurrentUser
+from app.auth.deps import DB, CurrentUser, is_owner
 from app.db.models import League, LeagueMembership, PlatformAccount, User
-from app.errors import error_responses
-from app.schemas import MembershipOut, MeOut, PlatformOut
+from app.errors import ApiError, error_responses
+from app.schemas import MembershipOut, MeOut, PlatformOut, PreviewIn
 
 router = APIRouter(prefix="/api/v1/me", tags=["me"], responses=error_responses())
 
@@ -35,6 +35,8 @@ async def get_me(user: CurrentUser, db: DB) -> MeOut:
         image=user.image,
         plan=user.plan,
         sleeper_username=sleeper,
+        is_owner=is_owner(user),
+        preview_model=user.preview_model and is_owner(user),
         # status only: the stored credentials never leave the database
         platforms=[
             PlatformOut(platform=a.platform, display_name=a.display_name, status=a.status)
@@ -52,6 +54,17 @@ async def get_me(user: CurrentUser, db: DB) -> MeOut:
             for m, lg in rows
         ],
     )
+
+
+@router.patch("/preview", response_model=MeOut)
+async def set_preview(body: PreviewIn, user: CurrentUser, db: DB) -> MeOut:
+    """Switch the owner's model preview on or off (P4 step 10g, ADR-081): his Matchup, Lineup and
+    player screens show the unshipped model. Owners only."""
+    if not is_owner(user):
+        raise ApiError(403, "not_owner", "Only the app's owner can preview a model")
+    user.preview_model = body.on
+    await db.commit()
+    return await get_me(user, db)
 
 
 @router.delete("", status_code=204)

@@ -8,8 +8,11 @@ Adapters are looked up through app.adapters.registry, never by reaching into ctx
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import UTC, datetime
 from typing import Any
+from zoneinfo import ZoneInfo
 
+import httpx
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,6 +29,7 @@ from app.adapters.registry import adapter_for, espn_for, nfl_source, sleeper_dis
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun
 from app.jobs.tracking import create_run, run_tracked
 from app.logging import get_logger
+from app.services import late_injuries, news
 from app.services.credentials import (
     NEEDS_RECONNECT,
     OK,
@@ -41,6 +45,8 @@ from app.services.projections import (
 )
 from app.services.sync import players_are_stale, sync_league, upsert_platform_players
 from app.sources.espn_scoreboard import fetch_week
+
+log = get_logger("league_jobs")
 
 Ctx = dict[str, Any]
 
@@ -261,6 +267,45 @@ async def sync_players_job(ctx: Ctx) -> int:
     """Daily refresh of the Sleeper player list (names, teams, injury status)."""
     async with ctx["sessionmaker"]() as db:
         return await upsert_platform_players(db, "sleeper", await nfl_source(ctx).fetch_players())
+
+
+EASTERN = ZoneInfo("America/New_York")
+
+
+def players_fetch_due(now: datetime) -> bool:
+    """Sleeper asks for one full player-list fetch a day. Most days it runs at 09:15 UTC; on
+    Sunday it waits until 11:45 Eastern, after the inactives for the 1 PM games (ADR-074). Eastern
+    time is read with daylight saving, so the Sunday fetch is 15:45 or 16:45 UTC."""
+    et = now.astimezone(EASTERN)
+    if et.weekday() == 6:  # Sunday
+        return et.hour == 11 and et.minute >= 30
+    return now.astimezone(UTC).hour == 9 and now.minute < 30
+
+
+async def scheduled_players_sync(ctx: Ctx) -> int | None:
+    """The cron entry for the player-list fetch: runs `sync_players_job` only when it is due."""
+    if not players_fetch_due(datetime.now(UTC)):
+        return None
+    return await sync_players_job(ctx)
+
+
+async def news_job(ctx: Ctx) -> dict[str, Any]:
+    """Every 3 hours (P4 step 10f, ADR-083): archive new Rotowire notes for every player the
+    followed leagues project; shown on the screens, never a model input."""
+    async with ctx["sessionmaker"]() as db, httpx.AsyncClient(timeout=20) as client:
+        result = await news.refresh(db, client, datetime.now(UTC))
+    log.info("news_refresh", **result)
+    return result
+
+
+async def late_injury_job(ctx: Ctx) -> dict[str, Any]:
+    """Every 15 minutes (P4 step 10d, ADR-074): game-day statuses from ESPN for teams kicking off
+    within two hours; quiet otherwise."""
+    async with ctx["sessionmaker"]() as db, httpx.AsyncClient(timeout=20) as client:
+        result = await late_injuries.poll(db, client, datetime.now(UTC))
+    if result.get("games"):
+        log.info("late_injury_poll", **result)
+    return result
 
 
 async def sync_all_leagues(ctx: Ctx) -> int:

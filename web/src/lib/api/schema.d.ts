@@ -31,6 +31,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Preview
+         * @description Switch the owner's model preview on or off (P4 step 10g, ADR-081): his Matchup, Lineup and
+         *     player screens show the unshipped model. Owners only.
+         */
+        patch: operations["set_preview"];
+        trace?: never;
+    };
     "/api/v1/platforms/sleeper/connect": {
         parameters: {
             query?: never;
@@ -200,7 +221,8 @@ export interface paths {
          * Refresh League
          * @description Queue a sync now. Returns the running job if one is already in flight.
          *
-         *     Rate limited per user per league (REFRESH_MIN_INTERVAL_SECONDS).
+         *     Rate limited per user per league (REFRESH_MIN_INTERVAL_SECONDS), counted from when the
+         *     user's last refresh finished, so a slow sync does not shorten the wait.
          */
         post: operations["refresh_league"];
         delete?: never;
@@ -279,6 +301,8 @@ export interface paths {
         /**
          * Get Accuracy
          * @description How frozen, pre-kickoff projections compared with actual results in past weeks.
+         *
+         *     One model version at a time: the current one unless `model_version` names another.
          */
         get: operations["get_accuracy"];
         put?: never;
@@ -436,6 +460,11 @@ export interface components {
             };
             /** Weeks */
             weeks: components["schemas"]["AccuracyWeek"][];
+            /**
+             * Available Versions
+             * @default []
+             */
+            available_versions: string[];
         };
         /** AccuracyWeek */
         AccuracyWeek: {
@@ -598,6 +627,16 @@ export interface components {
             ][];
             /** Swaps */
             swaps: components["schemas"]["SwapOut"][];
+            /**
+             * Moves
+             * @default []
+             */
+            moves: components["schemas"]["MoveOut"][];
+            /**
+             * Questionable
+             * @default []
+             */
+            questionable: components["schemas"]["QuestionablePlanOut"][];
             /** Current Points */
             current_points: number;
             /** Optimal Points */
@@ -658,6 +697,16 @@ export interface components {
             platforms: components["schemas"]["PlatformOut"][];
             /** Memberships */
             memberships: components["schemas"]["MembershipOut"][];
+            /**
+             * Is Owner
+             * @default false
+             */
+            is_owner: boolean;
+            /**
+             * Preview Model
+             * @default false
+             */
+            preview_model: boolean;
         };
         /** MembershipOut */
         MembershipOut: {
@@ -673,6 +722,36 @@ export interface components {
             my_team_id: number | null;
             /** Last Synced At */
             last_synced_at: string | null;
+        };
+        /**
+         * MoveOut
+         * @description A starter who changes slot, e.g. a Questionable WR to FLEX so more positions can replace
+         *     him if he is ruled out late (ADR-082).
+         */
+        MoveOut: {
+            player: components["schemas"]["PlayerLine"];
+            /** From Slot */
+            from_slot: string;
+            /** To Slot */
+            to_slot: string;
+        };
+        /**
+         * NewsOut
+         * @description A Rotowire note from ESPN, shown beside the projection; never a model input (ADR-083).
+         *     `this_week`: posted since his team's last game; else an older note about his current injury.
+         */
+        NewsOut: {
+            /** Headline */
+            headline: string;
+            /** Story */
+            story: string;
+            /**
+             * Published
+             * Format: date-time
+             */
+            published: string;
+            /** This Week */
+            this_week: boolean;
         };
         /**
          * PlatformOut
@@ -725,6 +804,9 @@ export interface components {
             has_ball: boolean;
             /** Remaining Fraction */
             remaining_fraction?: number | null;
+            news?: components["schemas"]["NewsOut"] | null;
+            /** Practice */
+            practice?: string | null;
         };
         /** PlayerProjectionOut */
         PlayerProjectionOut: {
@@ -751,6 +833,11 @@ export interface components {
             /** Injury Status */
             injury_status: string | null;
         };
+        /** PreviewIn */
+        PreviewIn: {
+            /** On */
+            on: boolean;
+        };
         /** ProjectionOut */
         ProjectionOut: {
             /** Points */
@@ -770,6 +857,29 @@ export interface components {
             computed_at: string;
             /** Model Version */
             model_version: string;
+            /** P Play */
+            p_play?: number | null;
+            /** Expected */
+            expected?: number | null;
+        };
+        /**
+         * QuestionablePlanOut
+         * @description Start/sit advice for a player who may not play (ADR-082). `kind`: start_if_active,
+         *     decided_start, decided_bench, benched_low_chance.
+         */
+        QuestionablePlanOut: {
+            player: components["schemas"]["PlayerLine"];
+            /** Kind */
+            kind: string;
+            /** Slot */
+            slot: string | null;
+            /** P Play */
+            p_play: number;
+            /** Status Due */
+            status_due: string | null;
+            fallback: components["schemas"]["PlayerLine"] | null;
+            /** Advice */
+            advice: string;
         };
         /** RosterPlayer */
         RosterPlayer: {
@@ -1109,6 +1219,75 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Missing, invalid or expired token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found (also returned for another user's league) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not ready yet (e.g. first sync unfinished, or no team chosen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    set_preview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
             };
             /** @description Missing, invalid or expired token */
             401: {
@@ -2040,7 +2219,9 @@ export interface operations {
     };
     get_accuracy: {
         parameters: {
-            query?: never;
+            query?: {
+                model_version?: string | null;
+            };
             header?: never;
             path: {
                 league_id: number;
