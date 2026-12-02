@@ -8,7 +8,7 @@ import type { Schemas } from "@/lib/api/client";
 import { usePlayerProjection } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { f1, signed } from "@/lib/format";
-import { headlinePoints, injuryLabel, rangeStyle, vibe } from "@/lib/insights";
+import { explanation, headlinePoints, injuryLabel, rangeStyle, vibe } from "@/lib/insights";
 import { positionLabel, positionText } from "@/lib/positions";
 import { espnLogo } from "@/lib/images";
 
@@ -53,6 +53,8 @@ export function PlayerRow({
   const pr = player.projection;
   const injury = injuryLabel(player.injury_status, pr?.p_play);
   const [story, setStory] = useState(false);
+  const shown = detail.data?.player.projection;
+  const why = shown && detail.data ? explanation(shown.points, detail.data.factors) : null;
 
   return (
     <div
@@ -164,7 +166,23 @@ export function PlayerRow({
           {detail.isLoading && <p className="mt-3 text-xs text-ink-lo">Loading the details…</p>}
           {detail.data && (
             <>
-              {detail.data.factors.length > 0 && (
+              {why && (
+                <div className="mt-3">
+                  <p className="mb-1.5 text-[0.7rem] font-semibold text-sea">Why this number</p>
+                  <p className="nums text-sm font-semibold text-ink">{why.headline}</p>
+                  <ul className="mt-1.5 space-y-1 text-[0.72rem] text-ink-lo">
+                    {why.reasons.map((r) => (
+                      <li key={r.key}>
+                        <span className={cn("nums mr-1.5 inline-block w-5 font-bold", r.up ? "text-good" : "text-bad")}>
+                          {r.arrow}
+                        </span>
+                        <span className="font-semibold text-ink-mid">{r.label}:</span> {r.note}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {!why && detail.data.factors.length > 0 && (
                 <div className="mt-3">
                   <p className="mb-1.5 text-[0.7rem] font-semibold text-sea">Why this number</p>
                   <div className="flex flex-wrap gap-1.5">

@@ -28,4 +28,6 @@ Owner, 2026-11-30:
 ## Trade-offs accepted
 A player with no recent games (a rookie in week 1) has no usual projection; his explanation starts from the average player at his position, labeled as such. Step 9 waits for step 10.
 
-Related: [ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Score.md) · [ADR-064](ADR-064-P4-Spread-Aware-Scoring-Of-Predicted-Stats.md) · [ADR-073](ADR-073-P4-Model-Trainings-In-The-Database.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)
+**Refined by [ADR-084](ADR-084-P4-Explanations-As-Directions-With-Facts.md) (2026-12-01):** the screen shows the total against his usual in points and each reason as a direction with one real fact, not points per category; his usual is his last 5 games.
+
+Related: [ADR-084](ADR-084-P4-Explanations-As-Directions-With-Facts.md) · [ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Score.md) · [ADR-064](ADR-064-P4-Spread-Aware-Scoring-Of-Predicted-Stats.md) · [ADR-073](ADR-073-P4-Model-Trainings-In-The-Database.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)

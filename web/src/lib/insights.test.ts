@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, initials, lastName, timeAgo } from "./format";
-import { bestPoints, headlinePoints, headsUp, injuryLabel, matchupStatus, topPerformers, vibe } from "./insights";
+import { bestPoints, explanation, headlinePoints, headsUp, injuryLabel, matchupStatus, topPerformers, vibe } from "./insights";
 import { tint } from "./teams";
 
 type Line = Schemas["PlayerLine"];
@@ -144,5 +144,30 @@ describe("live game day (P2)", () => {
     const p = line({ player_id: 2, name: "Early", game_status: "in_progress" });
     expect(headlinePoints(p).main).toBe("12.0");
     expect(bestPoints(p)).toBe(12);
+  });
+});
+
+describe("explanation (P4 step 9, ADR-084)", () => {
+  const usual = { name: "usual", value: 13.4, effect: 0, note: "His last 5 games" };
+  it("says the total against his usual, then arrows and facts with no points", () => {
+    const e = explanation(15.0, [
+      usual,
+      { name: "matchup", value: 2, effect: 1.1, note: "CHI allows the 3rd-most receiving yards to WRs" },
+      { name: "efficiency", value: -1, effect: -0.3, note: "Catching 61% of targets lately (usually 68%)" },
+    ]);
+    expect(e?.headline).toBe("15.0, up from usually 13.4");
+    expect(e?.reasons.map((r) => `${r.arrow} ${r.label}: ${r.note}`)).toEqual([
+      "↑↑ Matchup: CHI allows the 3rd-most receiving yards to WRs",
+      "↓ Efficiency: Catching 61% of targets lately (usually 68%)",
+    ]);
+    expect(JSON.stringify(e)).not.toContain("1.1");
+  });
+  it("starts a player with no recent games from his position's average", () => {
+    const e = explanation(6.0, [{ name: "average", value: 7.2, effect: 0, note: "An average WR: no recent games" }]);
+    expect(e?.headline).toBe("6.0, down from an average WR (7.2)");
+  });
+  it("leaves model 1.0.0's factors to the old chips", () => {
+    expect(explanation(12, [{ name: "baseline", value: 11, effect: 11, note: "" }])).toBeNull();
+    expect(explanation(12, [])).toBeNull();
   });
 });

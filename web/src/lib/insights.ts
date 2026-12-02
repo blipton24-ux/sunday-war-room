@@ -23,6 +23,49 @@ export function injuryLabel(status: string | null | undefined, pPlay: number | n
   return pPlay != null && pPlay > 0 ? `${letter} · ${Math.round(pPlay * 100)}%` : letter;
 }
 
+/** Labels for model 2.0.0's reasons (ADR-084). */
+export const REASON_LABEL: Record<string, string> = {
+  role: "Role",
+  efficiency: "Efficiency",
+  team: "Team offense",
+  matchup: "Matchup",
+  vegas: "Scoring outlook",
+  teammates: "Teammates",
+  injury: "Injury & depth",
+  history: "History",
+};
+
+const ARROWS: Record<number, string> = { 2: "↑↑", 1: "↑", [-1]: "↓", [-2]: "↓↓" };
+
+export type Explanation = {
+  headline: string;
+  reasons: { key: string; arrow: string; up: boolean; label: string; note: string }[];
+};
+
+/**
+ * Model 2.0.0's "why this number" (ADR-080, ADR-084): the total against his usual in points,
+ * then each reason as an arrow and one fact, never points per reason. Null for model 1.0.0's
+ * factors (they have no "usual" or "average" first entry).
+ */
+export function explanation(points: number, factors: readonly Schemas["Factor"][]): Explanation | null {
+  const [first, ...rest] = factors;
+  if (!first || (first.name !== "usual" && first.name !== "average")) return null;
+  const diff = points - first.value;
+  const from = first.name === "usual" ? `usually ${f1(first.value)}` : `${lowerFirst(first.note.split(":")[0] ?? "")} (${f1(first.value)})`;
+  const headline =
+    Math.abs(diff) < 0.05 ? `${f1(points)}, same as ${from}` : `${f1(points)}, ${diff > 0 ? "up" : "down"} from ${from}`;
+  return {
+    headline,
+    reasons: rest.map((f) => ({
+      key: f.name,
+      arrow: ARROWS[f.value] ?? "",
+      up: f.value > 0,
+      label: REASON_LABEL[f.name] ?? f.name,
+      note: f.note,
+    })),
+  };
+}
+
 /** What the player row's big number shows. */
 export function headlinePoints(p: Line): { main: string; sub: string } {
   if (p.game_status === "bye") return { main: "--", sub: "on bye" };
@@ -132,4 +175,8 @@ export function headsUp(lineup: Lineup): Alert[] {
   } // prettier-ignore
   const order = { bad: 0, warn: 1, good: 2 } as const;
   return alerts.toSorted((a, b) => order[a.tone] - order[b.tone]);
+}
+
+function lowerFirst(s: string): string {
+  return s.slice(0, 1).toLowerCase() + s.slice(1);
 }

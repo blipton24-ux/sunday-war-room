@@ -377,7 +377,13 @@ async def live_stub_training(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) 
         n = len(features)
         return pd.DataFrame({"points": [10.0] * n, "p_play": [0.8] * n, "expected": [8.0] * n})
 
+    def reasons(models: Any, features: Any, history: Any, owner: Any, rules: Any) -> Any:
+        return [[{"name": "usual", "value": 9.0, "effect": 0.0, "note": "His last 5 games"},
+                 {"name": "role", "value": 1, "effect": 1.0, "note": "26% of targets lately"}]
+                for _ in range(len(features))]  # fmt: skip
+
     monkeypatch.setattr(shadow, "project", stand_in)
+    monkeypatch.setattr(shadow, "explain", reasons)
     return row.id
 
 
@@ -395,6 +401,7 @@ async def test_shadow_2_0_0_rows_sit_beside_1_0_0_and_freeze_with_them(
     positions = {p.id: p.position for p in await db.scalars(select(Player))}
     skill = {pid for pid in v1 if positions[pid] in ("QB", "RB", "WR", "TE")}
     assert skill and skill <= set(v2)  # every skill player 1.0.0 projected (all linked here)
+    assert all(v2[p].factors[0]["name"] == "usual" for p in skill if v2[p].points == 10.0)  # step 9
     some = v2[next(iter(skill))]
     assert (some.points, some.p_play, some.expected, some.training_id) == (10.0, 0.8, 8.0,
                                                                            training_id)  # fmt: skip
@@ -533,3 +540,21 @@ async def test_last_practice_comes_from_this_weeks_report_or_last_weeks(
     await db.commit()
     got = await last_practice(db, [a, b, c], 2026, 9)
     assert got == {a.id: "Limited", b.id: "Did not practice"}  # c: nothing on any report
+
+
+async def test_a_failed_explanation_keeps_the_projections(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.model.ml.train import METHOD_VERSION
+    from app.services import shadow
+
+    await live_stub_training(db, monkeypatch)
+
+    def broken(*a: Any) -> Any:
+        raise ValueError("boom")
+
+    monkeypatch.setattr(shadow, "explain", broken)
+    await compute_projections(db, world["league"], 9, now=BEFORE)
+    v2 = (await db.scalars(select(Projection).where(
+        Projection.model_version == METHOD_VERSION))).all()  # fmt: skip
+    assert v2 and all(r.factors == [] for r in v2 if r.p_play is not None and r.points == 10.0)
