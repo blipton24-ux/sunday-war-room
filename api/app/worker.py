@@ -28,9 +28,9 @@ from app.jobs.league_jobs import (
     sync_league_job,
     sync_players_job,
 )
-from app.jobs.model_jobs import TRAIN_TIMEOUT, retrain_model_job, train_model_job
+from app.jobs.model_jobs import retrain_model_job, train_model_job
 from app.jobs.nfl_jobs import enqueue_initial_ingest, ingest_nflverse_job
-from app.jobs.tracking import MAX_TRIES
+from app.jobs.tracking import JOB_TIMEOUT, MAX_TRIES, TRAIN_TIMEOUT
 from app.logging import configure_logging, get_logger
 
 settings = get_settings()
@@ -89,5 +89,5 @@ class WorkerSettings:
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(settings.redis_url)
     max_tries = MAX_TRIES  # transient failures retry with backoff (app/jobs/tracking.py)
-    job_timeout = 600
+    job_timeout = JOB_TIMEOUT  # the stale rule (tracking.stale_after) builds on these limits
     keep_result = 3600

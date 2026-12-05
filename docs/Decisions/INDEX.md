@@ -87,6 +87,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-083 Player news for every player, archived](ADR-083-P4-Player-News-For-Every-Player-Archived.md): this week's Rotowire note for every player, the injury note for long injuries, every note archived, shown only
 - [ADR-084 Explanations as directions with facts](ADR-084-P4-Explanations-As-Directions-With-Facts.md): the total against his usual in points, then each reason as an arrow with one real fact; a fair split decides the arrows, never shown
 - [ADR-085 Missing lines estimated from team scoring](ADR-085-P4-Missing-Lines-Estimated-From-Team-Scoring.md): a game with no posted line gets one from the teams' points scored and allowed and home field; no retrain
+- [ADR-086 Stale job runs expire on read](ADR-086-Stale-Job-Runs-Expire-On-Read.md): a queued/running run older than its retries' time limits plus 10 minutes is marked failed when read, finish time left empty
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

@@ -11,7 +11,7 @@ from app.auth.deps import DB, CurrentUser, Membership
 from app.config import Settings, get_settings
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun, Team
 from app.errors import ApiError, NotFound, error_responses
-from app.jobs.tracking import create_run
+from app.jobs.tracking import ACTIVE, create_run, expire_if_stale, expire_stale_runs
 from app.queue import Queue, get_queue
 from app.schemas import (
     FollowLeagueIn,
@@ -25,18 +25,21 @@ from app.services.credentials import has_working_access
 
 router = APIRouter(prefix="/api/v1/leagues", tags=["leagues"], responses=error_responses())
 QueueDep = Annotated[Queue, Depends(get_queue)]
-ACTIVE = ("queued", "running")
 # The connect steps whose results offer leagues to follow, per platform.
 CONNECT_KINDS = {"sleeper": ("sleeper_connect",), "espn": ("espn_connect", "espn_probe")}
 
 
 async def _latest_sync_status(db: DB, league_id: int) -> str | None:
-    return await db.scalar(
-        select(SyncRun.status)
+    run = await db.scalar(
+        select(SyncRun)
         .where(SyncRun.league_id == league_id, SyncRun.kind == "sync_league")
         .order_by(SyncRun.id.desc())
         .limit(1)
     )
+    if run is None:
+        return None
+    await expire_if_stale(db, run)  # a dead run must not show "syncing" forever (P-28)
+    return run.status
 
 
 async def _league_out(db: DB, league: League, membership: LeagueMembership) -> LeagueOut:
@@ -56,7 +59,10 @@ async def _league_out(db: DB, league: League, membership: LeagueMembership) -> L
 
 
 async def _enqueue_sync(db: DB, queue: Queue, league_id: int, user_id: int | None) -> SyncRun:
-    """Enqueue a sync, or return the one already queued/running (no duplicate work)."""
+    """Enqueue a sync, or return the one already queued/running (no duplicate work).
+
+    A run past its time limit is dead, not in flight: it is marked failed first (P-28)."""
+    await expire_stale_runs(db, kind="sync_league", league_id=league_id)
     active = await db.scalar(
         select(SyncRun).where(
             SyncRun.league_id == league_id,

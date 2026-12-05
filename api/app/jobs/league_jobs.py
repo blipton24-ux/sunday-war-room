@@ -27,7 +27,7 @@ from app.adapters.base import (
 from app.adapters.espn import EspnAccess
 from app.adapters.registry import adapter_for, espn_for, nfl_source, sleeper_discovery
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun
-from app.jobs.tracking import create_run, run_tracked
+from app.jobs.tracking import ACTIVE, create_run, expire_stale_runs, run_tracked
 from app.logging import get_logger
 from app.services import late_injuries, news
 from app.services.credentials import (
@@ -316,11 +316,12 @@ async def sync_all_leagues(ctx: Ctx) -> int:
                 select(League).where(League.id.in_(select(LeagueMembership.league_id)))
             )
         ).all()
+        await expire_stale_runs(db, kind="sync_league")  # a dead run isn't busy (P-28)
         busy = set(
             (
                 await db.scalars(
                     select(SyncRun.league_id).where(
-                        SyncRun.kind == "sync_league", SyncRun.status.in_(("queued", "running"))
+                        SyncRun.kind == "sync_league", SyncRun.status.in_(ACTIVE)
                     )
                 )
             ).all()

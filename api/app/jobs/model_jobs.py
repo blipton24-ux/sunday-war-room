@@ -10,7 +10,6 @@ from app.services.model_gate import retrain
 from app.services.trainings import train_now
 
 Ctx = dict[str, Any]
-TRAIN_TIMEOUT = 1800  # seconds: a full training takes a few minutes; the default is 600
 
 
 async def train_model_job(ctx: Ctx, run_id: int | None = None) -> Any:
