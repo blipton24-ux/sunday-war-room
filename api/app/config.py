@@ -34,13 +34,17 @@ class Settings(BaseSettings):
     credentials_keys: str = DEV_CREDENTIALS_KEY
 
     # First season loaded from nflverse for the model's history and backtests.
-    nflverse_first_season: int = 2022
+    nflverse_first_season: int = 2016  # ADR-062: training history from 2016
 
     # Where Sleeper's public API lives. Overridden only by end-to-end tests (a local stand-in
     # serving recorded responses), so tests never depend on the live service.
     sleeper_base_url: str = "https://api.sleeper.app/v1"
     # ESPN's public NFL scoreboard: game clocks for live win chance (ADR-044). Same override.
     espn_scoreboard_url: str = "https://site.api.espn.com/apis/site/v2/sports/football/nfl"
+    # ESPN's per-team injury feed (late injuries, P4 step 10d, ADR-074); undocumented too.
+    espn_core_url: str = "https://sports.core.api.espn.com/v2/sports/football/leagues/nfl"
+    # ESPN's per-player news (Rotowire notes, P4 step 10f, ADR-069/083); undocumented too.
+    espn_news_url: str = "https://site.api.espn.com/apis/fantasy/v2/games/ffl/news/players"
 
     # ESPN fantasy API (ADR-053). The base URLs are overridden only by end-to-end tests, which
     # serve recorded league responses from a local stand-in.
@@ -54,6 +58,21 @@ class Settings(BaseSettings):
 
     # Manual refresh rate limit (per user, per league).
     refresh_min_interval_seconds: int = 60
+
+    # Owner alerts (P4 step 10b, ADR-076/081): a failed model training is emailed through the
+    # same service as sign-in links when both are set; otherwise it is only logged. Never commit.
+    resend_api_key: str = ""
+    owner_alert_email: str = ""
+    email_from: str = "Sunday War Room <alerts@example.com>"
+
+    # The app's owners (P4 step 10g, ADR-081): comma-separated sign-in emails, set locally and
+    # never committed. Owners can preview an unshipped model; a database role may replace this
+    # with an owner dashboard later (backlog).
+    owner_emails: str = ""
+
+    @property
+    def owner_email_set(self) -> frozenset[str]:
+        return frozenset(e.strip().lower() for e in self.owner_emails.split(",") if e.strip())
 
     @model_validator(mode="after")
     def _no_dev_secret_in_production(self) -> "Settings":

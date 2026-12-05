@@ -5,6 +5,10 @@ are summed per draw; win chance = share of draws where my total is higher (ties 
 v1 draws players independently; correlations (a QB and his own receivers) are a later upgrade.
 
 Points already scored are fixed: for a player whose game is over, pass p10 = p50 = p90 = actual.
+
+A player who may not play (model 2.0.0, ADR-068) scores 0 in a share 1 - p_play of the draws and
+a draw from his range otherwise; his range is never shrunk. Everyone at p_play = 1 is drawn
+exactly as before (no extra random numbers are used), so 1.0.0's answers do not move.
 """
 
 from __future__ import annotations
@@ -25,6 +29,7 @@ class SimPlayer:
     p50: float
     p90: float
     floor: float = 0.0
+    p_play: float = 1.0  # the chance he plays; 1 once his game has started
 
 
 @dataclass(frozen=True)
@@ -42,7 +47,11 @@ def _totals(team: Sequence[SimPlayer], rng: np.random.Generator, draws: int) -> 
     if not team:
         return np.zeros(draws)
     arr = np.array([(p.p10, p.p50, p.p90, p.floor) for p in team], dtype=float)
-    out: np.ndarray = sample(arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3], draws, rng).sum(axis=1)
+    scores = sample(arr[:, 0], arr[:, 1], arr[:, 2], arr[:, 3], draws, rng)
+    plays = np.array([p.p_play for p in team], dtype=float)
+    if (plays < 1.0).any():
+        scores = np.where(rng.random(scores.shape) < plays, scores, 0.0)
+    out: np.ndarray = scores.sum(axis=1)
     return out
 
 

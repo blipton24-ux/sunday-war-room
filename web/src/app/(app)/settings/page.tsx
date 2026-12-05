@@ -17,6 +17,7 @@ import {
   useLeagues,
   useMe,
   useSetMyTeam,
+  useSetPreview,
   useTeams,
   useUnfollowLeague,
 } from "@/lib/api/queries";
@@ -75,6 +76,12 @@ export default function SettingsPage() {
           ))}
         </div>
       </Section>
+
+      {me.data?.is_owner && (
+        <Section title="Model preview">
+          <PreviewSwitch on={me.data.preview_model} />
+        </Section>
+      )}
 
       <Section title="App">
         <InstallCard />
@@ -266,5 +273,34 @@ function ThemePicker() {
         </button>
       ))}
     </div>
+  );
+}
+
+
+/** Owner only (ADR-081): his Matchup, Lineup and player screens show the unshipped model. */
+function PreviewSwitch({ on }: { on: boolean }) {
+  const setPreview = useSetPreview();
+  return (
+    <Card className="flex items-center gap-3">
+      <span className="min-w-0 flex-1 text-sm">
+        <span className="block font-semibold">Show model 2.0.0 on my screens</span>
+        <span className="text-ink-lo">
+          Only you see it. Matchup, Lineup and player details; Waivers and Trades stay on 1.0.0.
+        </span>
+      </span>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-label="Model preview"
+        disabled={setPreview.isPending}
+        onClick={() => setPreview.mutate(!on)}
+        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-sea" : "bg-high"}`}
+      >
+        <span
+          className={`absolute top-1 size-5 rounded-full bg-raised transition-all ${on ? "left-6" : "left-1"}`}
+        />
+      </button>
+    </Card>
   );
 }

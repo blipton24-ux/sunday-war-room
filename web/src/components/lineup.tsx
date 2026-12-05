@@ -55,6 +55,20 @@ export function LineupCheck({ lineup }: { lineup: Lineup }) {
             <span className="nums ml-auto font-bold text-accent">{signed(s.gain)}</span>
           </div>
         ))}
+        {lineup.moves.map((m) => (
+          <p key={`move-${m.player.player_id}`} className="mt-2 rounded-[14px] bg-overlay px-2.5 py-2 text-sm">
+            Move <b>{lastName(m.player.name)}</b> to <b>{m.to_slot.replace("_", " ")}</b>: if he is ruled
+            out late, more positions can replace him there.
+          </p>
+        ))}
+        {lineup.questionable.map((q) => (
+          <p
+            key={`q-${q.player.player_id}`}
+            className="mt-2 rounded-[14px] bg-warn/10 px-2.5 py-2 text-sm text-ink"
+          >
+            {q.advice}
+          </p>
+        ))}
         <p className="mt-2 text-xs text-ink-lo">
           {n > 0 && now != null && best != null
             ? `Win chance ${pct(now)} → ${pct(best)}. Make the change in your fantasy app.`

@@ -56,9 +56,16 @@ async def test_the_queue_connects_to_redis_and_closes_cleanly(
 
 # --------------------------------------------------------------------------- the worker
 def test_worker_registers_every_job_and_its_schedule() -> None:
+    from arq.worker import Function
+
     from app.worker import WorkerSettings
 
-    assert {f.__name__ for f in WorkerSettings.functions} == {  # type: ignore[attr-defined]
+    def name(f: object) -> str:  # a job with its own timeout is wrapped in an arq Function
+        return f.name if isinstance(f, Function) else f.__name__  # type: ignore[attr-defined]
+
+    assert {name(f) for f in WorkerSettings.functions} == {
+        "train_model_job",  # P4 step 10a: train on everything played so far (ADR-073)
+        "retrain_model_job",  # P4 step 10b: Tuesday retrain through the gate (ADR-076)
         "connect_sleeper",
         "connect_espn",  # P3: list a user's ESPN leagues from their saved cookies
         "probe_espn",  # P3: is a pasted ESPN league public?
@@ -67,10 +74,14 @@ def test_worker_registers_every_job_and_its_schedule() -> None:
         "sync_players_job",
         "ingest_nflverse_job",
     }
+    train = next(f for f in WorkerSettings.functions if name(f) == "train_model_job")
+    assert isinstance(train, Function) and train.timeout_s == 1800  # longer than the default
     assert {c.name for c in WorkerSettings.cron_jobs} == {
         "cron:sync_all_leagues",
         "cron:live_update_job",  # P2: every minute, quiet outside game windows
-        "cron:sync_players_job",
+        "cron:scheduled_players_sync",  # P4 step 10d: Sunday at 11:45 Eastern (ADR-074)
+        "cron:late_injury_job",  # P4 step 10d: game-day statuses every 15 minutes
+        "cron:news_job",  # P4 step 10f: Rotowire notes every 3 hours (ADR-083)
         "cron:ingest_nflverse_job",
     }
     assert WorkerSettings.max_tries == 3
@@ -132,8 +143,8 @@ async def test_nflverse_job_loads_grades_and_records_its_run(
     assert run is not None and run.status == "done"
 
     await nfl_jobs.ingest_nflverse_job(ctx, None, True)  # the first-run load: every season
-    assert seen[-1] == [2022, 2023, 2024, 2025, 2026]
-    assert nfl_jobs.seasons_to_load(2024) == [2022, 2023, 2024]
+    assert seen[-1] == list(range(2016, 2027))
+    assert nfl_jobs.seasons_to_load(2024) == list(range(2016, 2025))
 
 
 async def test_syncing_a_league_that_does_not_exist_fails_without_retrying(
