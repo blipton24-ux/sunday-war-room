@@ -8,7 +8,7 @@ import type { Schemas } from "@/lib/api/client";
 import { usePlayerProjection } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { f1, signed } from "@/lib/format";
-import { headlinePoints, rangeStyle, vibe } from "@/lib/insights";
+import { explanation, headlinePoints, injuryLabel, rangeStyle, vibe } from "@/lib/insights";
 import { positionLabel, positionText } from "@/lib/positions";
 import { espnLogo } from "@/lib/images";
 
@@ -50,8 +50,11 @@ export function PlayerRow({
   const detail = usePlayerProjection(player.player_id, leagueId, week, open);
   const head = headlinePoints(player);
   const v = vibe(player);
-  const injury = player.injury_status;
   const pr = player.projection;
+  const injury = injuryLabel(player.injury_status, pr?.p_play);
+  const [story, setStory] = useState(false);
+  const shown = detail.data?.player.projection;
+  const why = shown && detail.data ? explanation(shown.points, detail.data.factors) : null;
 
   return (
     <div
@@ -89,7 +92,10 @@ export function PlayerRow({
             {player.has_ball && (
               <span className="size-1.5 shrink-0 rounded-full bg-accent" title="His team has the ball" aria-label="has the ball" />
             )}
-            {injury && <Tag tone="warn">{injury.slice(0, 1).toUpperCase()}</Tag>}
+            {injury && <Tag tone="warn">{injury}</Tag>}
+            {player.news?.this_week && (
+              <span className="size-1.5 shrink-0 rounded-full bg-sea" title="News this week" aria-label="news this week" />
+            )}
             {player.game_status === "bye" && <Tag tone="neutral">BYE</Tag>}
             {recommended && <Tag tone="good">Start</Tag>}
           </span>
@@ -119,6 +125,38 @@ export function PlayerRow({
             ) : null}
           </div>
 
+          {(player.news || player.practice) && (
+            <div className="mt-3 rounded-xl bg-high px-3 py-2 text-[0.75rem]">
+              {player.practice && (
+                <p className="text-ink-lo">
+                  Last practice: <b className="text-ink-mid">{player.practice}</b>
+                </p>
+              )}
+              {player.news && (
+                <div className={cn(player.practice && "mt-1.5")}>
+                  <p className="text-ink">
+                    <span className="mr-1.5 text-[0.68rem] font-semibold text-sea">
+                      {player.news.this_week ? "News" : "Injury news"} · {newsDate(player.news.published)}
+                    </span>
+                    {player.news.headline}
+                  </p>
+                  {player.news.story && player.news.story !== player.news.headline && (
+                    <>
+                      {story && <p className="mt-1 text-ink-lo">{player.news.story}</p>}
+                      <button
+                        type="button"
+                        onClick={() => setStory((s) => !s)}
+                        className="mt-1 text-[0.7rem] font-semibold text-sea underline"
+                      >
+                        {story ? "Less" : "Read more"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+
           {pr && player.game_status !== "bye" && (
             <div className="mt-1.5">
               <RangeBar p10={pr.p10} points={pr.points} p90={pr.p90} actual={player.actual_points} />
@@ -128,7 +166,23 @@ export function PlayerRow({
           {detail.isLoading && <p className="mt-3 text-xs text-ink-lo">Loading the details…</p>}
           {detail.data && (
             <>
-              {detail.data.factors.length > 0 && (
+              {why && (
+                <div className="mt-3">
+                  <p className="mb-1.5 text-[0.7rem] font-semibold text-sea">Why this number</p>
+                  <p className="nums text-sm font-semibold text-ink">{why.headline}</p>
+                  <ul className="mt-1.5 space-y-1 text-[0.72rem] text-ink-lo">
+                    {why.reasons.map((r) => (
+                      <li key={r.key}>
+                        <span className={cn("nums mr-1.5 inline-block w-5 font-bold", r.up ? "text-good" : "text-bad")}>
+                          {r.arrow}
+                        </span>
+                        <span className="font-semibold text-ink-mid">{r.label}:</span> {r.note}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {!why && detail.data.factors.length > 0 && (
                 <div className="mt-3">
                   <p className="mb-1.5 text-[0.7rem] font-semibold text-sea">Why this number</p>
                   <div className="flex flex-wrap gap-1.5">
@@ -191,4 +245,9 @@ function Tag({ tone, children }: { tone: "warn" | "neutral" | "good" | "bad"; ch
     bad: "bg-bad/15 text-bad",
   }[tone];
   return <span className={cn("rounded-full px-1.5 text-[0.62rem] font-bold leading-4", cls)}>{children}</span>;
+}
+
+/** "Nov 30" for a news note's date. */
+function newsDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }

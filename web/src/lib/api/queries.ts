@@ -249,6 +249,15 @@ export function useFollowLeague() {
   });
 }
 
+/** The owner's model preview switch (ADR-081): every screen refetches with the other model. */
+export function useSetPreview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => unwrap(browserApi.PATCH("/api/v1/me/preview", { body: { on } })),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
 export function useSetMyTeam() {
   const qc = useQueryClient();
   return useMutation({
