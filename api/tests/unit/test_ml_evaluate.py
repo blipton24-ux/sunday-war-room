@@ -159,3 +159,11 @@ def test_without_the_2026_look_the_rule_does_not_ship() -> None:
 
 def test_the_experiment_keep_test_reads_the_test_seasons_alone() -> None:
     assert compare.ship_rule(evidence([-0.1] * 4, final=None), needs_final=False).kept
+
+
+def test_walk_forward_detail_adds_the_chance_he_plays() -> None:
+    out = ml_walk_forward(table(), 2019, [2022], {"ppr": {"rec": 1.0}}, positions=("WR",),
+                          grid=TINY_GRID, detail=True)["ppr"]  # fmt: skip
+    assert {"p_play", "expected"} <= set(out.columns)
+    assert out["p_play"].between(0, 1).all()
+    assert (out["expected"] <= out["proj"] + 1e-9).all()

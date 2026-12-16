@@ -17,6 +17,7 @@ from app.logging import get_logger
 from app.model.scoring import score
 
 log = get_logger("grading")
+GRADE_BATCH = 5000
 
 
 async def grade_finished(db: AsyncSession, season: int) -> int:
@@ -71,7 +72,11 @@ async def grade_finished(db: AsyncSession, season: int) -> int:
             }
         )
     if grades:
-        await db.execute(insert(ProjectionGrade).values(grades).on_conflict_do_nothing())
+        # In batches: one statement may carry at most 32,767 values (3 per grade).
+        for i in range(0, len(grades), GRADE_BATCH):
+            await db.execute(
+                insert(ProjectionGrade).values(grades[i : i + GRADE_BATCH]).on_conflict_do_nothing()
+            )
         await db.commit()
     log.info("graded", season=season, graded=len(grades))
     return len(grades)

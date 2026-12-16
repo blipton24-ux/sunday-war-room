@@ -2030,6 +2030,11 @@
           "coverage_80": {
             "type": "number",
             "title": "Coverage 80"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "live"
           }
         },
         "type": "object",

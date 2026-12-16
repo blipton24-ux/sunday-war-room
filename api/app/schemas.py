@@ -285,6 +285,7 @@ class AccuracyWeek(Schema):
     n: int
     mae: float
     coverage_80: float
+    source: str = "live"  # "backtest": filled in afterwards for a week the app missed (ADR-087)
 
 
 class AccuracyOut(Schema):

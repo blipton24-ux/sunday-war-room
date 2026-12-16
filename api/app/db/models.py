@@ -506,6 +506,10 @@ class Projection(Base):
     p_play: Mapped[float | None] = mapped_column(Float)
     expected: Mapped[float | None] = mapped_column(Float)
     training_id: Mapped[int | None] = mapped_column(ForeignKey("model_trainings.id"))
+    # "live": computed by the app before kickoff. "backtest": filled in afterwards for a week the
+    # app missed, from data before that kickoff only (ADR-087); graded and shown on the Accuracy
+    # page with a label, never on a matchup or lineup screen.
+    source: Mapped[str] = mapped_column(String(16), default="live", server_default="live")
 
 
 class RestOfSeasonProjection(Base):

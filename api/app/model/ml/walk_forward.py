@@ -41,8 +41,10 @@ def ml_walk_forward(
     positions: Sequence[str] = SKILL,
     grid: Sequence[dict[str, Any]] = GRID,
     progress: Callable[[str], None] | None = None,
+    detail: bool = False,
 ) -> dict[str, pd.DataFrame]:
-    """Projected points for every player-game of `seasons`, one frame per scoring format."""
+    """Projected points for every player-game of `seasons`, one frame per scoring format; with
+    `detail`, also the chance he plays and the chance-weighted value (`p_play`, `expected`)."""
     parts: dict[str, list[pd.DataFrame]] = {name: [] for name in formats}
     for season in sorted(seasons):
         rows = table.seasons([season])
@@ -56,8 +58,12 @@ def ml_walk_forward(
             ).to_numpy()
             feats = rows.features[at]
             for name, rules in formats.items():
-                points = project(models, feats, rules)["points"]
-                parts[name].append(feats[OUT_COLUMNS[:-1]].assign(proj=points.to_numpy()))
+                out = project(models, feats, rules)
+                part = feats[OUT_COLUMNS[:-1]].assign(proj=out["points"].to_numpy())
+                if detail:
+                    part = part.assign(p_play=out["p_play"].to_numpy(),
+                                       expected=out["expected"].to_numpy())  # fmt: skip
+                parts[name].append(part)
             if progress:
                 progress(f"{season} weeks {group[0]}-{group[-1]}")
     return {name: pd.concat(p, ignore_index=True) for name, p in parts.items()}

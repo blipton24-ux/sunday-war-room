@@ -23,7 +23,6 @@ from app.db.models import (
     Team,
 )
 from app.model.lineup import ELIGIBLE
-from app.model.projection import MODEL_VERSION
 from app.model.rest_of_season import Horizon, single_week
 from app.model.scoring import scoring_key
 from app.model.value import ValuePlayer, roster_limit, starting_slots, waiver_gains
@@ -31,6 +30,7 @@ from app.model.waivers import faab_bid, waiver_status
 from app.schemas import PlayerRef, WaiverPlayer, WaiversOut
 from app.services.player_ids import platform_player_id
 from app.services.projections import ROS_MODEL_VERSION, horizon_key, league_horizon
+from app.services.versions import CURRENT_VERSION
 from app.services.views import _my_team_id, _resolve_week, headshot
 
 WaiverHorizon = Literal["ros", "week"]
@@ -69,7 +69,7 @@ async def weekly_points(
                 Projection.season == league.season,
                 Projection.week == week,
                 Projection.scoring_key == key,
-                Projection.model_version == MODEL_VERSION,
+                Projection.model_version == CURRENT_VERSION,
             )
         )
         return {pid: {week: pts} for pid, pts in rows}

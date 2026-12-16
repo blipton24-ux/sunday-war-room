@@ -12,6 +12,9 @@ it) are never shown, except in the owner's preview: they were never what users s
 version ships, its rows computed from the ship time on are shown normally, and the weeks before
 keep showing what users saw then. Two frozen rows of shown versions: the current version's.
 
+Rows filled in afterwards by backtest for weeks the app missed (`source = "backtest"`,
+ADR-087) are never shown here: no user saw them before kickoff. They feed the Accuracy page only.
+
 Grading (the Accuracy page) stays per version: projections from different versions are never
 averaged together or subtracted (docs/Specs/Projection-Model.md, integrity rules).
 """
@@ -19,15 +22,19 @@ averaged together or subtracted (docs/Specs/Projection-Model.md, integrity rules
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import UTC, datetime
 
 from app.db.models import Projection
-from app.model.projection import MODEL_VERSION
+from app.model.ml.train import METHOD_VERSION
 
 MIXED = "mixed"
-# Versions computed in shadow, and the time each went live (None: not shipped yet). Step 11 sets
-# 2.0.0's ship time when the owner ships it (ADR-081).
-SHADOW: dict[str, datetime | None] = {"2.0.0": None}
+# The version screens, waivers and the Accuracy page show: model 2.0.0, shipped in P4 step 11
+# (ADR-087). The 1.0.0 method keeps running under its own label (`projection.MODEL_VERSION`):
+# kickers and defenses come from it until step 12, and its rows are the fallback when 2.0.0 has
+# none for a player.
+CURRENT_VERSION = METHOD_VERSION
+# Versions computed in shadow, and the time each went live (None: not shipped yet).
+SHADOW: dict[str, datetime | None] = {"2.0.0": datetime(2026, 12, 16, 20, 21, tzinfo=UTC)}
 
 
 def is_shadow(row: Projection) -> bool:
@@ -39,13 +46,13 @@ def is_shadow(row: Projection) -> bool:
 
 
 def choose_projections(
-    rows: Iterable[Projection], current: str = MODEL_VERSION, *, preview: bool = False
+    rows: Iterable[Projection], current: str = CURRENT_VERSION, *, preview: bool = False
 ) -> dict[int, Projection]:
     """One projection per player: the frozen one, else the current version's, else the newest.
     Shadow rows are skipped unless `preview` (the owner viewing an unshipped version)."""
     best: dict[int, tuple[tuple[bool, bool, float], Projection]] = {}
     for row in rows:
-        if is_shadow(row) and not preview:
+        if row.source == "backtest" or (is_shadow(row) and not preview):
             continue
         rank = (row.frozen, row.model_version == current, row.computed_at.timestamp())
         held = best.get(row.player_id)
@@ -54,7 +61,7 @@ def choose_projections(
     return {pid: row for pid, (_, row) in best.items()}
 
 
-def shown_version(rows: Iterable[Projection], current: str = MODEL_VERSION) -> str:
+def shown_version(rows: Iterable[Projection], current: str = CURRENT_VERSION) -> str:
     """The version label for a screen: the one version shown, `mixed`, or the current one."""
     versions = {row.model_version for row in rows}
     if not versions:

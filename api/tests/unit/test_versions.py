@@ -75,3 +75,11 @@ def test_shadow_rows_never_reach_a_screen_until_its_version_ships(
     assert choose_projections(rows, "2.0.0")[1].points == 13.8  # week computed before ship
     later = [row(3, "2.0.0", False, minutes=90, points=9.0), row(3, "1.0.0", False, minutes=95)]
     assert choose_projections(later, "2.0.0")[3].points == 9.0
+
+
+def test_a_backtest_row_is_never_shown_on_a_screen() -> None:
+    backfilled = row(1, "2.0.0", True, minutes=9, points=12.0)
+    backfilled.source = "backtest"
+    live = row(1, "1.0.0", True, points=10.0)
+    assert choose_projections([live, backfilled], "2.0.0")[1].points == 10.0
+    assert choose_projections([backfilled], "2.0.0") == {}

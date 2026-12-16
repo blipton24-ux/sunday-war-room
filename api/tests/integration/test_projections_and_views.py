@@ -129,8 +129,9 @@ async def test_grading_counts_only_genuine_predictions(
     assert grades[late.id].genuine is False
     assert sum(g.genuine for g in grades.values()) == graded - 1
 
-    resp = await client.get(
-        f"/api/v1/leagues/{league.id}/accuracy", headers=auth_headers(world["user"].id)
+    resp = await client.get(  # no live training in this world: only 1.0.0 rows
+        f"/api/v1/leagues/{league.id}/accuracy?model_version={MODEL_VERSION}",
+        headers=auth_headers(world["user"].id),
     )
     body = resp.json()
     assert resp.status_code == 200 and body["n"] == graded - 1
@@ -331,6 +332,32 @@ async def test_a_version_bump_does_not_make_past_weeks_disappear(
     assert old["model_version"] == "0.9.0" and old["n"] > 0 and old["weeks"][0]["week"] == 9
 
 
+async def test_backtest_rows_count_on_accuracy_labelled_and_stay_off_screens(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """ADR-087: rows filled in afterwards are graded, labelled on Accuracy, never on a matchup."""
+    league, user = world["league"], world["user"]
+    h = auth_headers(user.id)
+    await compute_projections(db, league, 9, now=BEFORE)
+    await db.execute(update(Projection).values(computed_at=AFTER))  # made after kickoff
+    await db.execute(update(NflGame).values(home_score=21, away_score=17))
+    await db.commit()
+    await grade_finished(db, 2026)
+
+    url = f"/api/v1/leagues/{league.id}/accuracy?model_version={MODEL_VERSION}"
+    acc = (await client.get(url, headers=h)).json()
+    assert acc["n"] == 0  # late live rows don't count
+
+    await db.execute(update(Projection).values(source="backtest", frozen=True))
+    await db.commit()
+    acc = (await client.get(url, headers=h)).json()
+    assert acc["n"] > 0 and acc["weeks"][0]["week"] == 9
+    assert acc["weeks"][0]["source"] == "backtest"
+
+    matchup = (await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9", headers=h)).json()
+    assert all(s["projection"] is None for s in matchup["me"]["starters"])
+
+
 async def test_status_snapshots_are_kept_only_when_something_changed(
     db: AsyncSession, world: dict[str, Any]
 ) -> None:
@@ -453,8 +480,10 @@ async def test_screens_never_show_shadow_rows_but_the_preview_does(
 ) -> None:
     """The 10c bug: both versions frozen at kickoff tied; 1.0.0 must win (ADR-081, 10e)."""
     from app.model.ml.train import METHOD_VERSION
+    from app.services import versions
     from app.services.views import load_week
 
+    monkeypatch.setitem(versions.SHADOW, METHOD_VERSION, None)  # as before it shipped
     await live_stub_training(db, monkeypatch)
     await compute_projections(db, world["league"], 9, now=BEFORE)
     await compute_projections(db, world["league"], 9, now=AFTER)  # both versions freeze
@@ -494,7 +523,9 @@ async def test_only_an_owner_can_preview_and_then_the_screens_show_2_0_0(
 ) -> None:  # fmt: skip
     from app.config import get_settings
     from app.model.ml.train import METHOD_VERSION
+    from app.services import versions
 
+    monkeypatch.setitem(versions.SHADOW, METHOD_VERSION, None)  # as before it shipped
     await live_stub_training(db, monkeypatch)
     league = world["league"]
     await compute_projections(db, league, 9, now=BEFORE)
@@ -558,3 +589,21 @@ async def test_a_failed_explanation_keeps_the_projections(
     v2 = (await db.scalars(select(Projection).where(
         Projection.model_version == METHOD_VERSION))).all()  # fmt: skip
     assert v2 and all(r.factors == [] for r in v2 if r.p_play is not None and r.points == 10.0)
+
+
+async def test_once_shipped_the_screens_show_2_0_0(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """ADR-087: rows computed after the ship time are shown; 1.0.0 fills in where 2.0.0 has
+    none (kickers and defenses carry 2.0.0's label already)."""
+    from app.model.ml.train import METHOD_VERSION
+    from app.services import versions
+    from app.services.views import load_week
+
+    monkeypatch.setitem(versions.SHADOW, METHOD_VERSION, BEFORE - timedelta(minutes=1))
+    await live_stub_training(db, monkeypatch)
+    await compute_projections(db, world["league"], 9, now=BEFORE)
+    rows = (await db.scalars(select(Projection))).all()
+    ids = {r.player_id for r in rows}
+    shown = await load_week(db, world["league"], 9, ids)
+    assert {r.model_version for r in shown.projections.values()} == {METHOD_VERSION}

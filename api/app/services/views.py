@@ -12,7 +12,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -31,7 +31,6 @@ from app.errors import ApiError, NotFound
 from app.model import metrics
 from app.model.distribution import load_calibration
 from app.model.lineup import LineupPlayer, QuestionablePlan, optimal_lineup
-from app.model.ml.train import METHOD_VERSION
 from app.model.projection import MODEL_VERSION
 from app.model.scoring import check_rules, score, scoring_key
 from app.model.winprob import SimPlayer, simulate
@@ -57,7 +56,7 @@ from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
 from app.services.news import PickedNote, last_practice, week_news
 from app.services.projections import GameInfo, has_kicked_off, week_games
-from app.services.versions import choose_projections, shown_version
+from app.services.versions import CURRENT_VERSION, choose_projections, shown_version
 
 ESTIMATED_GAME_LENGTH_S = 3 * 3600  # when the scoreboard is down: a game lasts about 3 hours
 
@@ -100,7 +99,7 @@ async def load_week(
                 Projection.scoring_key == key,
             )
         ),
-        METHOD_VERSION if preview else MODEL_VERSION,
+        CURRENT_VERSION,
         preview=preview,
     )
     games = await week_games(db, league.season, week)
@@ -360,9 +359,7 @@ async def matchup_view(
         league_id=league.id,
         week=week,
         as_of=league.last_synced_at,
-        model_version=shown_version(
-            w.projections.values(), METHOD_VERSION if preview else MODEL_VERSION
-        ),
+        model_version=shown_version(w.projections.values(), CURRENT_VERSION),
         me=me,
         opponent=opponent,
         outlook=outlook(me.starters, opponent.starters) if opponent else None,
@@ -441,9 +438,7 @@ async def lineup_view(
         league_id=league.id,
         week=week,
         as_of=league.last_synced_at,
-        model_version=shown_version(
-            w.projections.values(), METHOD_VERSION if preview else MODEL_VERSION
-        ),
+        model_version=shown_version(w.projections.values(), CURRENT_VERSION),
         starters=starters,
         bench=[lines[e.player_id] for e in entries if not e.is_starter],
         optimal=result.slots,
@@ -556,14 +551,15 @@ async def player_projection_view(
 async def accuracy_view(
     db: AsyncSession, league: League, model_version: str | None = None
 ) -> AccuracyOut:
-    """Genuine (pre-kickoff), graded projections for players rostered in this league.
+    """Genuine (pre-kickoff), graded projections for players rostered in this league, plus
+    backtest rows for weeks the app missed (ADR-087), each such week labelled `backtest`.
 
     One model version at a time (default: the current one): projections from different versions
     are never averaged together. `available_versions` lists every version with graded rows, so
     the history before a version bump stays reachable (backlog M-01).
     """
     key = league.scoring_key or scoring_key(league.scoring_rules)
-    version = model_version or MODEL_VERSION
+    version = model_version or CURRENT_VERSION
     rostered = (
         select(RosterEntry.player_id)
         .join(Team, Team.id == RosterEntry.team_id)
@@ -577,7 +573,7 @@ async def accuracy_view(
                 Projection.scoring_key == key,
                 Projection.season == league.season,
                 Projection.player_id.in_(rostered),
-                ProjectionGrade.genuine.is_(True),
+                or_(ProjectionGrade.genuine.is_(True), Projection.source == "backtest"),
             )
             .distinct()
         )
@@ -592,7 +588,7 @@ async def accuracy_view(
                 Projection.season == league.season,
                 Projection.model_version == version,
                 Projection.player_id.in_(rostered),
-                ProjectionGrade.genuine.is_(True),
+                or_(ProjectionGrade.genuine.is_(True), Projection.source == "backtest"),
             )
         )
     ).all()
@@ -603,7 +599,7 @@ async def accuracy_view(
     df = pd.DataFrame(
         [
             {"position": pos, "season": pr.season, "week": pr.week, "proj": pr.points,
-             "actual": g.actual_points, "p10": pr.p10, "p90": pr.p90}
+             "actual": g.actual_points, "p10": pr.p10, "p90": pr.p90, "source": pr.source}
             for pr, g, pos in rows
         ]
     )  # fmt: skip
@@ -618,6 +614,7 @@ async def accuracy_view(
                 n=len(g),
                 mae=round(graded["mae"], 2),
                 coverage_80=round(graded["coverage_80"], 3),
+                source="backtest" if (g["source"] == "backtest").all() else "live",
             )
         )
     return AccuracyOut(
