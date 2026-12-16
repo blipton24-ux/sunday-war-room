@@ -271,6 +271,7 @@ def score(
 
 # gamma spreads tighter than this are treated as exact (no spread to speak of)
 MIN_VARIANCE = 1e-9
+HALF_UNIT = 0.5  # range rules on whole-number stats: no gap between neighbouring ranges
 MAX_STEPS = 400  # a step rule reads at most this many steps (25-yard steps: 10,000 yards)
 
 
@@ -294,8 +295,10 @@ def expected_rule(rule: Rule, mean: pd.Series, variance: pd.Series) -> pd.Series
         smooth = at_least(rule.lo)
     elif rule.shape == "range":
         exact = ((m >= rule.lo) & (m <= rule.hi)).astype(float)
-        upper = np.asarray(gamma.cdf(rule.hi, shape, scale=scale), dtype=float)
-        smooth = np.clip(upper - (1.0 - at_least(rule.lo)), 0.0, 1.0)
+        # Counted stats are whole numbers, so neighbouring ranges (1-6, 7-13) leave gaps that a
+        # smooth spread would fall into and lose: each range reaches half a unit either side.
+        upper = np.asarray(gamma.cdf(rule.hi + HALF_UNIT, shape, scale=scale), dtype=float)
+        smooth = np.clip(upper - (1.0 - at_least(rule.lo - HALF_UNIT)), 0.0, 1.0)
     else:  # step: E[whole steps] = sum over k of P(quantity >= k steps)
         exact = np.trunc(m / rule.step)
         top = np.max(np.where(spread, m + 10 * np.sqrt(np.maximum(v, 0.0)), 0.0), initial=0.0)

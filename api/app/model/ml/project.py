@@ -15,7 +15,7 @@ yards, 8.1 x 0.055 = 0.45 touchdowns; full PPR 5.35 + 6.6 + 2.7 = 14.6 before mi
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -124,7 +124,10 @@ def expected_stats(
 
 
 def fit_spreads(
-    expected: pd.DataFrame, actual: pd.DataFrame, positions: pd.Series
+    expected: pd.DataFrame,
+    actual: pd.DataFrame,
+    positions: pd.Series,
+    stats: Sequence[str] = STATS,
 ) -> dict[Key, tuple[float, float]]:
     """How far real stats land from the expected ones, per position and stat, as
     variance = a x expected ** b (fit on out-of-sample predictions by binning the expected
@@ -133,7 +136,7 @@ def fit_spreads(
     pos = positions.to_numpy()
     for position in pd.unique(pos):
         at = pos == position
-        for stat in STATS:
+        for stat in stats:
             mu = expected.loc[at, stat].to_numpy(dtype=float)
             y = _col(actual.loc[at], stat).to_numpy(dtype=float)
             ok = mu > 0
@@ -153,12 +156,15 @@ def fit_spreads(
 
 
 def stat_variance(
-    expected: pd.DataFrame, positions: pd.Series, spreads: Mapping[Key, tuple[float, float]]
+    expected: pd.DataFrame,
+    positions: pd.Series,
+    spreads: Mapping[Key, tuple[float, float]],
+    stats: Sequence[str] = STATS,
 ) -> pd.DataFrame:
     """Each expected stat's variance from the fitted spreads (0 where the stat is 0)."""
     out = pd.DataFrame(index=expected.index)
     pos = positions.to_numpy()
-    for stat in STATS:
+    for stat in stats:
         mu = expected[stat].to_numpy(dtype=float)
         a = np.array([spreads.get((str(x), stat), POISSON)[0] for x in pos], dtype=float)
         b = np.array([spreads.get((str(x), stat), POISSON)[1] for x in pos], dtype=float)

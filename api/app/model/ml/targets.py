@@ -37,6 +37,31 @@ CATCH_RATE = Target("catch_rate", "rate", "receptions", "targets")
 YARDS_PER_CATCH = Target("yards_per_catch", "rate", "receiving_yards", "receptions")
 REC_TD_RATE = Target("rec_td_rate", "rate", "receiving_tds", "targets")
 
+# Kickers and team defenses (P4 step 12c). Field goals in three distance bands (tries, then the
+# make rate per band, weighted by tries); `fga_*`/`fgm_*` and `blocks` are label columns added
+# by `team.label_columns`.
+KICKER_TARGETS = (
+    Target("k_fga_0_39", "count", "fga_0_39"),
+    Target("k_fga_40_49", "count", "fga_40_49"),
+    Target("k_fga_50p", "count", "fga_50p"),
+    Target("k_make_0_39", "rate", "fgm_0_39", "fga_0_39"),
+    Target("k_make_40_49", "rate", "fgm_40_49", "fga_40_49"),
+    Target("k_make_50p", "rate", "fgm_50p", "fga_50p"),
+    Target("k_pat_att", "count", "pat_att"),
+    Target("k_pat_rate", "rate", "pat_made", "pat_att"),
+)
+DEFENSE_TARGETS = (
+    Target("d_sacks", "count", "def_sacks"),
+    Target("d_interceptions", "count", "def_interceptions"),
+    Target("d_fumble_recoveries", "count", "fumble_recovery_opp"),
+    Target("d_def_tds", "count", "def_tds"),
+    Target("d_st_tds", "count", "special_teams_tds"),
+    Target("d_safeties", "count", "def_safeties"),
+    Target("d_blocks", "count", "blocks"),
+    Target("d_points_allowed", "count", "points_allowed"),
+    Target("d_yards_allowed", "count", "yards_allowed"),
+)
+
 BY_POSITION: dict[str, tuple[Target, ...]] = {
     "QB": (ATTEMPTS, CARRIES, COMPLETION_RATE, YARDS_PER_ATTEMPT, PASS_TD_RATE, INT_RATE,
            YARDS_PER_CARRY, RUSH_TD_RATE),
@@ -44,6 +69,8 @@ BY_POSITION: dict[str, tuple[Target, ...]] = {
            REC_TD_RATE),
     "WR": (TARGETS, CARRIES, CATCH_RATE, YARDS_PER_CATCH, REC_TD_RATE, YARDS_PER_CARRY),
     "TE": (TARGETS, CARRIES, CATCH_RATE, YARDS_PER_CATCH, REC_TD_RATE, YARDS_PER_CARRY),
+    "K": KICKER_TARGETS,
+    "DEF": DEFENSE_TARGETS,
 }  # fmt: skip
 
 

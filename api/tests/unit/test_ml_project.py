@@ -131,7 +131,8 @@ def test_a_range_rule_scores_its_probability() -> None:
     df = pd.DataFrame([{"position": "DEF", "points_allowed": 17.0}])
     spread = pd.DataFrame([{"position": "DEF", "points_allowed": 49.0}])
     k, theta = 17.0**2 / 49.0, 49.0 / 17.0
-    expected = gamma.cdf(20, k, scale=theta) - gamma.cdf(14, k, scale=theta)
+    # whole-number points: the 14-20 tier reaches half a point either side (13.5 to 20.5)
+    expected = gamma.cdf(20.5, k, scale=theta) - gamma.cdf(13.5, k, scale=theta)
     got = score(df, {"pts_allow_14_20": 1.0}, spread).iloc[0]
     assert got == pytest.approx(expected, abs=0.01)
 
@@ -229,3 +230,18 @@ def test_points_for_one_league(monkeypatch: pytest.MonkeyPatch) -> None:
     assert out["points"] == pytest.approx(round(full * 0.9, 2))  # as if he plays, trimmed
     assert out["expected"] == pytest.approx(round(out["points"] * 0.7, 2))
     assert out["exp_receiving_yards"] == pytest.approx(66.29, abs=0.01)
+
+
+def test_neighbouring_ranges_lose_no_chance_between_them() -> None:
+    # Points-allowed tiers 0, 1-6, 7-13, ... 46+ cover every whole score: in expectation the
+    # chances of all tiers add up to 1 (before the half-unit reach they lost ~1/7 to the gaps).
+    from app.model.scoring import DEFENSE, Rule, col, expected_rule
+
+    tiers = [(0, 0), (1, 6), (7, 13), (14, 17), (18, 21), (22, 27), (28, 34), (35, 45),
+             (46, float("inf"))]  # fmt: skip
+    mean, var = pd.Series([19.0, 8.0]), pd.Series([80.0, 30.0])
+    total = sum(
+        expected_rule(Rule("range", col("points_allowed"), DEFENSE, lo=lo, hi=hi), mean, var)
+        for lo, hi in tiers
+    )
+    assert np.allclose(total.to_numpy(), 1.0, atol=1e-6)
