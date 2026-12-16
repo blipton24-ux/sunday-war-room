@@ -11,6 +11,7 @@ from app.jobs.league_jobs import sync_league_job
 from app.jobs.tracking import create_run
 from app.model.rest_of_season import PLAYOFF_WEIGHT
 from app.services.projections import (
+    ROS_FALLBACK_VERSION,
     ROS_MODEL_VERSION,
     compute_rest_of_season,
     league_player_ids,
@@ -57,7 +58,7 @@ async def test_rest_of_season_through_the_playoffs(db: AsyncSession, world: dict
     rows = (await db.scalars(select(RestOfSeasonProjection))).all()
     assert len(rows) == len(pool)
     assert {(r.from_week, r.horizon_key, r.model_version) for r in rows} == {
-        (9, "17:15", ROS_MODEL_VERSION)  # fixture league: playoffs weeks 15-17, 8 teams
+        (9, "17:15", ROS_FALLBACK_VERSION)  # no live training: 1.0.0 carried across
     }
 
     r = next(r for r in rows if r.points > 0)
@@ -92,3 +93,35 @@ async def test_sync_job_computes_rest_of_season(
     assert result["rest_of_season"] > 0
     stored = await db.scalar(select(func.count()).select_from(RestOfSeasonProjection))
     assert stored == result["rest_of_season"]
+
+
+async def test_with_a_live_training_the_ml_model_is_carried_across(
+    db: AsyncSession, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """P4 step 13a: the ML model's rows replace 1.0.0's, and waivers read them first."""
+    from app.services import projections, waivers
+    from app.services.projections import league_horizon
+    from tests.integration.test_projections_and_views import live_stub_training
+
+    league = world["league"]
+    await seed_rest_of_season_schedule(db)
+    pool = await projection_pool(db, league, 9)
+    await compute_rest_of_season(db, league, 9, pool)  # 1.0.0's rows first
+    await live_stub_training(db, monkeypatch)
+    calls = []
+
+    def stand_in(models: Any, data: Any, targets: Any, season: int, horizon: Any,
+                 schedule: Any, rules: Any) -> Any:  # fmt: skip
+        calls.append(horizon.weeks)
+        weekly = [{"week": w, "points": 5.0, "weight": horizon.weights[w], "opponent": "X"}
+                  for w in horizon.weeks]  # fmt: skip
+        return targets.assign(ros_points=5.0 * horizon.total_weight, games=len(horizon.weeks),
+                              weekly=[weekly] * len(targets))  # fmt: skip
+
+    monkeypatch.setattr(projections, "ml_rest_of_season", stand_in)
+    await compute_rest_of_season(db, league, 9, pool)
+    assert calls and calls[0][0] == 9
+    versions = {r.model_version for r in await db.scalars(select(RestOfSeasonProjection))}
+    assert versions == {ROS_MODEL_VERSION, ROS_FALLBACK_VERSION}
+    points = await waivers.weekly_points(db, league, 9, league_horizon(league, 9), "ros")
+    assert points and all(v == {w: 5.0 for w in range(9, 18)} for v in points.values())

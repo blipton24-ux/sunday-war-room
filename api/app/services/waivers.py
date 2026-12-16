@@ -29,7 +29,12 @@ from app.model.value import ValuePlayer, roster_limit, starting_slots, waiver_ga
 from app.model.waivers import faab_bid, waiver_status
 from app.schemas import PlayerRef, WaiverPlayer, WaiversOut
 from app.services.player_ids import platform_player_id
-from app.services.projections import ROS_MODEL_VERSION, horizon_key, league_horizon
+from app.services.projections import (
+    ROS_FALLBACK_VERSION,
+    ROS_MODEL_VERSION,
+    horizon_key,
+    league_horizon,
+)
 from app.services.versions import CURRENT_VERSION
 from app.services.views import _my_team_id, _resolve_week, headshot
 
@@ -74,13 +79,16 @@ async def weekly_points(
         )
         return {pid: {week: pts} for pid, pts in rows}
     ros = await db.execute(
-        select(RestOfSeasonProjection.player_id, RestOfSeasonProjection.weekly).where(
+        select(RestOfSeasonProjection.player_id, RestOfSeasonProjection.weekly)
+        .where(
             RestOfSeasonProjection.season == league.season,
             RestOfSeasonProjection.from_week == week,
             RestOfSeasonProjection.scoring_key == key,
             RestOfSeasonProjection.horizon_key == horizon_key(horizon),
-            RestOfSeasonProjection.model_version == ROS_MODEL_VERSION,
+            RestOfSeasonProjection.model_version.in_((ROS_MODEL_VERSION, ROS_FALLBACK_VERSION)),
         )
+        # the ML model's rows last, so they win over 1.0.0's for the same player
+        .order_by(RestOfSeasonProjection.model_version == ROS_MODEL_VERSION)
     )
     return {pid: {int(w["week"]): float(w["points"]) for w in weekly} for pid, weekly in ros}
 

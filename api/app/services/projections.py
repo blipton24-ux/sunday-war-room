@@ -8,6 +8,7 @@ Integrity rules (Projection Model spec):
 
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -30,6 +31,8 @@ from app.db.models import (
 )
 from app.logging import get_logger
 from app.model.distribution import load_calibration
+from app.model.ml.data import load_model_data
+from app.model.ml.rest_of_season import ml_rest_of_season
 from app.model.ml.train import METHOD_VERSION
 from app.model.projection import MODEL_VERSION, Context, project_week
 from app.model.rest_of_season import Horizon, project_rest_of_season, season_horizon
@@ -37,6 +40,7 @@ from app.model.scoring import scoring_key
 from app.services.history import load_stat_rows, scored_history
 from app.services.late_injuries import effective_status
 from app.services.shadow import shadow_rows
+from app.services.trainings import live_training, models_of
 
 log = get_logger("projections")
 
@@ -47,8 +51,11 @@ async def model_history(db: AsyncSession, league: League, season: int) -> pd.Dat
     return scored_history(stat_rows, league.scoring_rules)
 
 
-# Rest-of-season rows carry the weekly model's version plus their own (rest_of_season.py).
-ROS_MODEL_VERSION = f"{MODEL_VERSION}+ros1"
+# Rest-of-season rows carry the weekly model's version plus their own: the ML model carried
+# across the schedule (ml/rest_of_season.py, P4 step 13a), or 1.0.0's (rest_of_season.py) when
+# no training is live yet. Readers prefer the first.
+ROS_MODEL_VERSION = f"{METHOD_VERSION}+ros2"
+ROS_FALLBACK_VERSION = f"{MODEL_VERSION}+ros1"
 FANTASY_POSITIONS = ("QB", "RB", "WR", "TE", "K", "DEF")
 POOL_DEPTH = 3  # free agents this deep on their team's depth chart are worth projecting
 
@@ -379,7 +386,17 @@ async def compute_rest_of_season(
             for p in players
         ]
     )
-    result = project_rest_of_season(history, targets, season, horizon, schedule)
+    live = await live_training(db)
+    if live is not None:
+        data = await load_model_data(db, [season - 1, season])
+        result = await asyncio.to_thread(
+            ml_rest_of_season, models_of(live), data, targets, season, horizon, schedule,
+            league.scoring_rules,
+        )  # fmt: skip
+        version = ROS_MODEL_VERSION
+    else:
+        result = project_rest_of_season(history, targets, season, horizon, schedule)
+        version = ROS_FALLBACK_VERSION
 
     # Older starting weeks for this scoring and season shape are no longer needed.
     await db.execute(
@@ -400,7 +417,7 @@ async def compute_rest_of_season(
             "points": float(r["ros_points"]),
             "games": int(r["games"]),
             "weekly": r["weekly"],
-            "model_version": ROS_MODEL_VERSION,
+            "model_version": version,
             "computed_at": now,
         }
         for r in result.to_dict("records")
