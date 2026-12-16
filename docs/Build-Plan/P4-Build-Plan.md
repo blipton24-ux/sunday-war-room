@@ -64,7 +64,7 @@ Every value is known **before that week's kickoff**. One function builds this ta
 | RB | carries, targets | yards per carry, rushing TDs per carry, catch rate, yards per catch, receiving TDs per target |
 | WR, TE | targets, carries | catch rate, yards per catch, receiving TDs per target, yards per carry |
 | All | | fumbles lost and two-point conversions from league-average rates per opportunity (too rare to model) |
-| K, DEF | step 12 | step 12 |
+| K, DEF | step 12 (done, 2.1.0) | step 12 (done, 2.1.0) |
 
 Volume models use XGBoost's count mode (Poisson); rate models use the ordinary mode with each game weighted by its opportunities, so a 1-target game counts little.
 
@@ -124,6 +124,8 @@ Original plan: Full report on the four test seasons, the one look at the 2026 we
 
 ### 12. Kickers and defenses
 K: field-goal attempts by distance band and extra points (volume) from the team's implied score, dome and drive data; made rate by distance. DEF: sacks, interceptions, fumble recoveries, touchdowns and points allowed from the opponent's implied score and the opposing QB's sack and turnover rates (backlog M-04). Same pipeline, same ship rule; ships as 2.1.0 when it passes. Until then K and DEF keep the 1.0.0 method inside 2.0.0.
+
+**Done 2026-12-16 ([ADR-088](../Decisions/ADR-088-P4-Kickers-And-Defenses-2-1-0.md)):** 12a defense counts from play-by-play (yards allowed, two-point returns, one-point safeties; ESPN's defense points matched in 272 of 293 games); 12b feature tables (`ml/team_features.py`); 12c targets, training and projection (`ml/team.py`; range tiers no longer lose chance in the gaps between them); 12d the ship test (`python -m app.scripts.evaluate_team`, [Ship Report K and DEF](Ship-Report-K-DEF.md)): both pass in Sleeper half PPR and every followed league's scoring, after fixing how a clipped spread slope set its level; 12e live as 2.1.0 for every position: one training holds all models, the gate checks K and DEF, ranges `ranges-2.1.0.json`, 2026 weeks backfilled as labelled backtest rows.
 
 ### 13. Rest-of-season model
 A separate long-range model for rest-of-season value on the trade and waiver screens (M-15, [ADR-067](../Decisions/ADR-067-P4-Scope-For-The-Best-Model-Now.md)): trained on each player's remaining-season output from the same feature table, tested walk-forward like the weekly model on the rest-of-season backtest (`backtest.rest_of_season_backtest`). Ships when it beats the current method (the weekly model carried across the schedule) at every position; until then 2.0.0 keeps that method.

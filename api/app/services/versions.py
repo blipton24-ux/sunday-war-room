@@ -28,10 +28,10 @@ from app.db.models import Projection
 from app.model.ml.train import METHOD_VERSION
 
 MIXED = "mixed"
-# The version screens, waivers and the Accuracy page show: model 2.0.0, shipped in P4 step 11
-# (ADR-087). The 1.0.0 method keeps running under its own label (`projection.MODEL_VERSION`):
-# kickers and defenses come from it until step 12, and its rows are the fallback when 2.0.0 has
-# none for a player.
+# The version screens, waivers and the Accuracy page show: model 2.1.0 (every position, P4 step
+# 12, ADR-088; 2.0.0 shipped in step 11, ADR-087). The 1.0.0 method keeps running under its own
+# label (`projection.MODEL_VERSION`): its rows are the fallback when the current version has none
+# for a player.
 CURRENT_VERSION = METHOD_VERSION
 # Versions computed in shadow, and the time each went live (None: not shipped yet).
 SHADOW: dict[str, datetime | None] = {"2.0.0": datetime(2026, 12, 16, 20, 21, tzinfo=UTC)}

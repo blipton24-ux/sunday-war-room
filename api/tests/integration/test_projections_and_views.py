@@ -322,10 +322,11 @@ async def test_a_version_bump_does_not_make_past_weeks_disappear(
     assert starters and all(s["projection"] is not None for s in starters)
     assert matchup["model_version"] == "0.9.0"  # the version that froze what is shown
 
+    # the new version has nothing graded yet: Accuracy shows the newest version that has
     now_version = await client.get(f"/api/v1/leagues/{league.id}/accuracy", headers=h)
     body = now_version.json()
-    assert body["n"] == 0 and body["available_versions"] == ["0.9.0"]  # nothing graded yet
-    assert body["model_version"] != "0.9.0"
+    assert body["available_versions"] == ["0.9.0"]
+    assert body["model_version"] == "0.9.0" and body["n"] > 0
     old = (
         await client.get(f"/api/v1/leagues/{league.id}/accuracy?model_version=0.9.0", headers=h)
     ).json()
@@ -409,7 +410,12 @@ async def live_stub_training(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) 
                  {"name": "role", "value": 1, "effect": 1.0, "note": "26% of targets lately"}]
                 for _ in range(len(features))]  # fmt: skip
 
+    def team_stand_in(models: Any, features: Any, rules: Any) -> Any:
+        n = len(features)
+        return pd.DataFrame({"points": [7.0] * n, "p_play": [1.0] * n, "expected": [7.0] * n})
+
     monkeypatch.setattr(shadow, "project", stand_in)
+    monkeypatch.setattr(shadow, "project_team", team_stand_in)
     monkeypatch.setattr(shadow, "explain", reasons)
     return row.id
 
@@ -433,10 +439,11 @@ async def test_shadow_2_0_0_rows_sit_beside_1_0_0_and_freeze_with_them(
     assert (some.points, some.p_play, some.expected, some.training_id) == (10.0, 0.8, 8.0,
                                                                            training_id)  # fmt: skip
     assert some.p10 < some.points < some.p90  # ranged by the league's scoring family
-    # kickers and defenses carry 1.0.0's numbers under the 2.0.0 label
+    # kickers and defenses come from the model too since 2.1.0 (ADR-088), ranged, no reasons
     kdef = [pid for pid in v1 if positions[pid] in ("K", "DEF")]
-    assert kdef and all(v2[pid].points == v1[pid].points and v2[pid].p_play is None
-                        for pid in kdef)  # fmt: skip
+    assert kdef and all((v2[pid].points, v2[pid].p_play, v2[pid].training_id, v2[pid].factors)
+                        == (7.0, 1.0, training_id, []) for pid in kdef)  # fmt: skip
+    assert all(v2[pid].p10 < 7.0 < v2[pid].p90 for pid in kdef)
     assert all(r.p_play is None and r.training_id is None for r in v1.values())
 
     await compute_projections(db, world["league"], 9, now=AFTER)  # kickoff: both freeze

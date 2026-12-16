@@ -1,10 +1,10 @@
-"""Model 2.0.0 in shadow mode (P4 step 10c, ADR-081): projected beside 1.0.0 for exactly the same
-players, weeks and scoring, stored as its own `model_version` rows, frozen at kickoff and graded,
-while the screens keep showing 1.0.0 until the owner ships 2.0.0 (step 11).
+"""The ML model's rows, computed beside 1.0.0 (P4 step 10c, ADR-081; shipped as 2.0.0 in step
+11, ADR-087): projected for exactly the same players, weeks and scoring, stored as its own
+`model_version` rows, frozen at kickoff and graded.
 
-QB, RB, WR and TE come from the live training (`model_trainings`, ADR-073/076), ranged by the
-league's scoring family (ADR-079); kickers and defenses keep 1.0.0's numbers under the 2.0.0
-label until step 12. Nothing here may disturb 1.0.0: the caller runs it in a savepoint.
+Every position comes from the live training (`model_trainings`, ADR-073/076), ranged by the
+league's scoring family (ADR-079): QB, RB, WR and TE since 2.0.0, kickers and defenses since
+2.1.0 (ADR-088). Nothing here may disturb 1.0.0: the caller runs it in a savepoint.
 """
 
 from __future__ import annotations
@@ -22,12 +22,13 @@ from app.model.ml.data import ModelData, load_model_data
 from app.model.ml.explain import USUAL_GAMES, explain
 from app.model.ml.features import SKILL, TARGET_COLUMNS, build_features
 from app.model.ml.project import project
+from app.model.ml.team import TEAM_POSITIONS, project_team
+from app.model.ml.team_features import build_team_features
 from app.model.ml.train import METHOD_VERSION, ModelSet
 from app.services.late_injuries import effective_status
 from app.services.trainings import live_training, models_of
 
 log = get_logger("shadow")
-KEPT_FROM_1_0_0 = ("K", "DEF")
 
 
 def ml_rows(
@@ -61,14 +62,22 @@ def ml_rows(
     return rows
 
 
-def kept_rows(v1_result: pd.DataFrame) -> list[dict[str, Any]]:
-    """Kickers and defenses: 1.0.0's numbers, carried under the 2.0.0 label until step 12."""
-    if v1_result.empty or "position" not in v1_result.columns:
+def team_rows(
+    models: ModelSet, features: pd.DataFrame, targets: pd.DataFrame, rules: dict[str, float]
+) -> list[dict[str, Any]]:
+    """Kicker and defense rows (ADR-088): points, the range for the league's scoring family, the
+    chance he plays (0 for a kicker ruled out, else 1). No explanations yet."""
+    if targets.empty:
         return []
-    kept = v1_result[v1_result["position"].isin(KEPT_FROM_1_0_0)]
-    return [{"player_id": int(r["player_id"]), "points": float(r["points"]), "p10": float(r["p10"]),
-             "p50": float(r["p50"]), "p90": float(r["p90"]), "factors": [], "p_play": None,
-             "expected": None} for r in kept.to_dict("records")]  # fmt: skip
+    out = project_team(models, features, rules)
+    ranges = load_ranges(METHOD_VERSION).for_rules(rules)
+    rows = []
+    for t, r in zip(targets.to_dict("records"), out.to_dict("records"), strict=True):
+        p10, p50, p90 = apply_range(float(r["points"]), str(t["position"]), ranges)
+        rows.append({"player_id": int(t["player_id"]), "points": float(r["points"]),
+                     "p10": p10, "p50": p50, "p90": p90, "factors": [],
+                     "p_play": float(r["p_play"]), "expected": float(r["expected"])})  # fmt: skip
+    return rows
 
 
 def recent_games(
@@ -107,10 +116,10 @@ async def shadow_rows(
     if live is None:
         log.info("shadow_skipped_no_live_training", league_id=league.id, week=week)
         return [], None
-    skill = [p for p in players if p.position in SKILL and p.gsis_id]
-    playing = [p for p in skill if (p.nfl_team or "") in opponents]
-    bye = [p for p in skill if (p.nfl_team or "") not in opponents]
-    targets = pd.DataFrame(
+    modelled = [p for p in players if p.position in (*SKILL, *TEAM_POSITIONS) and p.gsis_id]
+    playing = [p for p in modelled if (p.nfl_team or "") in opponents]
+    bye = [p for p in modelled if (p.nfl_team or "") not in opponents]
+    every = pd.DataFrame(
         [{"player_id": p.id, "gsis_id": p.gsis_id, "season": season, "week": week,
           "position": p.position, "team": p.nfl_team, "opponent": opponents[p.nfl_team or ""],
           "injury_status": effective_status(p, season, week),
@@ -118,8 +127,15 @@ async def shadow_rows(
          for p in playing]
     )  # fmt: skip
     rows: list[dict[str, Any]] = []
-    if not targets.empty:
-        data = await load_model_data(db, [season - 1, season])
+    team = every["position"].isin(TEAM_POSITIONS) if not every.empty else pd.Series(dtype=bool)
+    targets = every[~team].reset_index(drop=True) if not every.empty else every
+    kickers_defenses = every[team].reset_index(drop=True) if not every.empty else every
+    data = await load_model_data(db, [season - 1, season]) if not every.empty else None
+    if not kickers_defenses.empty and data is not None:
+        features = build_team_features(data, kickers_defenses[list(TARGET_COLUMNS)])
+        features["injury_status"] = kickers_defenses["injury_status"].to_numpy()
+        rows += team_rows(models_of(live), features, kickers_defenses, league.scoring_rules)
+    if not targets.empty and data is not None:
         past, owner = recent_games(data, targets, season, week)
         both = build_features(data, pd.concat([targets[list(TARGET_COLUMNS)], past],
                                               ignore_index=True))  # fmt: skip
@@ -130,5 +146,4 @@ async def shadow_rows(
                         history.reset_index(drop=True), owner)  # fmt: skip
     rows += [{"player_id": p.id, "points": 0.0, "p10": 0.0, "p50": 0.0, "p90": 0.0,
               "factors": [], "p_play": 0.0, "expected": 0.0} for p in bye]  # fmt: skip
-    rows += kept_rows(v1_result)
     return rows, live.id

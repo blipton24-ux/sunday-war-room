@@ -20,14 +20,8 @@ from app.config import get_settings
 from app.db.models import ModelTraining, PlayerWeekStats
 from app.logging import get_logger
 from app.model.ml.data import load_model_data
-from app.model.ml.train import (
-    METHOD_VERSION,
-    ModelSet,
-    from_bytes,
-    to_bytes,
-    train_all,
-    training_table,
-)
+from app.model.ml.team import train_with_team
+from app.model.ml.train import METHOD_VERSION, ModelSet, from_bytes, to_bytes
 from app.sources.nflverse import current_season
 
 log = get_logger("trainings")
@@ -47,10 +41,7 @@ async def train_now(db: AsyncSession, season: int | None = None) -> ModelTrainin
     first = get_settings().nflverse_first_season
     week = await latest_week_played(db, season)
     data = await load_model_data(db, list(range(first, season + 1)))
-    table = training_table(data, range(first, season + 1))
-    models = await asyncio.to_thread(
-        train_all, table, list(range(first, season)), upto=(season, week + 1)
-    )
+    models = await asyncio.to_thread(train_with_team, data, first, season, (season, week + 1))
     return await store(db, models, season, week)
 
 

@@ -22,6 +22,7 @@ from app.model.ml.data import load_model_data
 from app.model.ml.features import SKILL
 from app.model.ml.gate import Verdict, decide
 from app.model.ml.project import project
+from app.model.ml.team import TEAM_POSITIONS, project_team, team_training_table
 from app.model.ml.train import ModelSet, training_table
 from app.model.scoring import REFERENCE_RULES
 from app.scripts.backtest import walk_forward
@@ -42,23 +43,38 @@ async def latest_played(db: AsyncSession, season: int) -> tuple[int, int]:
 
 
 async def week_rows(db: AsyncSession, season: int, week: int) -> pd.DataFrame:
-    """Model features for every skill player-game of (season, week)."""
+    """Model features for every skill, kicker and defense game of (season, week)."""
     data = await load_model_data(db, [season - 1, season])
-    table = await asyncio.to_thread(training_table, data, [season])
-    f = table.features
-    return f[f["week"] == week].reset_index(drop=True)
+
+    def build() -> pd.DataFrame:
+        tables = [training_table(data, [season])]
+        tables += [team_training_table(data, [season], p) for p in TEAM_POSITIONS]
+        return pd.concat([t.features[t.features["week"] == week] for t in tables],
+                         ignore_index=True)  # fmt: skip
+
+    return await asyncio.to_thread(build)
 
 
 def ml_points(models: ModelSet, rows: pd.DataFrame) -> pd.DataFrame:
-    pts = project(models, rows, REFERENCE_RULES)["points"]
-    return rows[[*KEY, "position"]].assign(proj=pts.to_numpy())
+    """Half-PPR points per row; kicker and defense rows only when `models` has their models."""
+    team = rows["position"].isin(TEAM_POSITIONS).to_numpy()
+    has_team = any(p in TEAM_POSITIONS for p, _ in models.models)
+    out = rows[~team][[*KEY, "position"]].assign(
+        proj=project(models, rows[~team], REFERENCE_RULES)["points"].to_numpy()
+    )
+    if has_team and team.any():
+        pts = project_team(models, rows[team], REFERENCE_RULES)["points"]
+        out = pd.concat([out, rows[team][[*KEY, "position"]].assign(proj=pts.to_numpy())])
+    return out.reset_index(drop=True)
 
 
 async def v1_points(db: AsyncSession, season: int, week: int) -> pd.DataFrame:
     """Model 1.0.0's projections for (season, week), as the backtest makes them."""
     rows = await load_stat_rows(db, [season - 1, season])
     history = scored_history(rows, REFERENCE_RULES)
-    out = await asyncio.to_thread(walk_forward, history, [season], positions=SKILL)
+    out = await asyncio.to_thread(
+        walk_forward, history, [season], positions=(*SKILL, *TEAM_POSITIONS)
+    )
     out = out[out["week"] == week]
     return out[[*KEY, "position", "proj"]]
 

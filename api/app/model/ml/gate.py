@@ -34,7 +34,7 @@ class Verdict:
 
 
 def complete_reasons(models: ModelSet) -> list[str]:
-    expected = {(p, t.name) for p in SKILL for t in BY_POSITION[p]}
+    expected = {(p, t.name) for p in (*SKILL, "K", "DEF") for t in BY_POSITION[p]}
     reasons = []
     missing = sorted(f"{p}/{t}" for p, t in expected - set(models.models))
     if missing:

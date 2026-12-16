@@ -15,7 +15,7 @@ from app.services import alerts
 
 
 def full_set() -> ModelSet:
-    models = {(p, t.name): object() for p in SKILL for t in BY_POSITION[p]}
+    models = {(p, t.name): object() for p in (*SKILL, "K", "DEF") for t in BY_POSITION[p]}
     return ModelSet(models=models, minor={("WR", "fumbles"): 0.01},  # type: ignore[arg-type]
                     spreads={("WR", "receptions"): (1.0, 1.0)}, trim={"WR": 0.95},
                     play_rates={("WR", "questionable", True, ""): 0.7})  # fmt: skip
@@ -85,3 +85,10 @@ async def test_an_alert_is_logged_without_settings_and_emailed_with_them(
     assert await alerts.alert_owner("Training 7 not promoted", "reasons") is True
     assert sent[0]["json"]["to"] == ["owner@example.com"]
     assert sent[0]["headers"]["Authorization"] == "Bearer re_test"
+
+
+def test_a_training_without_kicker_or_defense_models_is_incomplete() -> None:
+    no_kickers = full_set()
+    no_kickers.models = {k: v for k, v in no_kickers.models.items() if k[0] != "K"}
+    (reason,) = gate.complete_reasons(no_kickers)
+    assert reason.startswith("missing models: K/")

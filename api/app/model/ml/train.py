@@ -37,7 +37,7 @@ from app.model.ml.project import (
 from app.model.ml.targets import BY_POSITION, Target, label
 
 SEED = 2026
-METHOD_VERSION = "2.0.0"  # the method, not the data (ADR-073)
+METHOD_VERSION = "2.1.0"  # the method, not the data (ADR-073); 2.1.0 adds K and DEF (ADR-088)
 LEARNING_RATE = 0.05
 MAX_TREES = 2000
 EARLY_STOPPING = 50

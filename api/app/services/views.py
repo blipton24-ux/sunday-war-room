@@ -548,18 +548,22 @@ async def player_projection_view(
     )
 
 
+def _version_order(version: str) -> tuple[int, ...]:
+    return tuple(int(x) if x.isdigit() else -1 for x in version.split("."))
+
+
 async def accuracy_view(
     db: AsyncSession, league: League, model_version: str | None = None
 ) -> AccuracyOut:
     """Genuine (pre-kickoff), graded projections for players rostered in this league, plus
     backtest rows for weeks the app missed (ADR-087), each such week labelled `backtest`.
 
-    One model version at a time (default: the current one): projections from different versions
-    are never averaged together. `available_versions` lists every version with graded rows, so
+    One model version at a time (default: the current one, or when it has nothing graded yet, the
+    newest version that has): projections from different versions are never averaged together.
+    `available_versions` lists every version with graded rows, so
     the history before a version bump stays reachable (backlog M-01).
     """
     key = league.scoring_key or scoring_key(league.scoring_rules)
-    version = model_version or CURRENT_VERSION
     rostered = (
         select(RosterEntry.player_id)
         .join(Team, Team.id == RosterEntry.team_id)
@@ -578,6 +582,9 @@ async def accuracy_view(
             .distinct()
         )
     )
+    version = model_version or CURRENT_VERSION
+    if model_version is None and version not in available and available:
+        version = max(available, key=_version_order)
     rows = (
         await db.execute(
             select(Projection, ProjectionGrade, Player.position)

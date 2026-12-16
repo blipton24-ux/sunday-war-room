@@ -59,7 +59,7 @@ Decided in [ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.m
 4. **Availability:** Out, IR, PUP and Suspended → 0; backup QB discounted; own injury status is a feature.
 5. **Ranges:** the residual-quantile method refit on the new model's misses, per position and scoring family.
 6. **Factors:** XGBoost's per-signal contributions grouped into plain categories and converted to points.
-7. **K and DEF** keep the 1.0.0 method in 2.0.0; their own models follow as 2.1.0.
+7. **K and DEF** have their own models since 2.1.0 ([ADR-088](../Decisions/ADR-088-P4-Kickers-And-Defenses-2-1-0.md)): kickers predict field-goal tries and make rate in three distance bands plus extra points; defenses predict sacks, takeaways, touchdowns, safeties, blocks, points and yards allowed, with tiers scored over a learned spread. (In 2.0.0 they kept the 1.0.0 method.)
 
 ## Rest of season (P2)
 Waivers and trades need a season-long number. `app/model/rest_of_season.py` runs the weekly model for every remaining week of the league's fantasy season, using only what is known now, each week's real opponent, byes as 0, short injuries (Out, Doubtful, Questionable) for the next game only and injured reserve for four weeks. Fantasy playoff weeks count 1.5x (owner decision); far-off weeks are not faded. Stored per scoring rules and season shape in `ros_projections`; measured in the [Backtest Report](../Build-Plan/Backtest-Report.md). Smarter long-range projections are out of P4 (backlog M-15, [ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)).

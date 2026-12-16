@@ -1,4 +1,4 @@
-"""Kickers and team defenses in model 2.x (P4 step 12c): training and projection.
+"""Kickers and team defenses in model 2.1.0 (P4 step 12, ADR-088): training and projection.
 
 Same method as the skill positions (ADR-060): XGBoost predicts each stat (`targets.KICKER_TARGETS`,
 `targets.DEFENSE_TARGETS`) from `team_features`, expected stats are scored with each league's
@@ -24,7 +24,7 @@ from app.model.ml.features import TARGET_COLUMNS
 from app.model.ml.project import Key, _col, fit_spreads, stat_variance
 from app.model.ml.targets import BY_POSITION
 from app.model.ml.team_features import BANDS, build_team_features
-from app.model.ml.train import GRID, ModelSet, TrainingTable, fit
+from app.model.ml.train import GRID, ModelSet, TrainingTable, fit, train_all, training_table
 from app.model.projection import INJURY_MULTIPLIER
 from app.model.scoring import score
 
@@ -185,3 +185,31 @@ def project_team(
     for stat in stats:
         out[f"exp_{stat}"] = expected[stat]
     return out
+
+
+def merge(into: ModelSet, other: ModelSet) -> ModelSet:
+    """One model set holding both (positions never overlap: skill, K, DEF)."""
+    into.models.update(other.models)
+    into.minor.update(other.minor)
+    into.spreads.update(other.spreads)
+    into.trim.update(other.trim)
+    into.play_rates.update(other.play_rates)
+    return into
+
+
+def train_with_team(
+    data: ModelData,
+    first: int,
+    season: int,
+    upto: tuple[int, int] | None = None,
+    grid: Sequence[dict[str, Any]] = GRID,
+) -> ModelSet:
+    """Every 2.1.0 model (P4 step 12e): the skill positions, then kickers and defenses, trained
+    on seasons `first` to `season - 1` plus `upto`'s weeks, in one model set."""
+    seasons = range(first, season + 1)
+    models = train_all(training_table(data, seasons), list(range(first, season)), grid=grid,
+                       upto=upto)  # fmt: skip
+    for position in TEAM_POSITIONS:
+        table = team_training_table(data, seasons, position)
+        merge(models, train_team(table, list(range(first, season)), position, grid, upto))
+    return models

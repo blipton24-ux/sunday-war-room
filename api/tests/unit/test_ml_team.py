@@ -122,3 +122,12 @@ def test_team_walk_forward_projects_every_test_game_once() -> None:
     assert len(out) == len(test)
     assert not out.duplicated(["gsis_id", "season", "week"]).any()
     assert out["proj"].notna().all()
+
+
+def test_one_training_holds_skill_kicker_and_defense_models() -> None:
+    from app.model.ml.gate import complete_reasons
+    from app.model.ml.team import train_with_team
+    models = train_with_team(data(), 2024, 2026, upto=(2026, 1), grid=TINY_GRID)
+    assert {"K", "DEF"} <= {p for p, _ in models.models}
+    assert ("DEF", "points_allowed") in models.spreads and ("K", "share_30_39") in models.minor
+    assert not [r for r in complete_reasons(models) if "K/" in r or "DEF/" in r]

@@ -12,7 +12,7 @@ then read with these weeks as its 2026 condition, in half, full and standard PPR
 `--backfill` stores the same projections for every followed league's scoring, as frozen 2.0.0
 rows with `source = "backtest"`, for each 2026 week the app has no frozen 2.0.0 rows for; they
 are graded and appear on the Accuracy page labelled as backtest, never on a matchup screen.
-Kickers and defenses are not backfilled (they keep the 1.0.0 method until step 12).
+Since 2.1.0 (ADR-088) kickers and defenses are projected and backfilled too.
 """
 
 from __future__ import annotations
@@ -33,8 +33,9 @@ from app.db.session import get_engine, get_sessionmaker
 from app.model import compare
 from app.model.distribution import apply_range, load_ranges
 from app.model.ml.data import ModelData, load_model_data
+from app.model.ml.team import TEAM_POSITIONS, team_training_table
 from app.model.ml.train import METHOD_VERSION, training_table
-from app.model.ml.walk_forward import ml_walk_forward
+from app.model.ml.walk_forward import ml_walk_forward, team_walk_forward
 from app.model.scoring import scoring_key
 from app.scripts import backtest
 from app.scripts.evaluate_ml import FORMATS, paired_frames
@@ -71,11 +72,17 @@ def projections_2026(
     data = asyncio.run(_load())
     table = training_table(data, range(first, SEASON + 1))
     formats = {**{f: backtest.SCORING[f] for f in FORMATS}, **leagues}
-    out = ml_walk_forward(
-        table, first, [SEASON], formats, detail=True,
-        progress=lambda m: print(f"{(time.time() - started) / 60:5.1f} min  {m}", file=sys.stderr,
-                                 flush=True),
-    )  # fmt: skip
+
+    def progress(m: str) -> None:
+        print(f"{(time.time() - started) / 60:5.1f} min  {m}", file=sys.stderr, flush=True)
+
+    out = ml_walk_forward(table, first, [SEASON], formats, detail=True, progress=progress)
+    # kickers and defenses since 2.1.0 (ADR-088): a defense always plays; p_play 1 for kickers too
+    # (their injury reports are not used in backtest)
+    tables = {p: team_training_table(data, range(first, SEASON + 1), p) for p in TEAM_POSITIONS}
+    team = team_walk_forward(tables, first, [SEASON], formats, progress=progress)
+    out = {name: pd.concat([frame, team[name].assign(p_play=1.0, expected=team[name]["proj"])],
+                           ignore_index=True) for name, frame in out.items()}  # fmt: skip
     if cache is not None:
         pd.Series(out).to_pickle(cache)
     return out
