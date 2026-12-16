@@ -284,3 +284,18 @@ async def test_existing_stats_mean_no_initial_load(db: AsyncSession, ctx: dict[s
 
     ctx["redis"] = FailingRedis()
     assert await enqueue_initial_ingest(ctx) is False
+
+
+async def test_a_failed_ingest_does_not_stop_the_next_catch_up(db: AsyncSession) -> None:
+    # P-29: catch-up after a failed ingest queues it again; a queued or done one still counts.
+    from app.scripts.catch_up import last_counted_ingest
+
+    t0 = datetime(2026, 12, 16, 20, 0, tzinfo=UTC)
+    db.add(SyncRun(kind="ingest_nflverse", status="done", created_at=t0 - timedelta(days=1)))
+    db.add(SyncRun(kind="ingest_nflverse", status="failed", created_at=t0))
+    await db.commit()
+    assert await last_counted_ingest(db) == t0 - timedelta(days=1)
+
+    db.add(SyncRun(kind="ingest_nflverse", status="queued", created_at=t0 + timedelta(minutes=5)))
+    await db.commit()
+    assert await last_counted_ingest(db) == t0 + timedelta(minutes=5)

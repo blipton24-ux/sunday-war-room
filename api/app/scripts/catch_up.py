@@ -15,6 +15,7 @@ from datetime import UTC, datetime, timedelta
 
 from arq.connections import RedisSettings, create_pool
 from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db.models import SyncRun
@@ -35,6 +36,17 @@ def ingest_due(last_started: datetime | None, now: datetime) -> bool:
     return last_started is None or last_started < last_scheduled_ingest(now)
 
 
+async def last_counted_ingest(db: AsyncSession) -> datetime | None:
+    """When the newest ingest that counts was created. A failed run does not count (P-29):
+    catch-up is run by hand, once per game-day start, so running it again after a failure is the
+    retry. A queued or running one counts, so two catch-ups in a row queue it once."""
+    return await db.scalar(
+        select(func.max(SyncRun.created_at)).where(
+            SyncRun.kind == "ingest_nflverse", SyncRun.status != "failed"
+        )
+    )
+
+
 async def catch_up() -> dict[str, object]:
     now = datetime.now(UTC)
     redis = await create_pool(RedisSettings.from_dsn(get_settings().redis_url))
@@ -42,17 +54,13 @@ async def catch_up() -> dict[str, object]:
         ctx = {"sessionmaker": get_sessionmaker(), "redis": redis}
         leagues = await sync_all_leagues(ctx)
         async with get_sessionmaker()() as db:
-            # A failed run counts too: catching up should not hammer a failing source.
-            last = await db.scalar(
-                select(func.max(SyncRun.created_at)).where(
-                    SyncRun.kind == "ingest_nflverse", SyncRun.status != "queued"
-                )
-            )
+            last = await last_counted_ingest(db)
         ingest = ingest_due(last, now)
         if ingest:
-            # Fixed id per day: running catch-up twice queues it once.
-            day = now.date().isoformat()
-            await redis.enqueue_job("ingest_nflverse_job", _job_id=f"catch-up-ingest-{day}")
+            # The id carries the time: a fixed id per day would let the queue ignore the retry
+            # while it still holds the failed run's result.
+            stamp = now.strftime("%Y-%m-%dT%H%M%S")
+            await redis.enqueue_job("ingest_nflverse_job", _job_id=f"catch-up-ingest-{stamp}")
     finally:
         await redis.aclose()
         await get_engine().dispose()
