@@ -405,7 +405,9 @@ async def live_stub_training(db: AsyncSession, monkeypatch: pytest.MonkeyPatch) 
         n = len(features)
         return pd.DataFrame({"points": [10.0] * n, "p_play": [0.8] * n, "expected": [8.0] * n})
 
-    def reasons(models: Any, features: Any, history: Any, owner: Any, rules: Any) -> Any:
+    def reasons(
+        models: Any, features: Any, history: Any, owner: Any, rules: Any, team: bool = False
+    ) -> Any:
         return [[{"name": "usual", "value": 9.0, "effect": 0.0, "note": "His last 5 games"},
                  {"name": "role", "value": 1, "effect": 1.0, "note": "26% of targets lately"}]
                 for _ in range(len(features))]  # fmt: skip
@@ -439,10 +441,11 @@ async def test_shadow_2_0_0_rows_sit_beside_1_0_0_and_freeze_with_them(
     assert (some.points, some.p_play, some.expected, some.training_id) == (10.0, 0.8, 8.0,
                                                                            training_id)  # fmt: skip
     assert some.p10 < some.points < some.p90  # ranged by the league's scoring family
-    # kickers and defenses come from the model too since 2.1.0 (ADR-088), ranged, no reasons
+    # kickers and defenses come from the model too since 2.1.0 (ADR-088), ranged, explained
     kdef = [pid for pid in v1 if positions[pid] in ("K", "DEF")]
-    assert kdef and all((v2[pid].points, v2[pid].p_play, v2[pid].training_id, v2[pid].factors)
-                        == (7.0, 1.0, training_id, []) for pid in kdef)  # fmt: skip
+    assert kdef and all((v2[pid].points, v2[pid].p_play, v2[pid].training_id)
+                        == (7.0, 1.0, training_id) for pid in kdef)  # fmt: skip
+    assert all(v2[pid].factors[0]["name"] == "usual" for pid in kdef)
     assert all(v2[pid].p10 < 7.0 < v2[pid].p90 for pid in kdef)
     assert all(r.p_play is None and r.training_id is None for r in v1.values())
 

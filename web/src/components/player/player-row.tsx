@@ -54,7 +54,7 @@ export function PlayerRow({
   const injury = injuryLabel(player.injury_status, pr?.p_play);
   const [story, setStory] = useState(false);
   const shown = detail.data?.player.projection;
-  const why = shown && detail.data ? explanation(shown.points, detail.data.factors) : null;
+  const why = shown && detail.data ? explanation(shown.points, detail.data.factors, player.position) : null;
 
   return (
     <div

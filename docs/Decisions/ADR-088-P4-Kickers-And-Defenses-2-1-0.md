@@ -33,7 +33,7 @@ Both positions beat 1.0.0 beyond chance in the pooled test seasons and are not w
 
 ## Trade-offs accepted
 - The first test run found a bug in how spreads are fitted: when the slope was clipped, the level of the unclipped fit was kept, which gave 2022's defense yards allowed a spread of about +-675 yards and pushed ESPN defense projections up about 2 points. Fixed (`fit_spreads` refits the level for the clipped slope) and rerun before shipping; the skill models get the fix at their next training, where it touches only QB passing-yard bonuses in practice.
-- No explanations ("why this number") for kickers and defenses yet; their rows carry none.
+- Explanations ("why this number") came the same day, after the ship (backlog M-42): the same method as the skill positions ([ADR-084](ADR-084-P4-Explanations-As-Directions-With-Facts.md)), against the last 5 games, with the kicker's tries as "Kicking chances", his make rates as "Kick accuracy", a defense's own play as "Defense's form" and the offense it faces as "Opposing offense" (`explain(..., team=True)`).
 - The skill ranges were fitted on 2.0.0's test run; 2.1.0's skill projections differ only by the two fixes.
 - Backtest kicker rows use a 100% chance to play (their injury reports are not used in backtest).
 

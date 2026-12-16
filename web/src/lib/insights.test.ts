@@ -166,6 +166,19 @@ describe("explanation (P4 step 9, ADR-084)", () => {
     const e = explanation(6.0, [{ name: "average", value: 7.2, effect: 0, note: "An average WR: no recent games" }]);
     expect(e?.headline).toBe("6.0, down from an average WR (7.2)");
   });
+  it("words a defense's and a kicker's reasons for what they are (ADR-088)", () => {
+    const its = { name: "usual", value: 8.1, effect: 0, note: "Its last 5 games" };
+    const role = { name: "role", value: 1, effect: 0.6, note: "3.4 sacks a game lately (usually 2.1)" };
+    const opp = { name: "matchup", value: 1, effect: 0.5, note: "PHI gives up 3.3 sacks a game this season" };
+    expect(explanation(10.7, [its, role, opp], "DEF")?.reasons.map((r) => r.label)).toEqual([
+      "Defense's form",
+      "Opposing offense",
+    ]);
+    expect(explanation(9.0, [usual, { ...role, note: "1.2 field-goal tries a game" }], "K")?.reasons[0]?.label).toBe(
+      "Kicking chances",
+    );
+    expect(explanation(9.0, [usual, role], "WR")?.reasons[0]?.label).toBe("Role");
+  });
   it("leaves model 1.0.0's factors to the old chips", () => {
     expect(explanation(12, [{ name: "baseline", value: 11, effect: 11, note: "" }])).toBeNull();
     expect(explanation(12, [])).toBeNull();

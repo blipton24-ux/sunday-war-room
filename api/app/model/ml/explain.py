@@ -1,4 +1,5 @@
-"""Why model 2.0.0 projects what it does this week (P4 step 9, ADR-080, ADR-084).
+"""Why the model projects what it does this week (P4 step 9, ADR-080, ADR-084; kickers and
+defenses since 2.1.0, ADR-088, with their own pipeline and wording: `team=True`).
 
 Each projection is compared with **his usual**: the same model run on his last games. XGBoost
 splits every prediction into one contribution per input (`pred_contribs`, in the model's own
@@ -68,6 +69,11 @@ def category_of(column: str) -> str:
         return "injury"
     if column in BACKGROUND or column.startswith("last_") or column.endswith("_games"):
         return "history"
+    if column.startswith("def_"):  # a defense's own recent play (ADR-088)
+        return "role"
+    if column.startswith("k_"):  # a kicker's tries a game are his role, the rest his accuracy
+        tries = column.startswith(("k_fga_", "k_pat_pg_")) and "_pg_" in column
+        return "role" if tries else "efficiency"
     if column.endswith("_share_trend"):
         return "role"
     window, _, stat = column.partition("_")
@@ -155,9 +161,11 @@ def subset_points(
     mult_now: np.ndarray,
     mult_usual: np.ndarray,
     rules: Mapping[str, float],
+    team: bool = False,
 ) -> np.ndarray:
     """(rows, 2^n): points as if he plays for every subset, through the same pipeline as
-    `project` (expected stats, spreads, the league's scoring, availability), in one batch."""
+    `project` (expected stats, spreads, the league's scoring, availability), in one batch;
+    `team`: kickers and defenses, through `project_team`'s pipeline."""
     m = masks()
     k, n_rows = len(m), len(features)
     positions = np.tile(features["position"].to_numpy(), k)
@@ -173,10 +181,20 @@ def subset_points(
         target_rows = (np.arange(k)[:, None] * n_rows + c.rows[None, :]).ravel()
         predictions.loc[target_rows, name] = pred.ravel()
     pos = pd.Series(positions, index=predictions.index)
-    expected = expected_stats(predictions, pos, models.minor)
-    variance = stat_variance(expected, pos, models.spreads)
-    raw = score(expected.assign(position=pos), rules, variance.assign(position=pos))
-    pts = raw.clip(lower=0.0).to_numpy().reshape(k, n_rows)
+    if team:
+        from app.model.ml.team import STATS_BY_POSITION, expected_team_stats
+
+        expected = expected_team_stats(predictions, pos, models.minor)
+        stats = (*STATS_BY_POSITION["K"], *STATS_BY_POSITION["DEF"])
+        variance = stat_variance(expected, pos, models.spreads, stats)
+        raw = score(expected.assign(position=pos), rules, variance.assign(position=pos))
+        raw = raw.where(pos == "DEF", raw.clip(lower=0.0))  # a defense can go below zero
+    else:
+        expected = expected_stats(predictions, pos, models.minor)
+        variance = stat_variance(expected, pos, models.spreads)
+        raw = score(expected.assign(position=pos), rules, variance.assign(position=pos))
+        raw = raw.clip(lower=0.0)
+    pts = raw.to_numpy().reshape(k, n_rows)
     inj = m[:, CATEGORIES.index(INJURY)]
     mult = np.where(inj[:, None], mult_now[None, :], mult_usual[None, :])
     return (pts * mult).T
@@ -190,9 +208,9 @@ def strength(effect: float, usual: float) -> int:
     # Relative to his usual (owner, 2026-12-01): a 1-point swing is big for a 6-point flex and
     # small for a 22-point star. Under 0.3 points is never shown (ADR-080); on the owner's
     # league in week 13 these cutoffs show about 1.6 reasons a player, 1 in 5 of them doubled.
-    if abs(effect) < HIDE_BELOW or usual <= 0:
+    if abs(effect) < HIDE_BELOW or usual == 0:
         return 0
-    share = abs(effect) / usual
+    share = abs(effect) / abs(usual)  # a defense's usual can be below zero
     size = 2 if share >= STRONG_SHARE else (1 if share >= SHOW_SHARE else 0)
     return size if effect > 0 else -size
 
@@ -249,6 +267,24 @@ ALLOWED_WORDS = {
 }  # fmt: skip
 BY_POSITION_ALLOWED = frozenset({"targets_pg", "receiving_yards_pg", "receiving_tds_pg",
                                  "carries_pg", "rushing_yards_pg", "rushing_tds_pg"})  # fmt: skip
+# Kickers and defenses (ADR-088): their own inputs, in words.
+BAND_WORDS = {"0_39": "under 40 yards", "40_49": "from 40-49 yards", "50p": "from 50+ yards"}
+DEF_WORDS: dict[str, tuple[str, Callable[[float], str]]] = {
+    "sacks": ("{} sacks a game", _one),
+    "takeaways": ("{} takeaways a game", _one),
+    "interceptions": ("{} interceptions a game", _one),
+    "def_tds": ("{} defensive touchdowns a game", _one),
+    "points_allowed": ("allowing {} points a game", _whole),
+    "yards_allowed": ("allowing {} yards a game", _whole),
+}
+OPP_OFFENSE_WORDS: dict[str, tuple[str, Callable[[float], str]]] = {
+    "points": ("scores {} points a game", _whole),
+    "yards": ("gains {} yards a game", _whole),
+    "sacked": ("gives up {} sacks a game", _one),
+    "giveaways": ("turns it over {} times a game", _one),
+}
+# +1: more is better for this defense's points; -1: worse
+OPP_OFFENSE_SIGN = {"points": -1.0, "yards": -1.0, "sacked": 1.0, "giveaways": 1.0}
 STATUS_NAME = {1.0: "Questionable", 2.0: "Doubtful", 3.0: "Out"}
 PRACTICE_NAME = {1.0: "full", 2.0: "limited", 3.0: "did not practice"}
 GENERIC = {
@@ -261,6 +297,16 @@ GENERIC = {
     "injury": "His status this week",
     "history": "Last season and his career so far",
 }
+
+
+GENERIC_BY_POSITION = {
+    "K": {**GENERIC, "role": "His kicking chances compared with his last games",
+          "efficiency": "His accuracy compared with his last games",
+          "matchup": "This week's setting", "history": "His games so far"},
+    "DEF": {**GENERIC, "role": "The defense's play compared with its last games",
+            "team": "Its own offense compared with its last games",
+            "matchup": "The offense it faces this week", "history": "Its games so far"},
+}  # fmt: skip
 
 
 def ordinal(n: int) -> str:
@@ -298,7 +344,11 @@ def agrees(column: str, ctx: FactContext, effect: float) -> bool:
     if column in NO_DIRECTION:
         return True
     sign = -1.0 if column.endswith(WORSE_WHEN_HIGHER) else 1.0
-    if column.startswith("opp_"):
+    if column.startswith("opp_off_"):
+        sign = OPP_OFFENSE_SIGN.get(column.removeprefix("opp_off_").split("_pg_")[0], 1.0)
+    elif column.startswith("def_") and "_allowed_" in column:
+        sign = -1.0
+    if column.startswith("opp_") and not column.startswith("opp_off_"):
         rank = ctx.ranks(column, str(ctx.row.get("opponent", "")))
         if rank is None:
             return False
@@ -324,6 +374,11 @@ def fact(column: str, ctx: FactContext) -> str | None:
     wording for it (or no value)."""
     now, usual = _num(ctx.row.get(column)), _num(ctx.usual.get(column))
     position = str(ctx.row.get("position", ""))
+    if position in ("K", "DEF"):
+        team_text = _team_fact(column, now, usual, ctx)
+        if team_text is not None or column.startswith(("k_", "def_", "opp_off_", "team_f",
+                                                      "team_pat")):  # fmt: skip
+            return team_text
     if column.startswith("opp_"):
         stat = column.removeprefix("opp_").rsplit("_", 1)[0]
         window = column.rsplit("_", 1)[1]
@@ -407,6 +462,52 @@ def fact(column: str, ctx: FactContext) -> str | None:
     return None
 
 
+def _versus(text: str, fmt: Callable[[float], str], now: float, usual: float | None,
+            window: str, usual_word: str = "usually") -> str | None:  # fmt: skip
+    if usual is not None and fmt(usual) == fmt(now):
+        return None
+    tail = f" ({usual_word} {fmt(usual)})" if usual is not None else ""
+    return f"{text.format(fmt(now))} {WINDOW_WORD[window]}{tail}"
+
+
+def _team_fact(column: str, now: float | None, usual: float | None, ctx: FactContext) -> str | None:
+    """A kicker's or defense's own input in words (ADR-088), or None."""
+    if now is None or "_" not in column:
+        return None
+    window = column.rsplit("_", 1)[1]
+    if window not in WINDOW_WORD:
+        return None
+    body = column.rsplit("_", 1)[0]
+    if column.startswith("opp_off_"):
+        stat = body.removeprefix("opp_off_").removesuffix("_pg")
+        if stat not in OPP_OFFENSE_WORDS:
+            return None
+        text, fmt = OPP_OFFENSE_WORDS[stat]
+        who = str(ctx.row.get("opponent", "")) or "The opponent"
+        return _versus(f"{who} {text}", fmt, now, usual, window, "its recent opponents:")
+    if column.startswith("def_"):
+        stat = body.removeprefix("def_").removesuffix("_pg")
+        if stat not in DEF_WORDS:
+            return None
+        text, fmt = DEF_WORDS[stat]
+        return _versus(text, fmt, now, usual, window)
+    for prefix, who in (("k_", ""), ("team_", "the offense sets up ")):
+        if not column.startswith(prefix):
+            continue
+        rest = body.removeprefix(prefix)
+        if rest == "pat_pg":
+            return _versus(who + "{} extra-point tries a game", _one, now, usual, window)
+        if rest == "pat_make":
+            return _versus("making {} of extra points", _pct, now, usual, window)
+        for band, words in BAND_WORDS.items():
+            if rest == f"fga_{band}_pg":
+                return _versus(who + "{} field-goal tries a game " + words, _one, now, usual,
+                               window)  # fmt: skip
+            if rest == f"make_{band}":
+                return _versus("making {} " + words, _pct, now, usual, window)
+    return None
+
+
 # --------------------------------------------------------------------------- the whole thing
 def _rank_lookup(features: pd.DataFrame) -> Callable[[str, str, str], tuple[int, int] | None]:
     """Rank of each opponent's allowed stat among this week's defenses, per position."""
@@ -442,6 +543,7 @@ def explain(
     history: pd.DataFrame,
     owner: np.ndarray,
     rules: Mapping[str, float],
+    team: bool = False,
 ) -> list[list[dict[str, Any]]]:
     """Factors for every row of `features` (this week, as `project` takes them). `history`:
     build_features rows for his last USUAL_GAMES games, `owner[i]` = the `features` row history
@@ -470,13 +572,21 @@ def explain(
             moves = column_moves[int(row)]
             for col, d in zip(c.columns, c.values[j] - usual_cols[j], strict=True):
                 moves[col] = moves.get(col, 0.0) + float(d)
-    mult_now = availability(features, models.trim, models.play_rates)["mult"].to_numpy(float)
+
+    def mult_of(frame: pd.DataFrame) -> np.ndarray:
+        if team:  # kickers ruled out score 0; nothing else changes (ADR-088)
+            from app.model.ml.team import team_play
+
+            return team_play(frame).to_numpy(float)
+        return availability(frame, models.trim, models.play_rates)["mult"].to_numpy(float)
+
+    mult_now = mult_of(features)
     mult_usual = np.ones(n_rows)
     if len(history):
-        hist_mult = availability(history, models.trim, models.play_rates)["mult"].to_numpy(float)
+        hist_mult = mult_of(history)
         has = np.bincount(owner, minlength=n_rows) > 0
         mult_usual = np.where(has, usual_of(hist_mult[:, None], owner, n_rows)[:, 0], 1.0)
-    values = subset_points(models, features, now, usual, now_c, mult_now, mult_usual, rules)
+    values = subset_points(models, features, now, usual, now_c, mult_now, mult_usual, rules, team)
     effects = shapley(values)
     numeric = history.select_dtypes("number")
     means = numeric.groupby(owner).mean() if len(history) else numeric
@@ -488,8 +598,9 @@ def explain(
     for i in range(n_rows):
         base = float(values[i, 0])
         position = str(records[i]["position"])
+        whose = "Its" if position == "DEF" else "His"
         first = ({"name": "usual", "value": round(base, 2), "effect": 0.0,
-                  "note": f"His last {USUAL_GAMES} games"} if i in has_history else
+                  "note": f"{whose} last {USUAL_GAMES} games"} if i in has_history else
                  {"name": "average", "value": round(base, 2), "effect": 0.0,
                   "note": f"An average {position}: no recent games"})  # fmt: skip
         ctx = FactContext(records[i], usual_inputs.get(i, {}), partial(_at, look, position))
@@ -526,4 +637,5 @@ def _pick_fact(category: str, effect: float, moves: Mapping[str, float], ctx: Fa
         text = fact(col, ctx) if agrees(col, ctx, effect) else None
         if text:
             return text[0].upper() + text[1:]
-    return GENERIC[category]
+    position = str(ctx.row.get("position", ""))
+    return GENERIC_BY_POSITION.get(position, GENERIC)[category]

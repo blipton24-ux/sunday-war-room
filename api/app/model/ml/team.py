@@ -159,6 +159,17 @@ def train_team(
     return out
 
 
+def team_play(features: pd.DataFrame) -> pd.Series:
+    """The chance each row plays: 0 for a kicker listed Out or on a reserve list, else 1."""
+    status = (
+        features["injury_status"].fillna("").astype(str).str.strip().str.lower()
+        if "injury_status" in features.columns
+        else pd.Series("", index=features.index)
+    )
+    out_kicker = (features["position"].astype(str) == "K") & status.map(INJURY_MULTIPLIER).eq(0.0)
+    return pd.Series(1.0, index=features.index).where(~out_kicker, 0.0)
+
+
 def project_team(
     models: ModelSet, features: pd.DataFrame, rules: Mapping[str, float]
 ) -> pd.DataFrame:
@@ -171,13 +182,7 @@ def project_team(
     variance = stat_variance(expected, positions, models.spreads, stats)
     raw = score(expected.assign(position=positions), rules, variance.assign(position=positions))
     raw = raw.where(positions == "DEF", raw.clip(lower=0.0))
-    status = (
-        features["injury_status"].fillna("").astype(str).str.strip().str.lower()
-        if "injury_status" in features.columns
-        else pd.Series("", index=features.index)
-    )
-    out_kicker = (positions == "K") & status.map(INJURY_MULTIPLIER).eq(0.0)
-    p_play = pd.Series(1.0, index=features.index).where(~out_kicker, 0.0)
+    p_play = team_play(features)
     out = pd.DataFrame(index=features.index)
     out["points"] = (raw * p_play).round(2)
     out["p_play"] = p_play

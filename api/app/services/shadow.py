@@ -63,19 +63,32 @@ def ml_rows(
 
 
 def team_rows(
-    models: ModelSet, features: pd.DataFrame, targets: pd.DataFrame, rules: dict[str, float]
+    models: ModelSet,
+    features: pd.DataFrame,
+    targets: pd.DataFrame,
+    rules: dict[str, float],
+    history: pd.DataFrame | None = None,
+    owner: np.ndarray | None = None,
 ) -> list[dict[str, Any]]:
     """Kicker and defense rows (ADR-088): points, the range for the league's scoring family, the
-    chance he plays (0 for a kicker ruled out, else 1). No explanations yet."""
+    chance he plays (0 for a kicker ruled out, else 1) and, with `history`, the explanation
+    against the last games (as `ml_rows`)."""
     if targets.empty:
         return []
     out = project_team(models, features, rules)
+    factors: list[list[dict[str, Any]]] = [[] for _ in range(len(targets))]
+    if history is not None and owner is not None:
+        try:  # the reasons are extra: a failure here must not cost the projections
+            factors = explain(models, features, history, owner, rules, team=True)
+        except Exception:
+            log.exception("team_explanations_failed", rows=len(targets))
     ranges = load_ranges(METHOD_VERSION).for_rules(rules)
     rows = []
-    for t, r in zip(targets.to_dict("records"), out.to_dict("records"), strict=True):
+    records = zip(targets.to_dict("records"), out.to_dict("records"), factors, strict=True)
+    for t, r, why in records:
         p10, p50, p90 = apply_range(float(r["points"]), str(t["position"]), ranges)
         rows.append({"player_id": int(t["player_id"]), "points": float(r["points"]),
-                     "p10": p10, "p50": p50, "p90": p90, "factors": [],
+                     "p10": p10, "p50": p50, "p90": p90, "factors": why,
                      "p_play": float(r["p_play"]), "expected": float(r["expected"])})  # fmt: skip
     return rows
 
@@ -132,9 +145,13 @@ async def shadow_rows(
     kickers_defenses = every[team].reset_index(drop=True) if not every.empty else every
     data = await load_model_data(db, [season - 1, season]) if not every.empty else None
     if not kickers_defenses.empty and data is not None:
-        features = build_team_features(data, kickers_defenses[list(TARGET_COLUMNS)])
-        features["injury_status"] = kickers_defenses["injury_status"].to_numpy()
-        rows += team_rows(models_of(live), features, kickers_defenses, league.scoring_rules)
+        past, owner = recent_games(data, kickers_defenses, season, week)
+        both = build_team_features(data, pd.concat([kickers_defenses[list(TARGET_COLUMNS)], past],
+                                                   ignore_index=True))  # fmt: skip
+        n = len(kickers_defenses)
+        features = both.iloc[:n].assign(injury_status=kickers_defenses["injury_status"].to_numpy())
+        rows += team_rows(models_of(live), features, kickers_defenses, league.scoring_rules,
+                          both.iloc[n:].reset_index(drop=True), owner)  # fmt: skip
     if not targets.empty and data is not None:
         past, owner = recent_games(data, targets, season, week)
         both = build_features(data, pd.concat([targets[list(TARGET_COLUMNS)], past],

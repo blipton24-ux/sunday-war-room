@@ -35,6 +35,12 @@ export const REASON_LABEL: Record<string, string> = {
   history: "History",
 };
 
+/** Kickers and defenses read some reasons differently (ADR-088). */
+export const REASON_LABEL_BY_POSITION: Record<string, Record<string, string>> = {
+  K: { role: "Kicking chances", efficiency: "Kick accuracy", matchup: "Setting" },
+  DEF: { role: "Defense's form", matchup: "Opposing offense", team: "Own offense" },
+};
+
 const ARROWS: Record<number, string> = { 2: "↑↑", 1: "↑", [-1]: "↓", [-2]: "↓↓" };
 
 export type Explanation = {
@@ -45,9 +51,15 @@ export type Explanation = {
 /**
  * Model 2.0.0's "why this number" (ADR-080, ADR-084): the total against his usual in points,
  * then each reason as an arrow and one fact, never points per reason. Null for model 1.0.0's
- * factors (they have no "usual" or "average" first entry).
+ * factors (they have no "usual" or "average" first entry). `position` picks the kicker and
+ * defense wording of the reasons.
  */
-export function explanation(points: number, factors: readonly Schemas["Factor"][]): Explanation | null {
+export function explanation(
+  points: number,
+  factors: readonly Schemas["Factor"][],
+  position?: string | null,
+): Explanation | null {
+  const labels = { ...REASON_LABEL, ...(REASON_LABEL_BY_POSITION[position ?? ""] ?? {}) };
   const [first, ...rest] = factors;
   if (!first || (first.name !== "usual" && first.name !== "average")) return null;
   const diff = points - first.value;
@@ -60,7 +72,7 @@ export function explanation(points: number, factors: readonly Schemas["Factor"][
       key: f.name,
       arrow: ARROWS[f.value] ?? "",
       up: f.value > 0,
-      label: REASON_LABEL[f.name] ?? f.name,
+      label: labels[f.name] ?? f.name,
       note: f.note,
     })),
   };

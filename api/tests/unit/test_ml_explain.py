@@ -300,3 +300,89 @@ def test_an_estimated_line_says_so() -> None:
         "team projected to score 22 (our estimate: no line posted yet)"
     )
     assert fact("spread", ctx(row)) == "team underdog by 0.6 (our estimate: no line posted yet)"
+
+
+# --------------------------------------------------------------------------- kickers, defenses
+def test_every_kicker_and_defense_input_has_a_category() -> None:
+    """ADR-088: the inputs `build_team_features` makes for real kickers and defenses all map."""
+    from app.model.ml.team_features import build_team_features
+    from app.model.ml.train import feature_columns
+    from tests.unit.test_ml_team_features import data, targets
+
+    d = data()
+    cols = feature_columns(build_team_features(d, targets(d, 2025, 5)))
+    cats = {c: category_of(c) for c in cols}
+    assert cats["k_fga_40_49_pg_recent"] == "role" and cats["k_pat_pg_season"] == "role"
+    assert cats["k_make_50p_recent"] == "efficiency" and cats["k_fga_0_39_season"] == "efficiency"
+    assert cats["def_sacks_pg_recent"] == "role" and cats["opp_off_points_pg_season"] == "matchup"
+    assert cats["team_fga_0_39_pg_recent"] == "team" and cats["k_games"] == "history"
+
+
+@pytest.mark.parametrize(
+    ("column", "row", "usual", "text"),
+    [
+        ("k_make_40_49_recent", {"position": "K", "k_make_40_49_recent": 0.9}, 0.75,
+         "making 90% from 40-49 yards lately (usually 75%)"),
+        ("k_fga_50p_pg_season", {"position": "K", "k_fga_50p_pg_season": 0.8}, None,
+         "0.8 field-goal tries a game from 50+ yards this season"),
+        ("team_pat_pg_recent", {"position": "K", "team_pat_pg_recent": 4.0}, 3.4,
+         "the offense sets up 4.0 extra-point tries a game lately (usually 3.4)"),
+        ("def_sacks_pg_recent", {"position": "DEF", "def_sacks_pg_recent": 3.4}, 2.1,
+         "3.4 sacks a game lately (usually 2.1)"),
+        ("def_points_allowed_pg_season", {"position": "DEF", "def_points_allowed_pg_season": 17.2},
+         22.0, "allowing 17 points a game this season (usually 22)"),
+        ("opp_off_giveaways_pg_recent", {"position": "DEF", "opponent": "MIA",
+                                         "opp_off_giveaways_pg_recent": 2.0}, 1.2,
+         "MIA turns it over 2.0 times a game lately (its recent opponents: 1.2)"),
+    ],
+)  # fmt: skip
+def test_kicker_and_defense_facts(column: str, row: dict, usual: float | None, text: str) -> None:
+    assert fact(column, ctx(row, {} if usual is None else {column: usual})) == text
+
+
+def test_a_defense_fact_points_the_right_way() -> None:
+    # allowing fewer points, or facing an offense that scores more, are the two directions
+    c = ctx({"position": "DEF", "def_points_allowed_pg_recent": 15.0},
+            {"def_points_allowed_pg_recent": 22.0})  # fmt: skip
+    assert ex.agrees("def_points_allowed_pg_recent", c, effect=1.0)
+    assert not ex.agrees("def_points_allowed_pg_recent", c, effect=-1.0)
+    o = ctx({"position": "DEF", "opp_off_points_pg_recent": 30.0},
+            {"opp_off_points_pg_recent": 20.0})  # fmt: skip
+    assert ex.agrees("opp_off_points_pg_recent", o, effect=-1.0)
+
+
+def test_a_defense_below_zero_still_gets_arrows() -> None:
+    assert ex.strength(-1.0, -2.0) == -2
+
+
+def test_kicker_and_defense_explanations_add_up_to_the_projection() -> None:
+    from app.model.ml.team import project_team, team_training_table, train_team
+    from app.services.shadow import recent_games
+    from tests.unit.test_ml_team import RULES, week
+    from tests.unit.test_ml_team_features import data
+
+    d = data()
+    models = ModelSet()
+    for p in ("K", "DEF"):
+        t = train_team(team_training_table(d, [2024, 2025], p), [2024, 2025], p, TINY_GRID)
+        models.models.update(t.models)
+        models.minor.update(t.minor)
+        models.spreads.update(t.spreads)
+    from app.model.ml.team_features import build_team_features
+
+    rows = pd.concat([week(2025, 9, "K"), week(2025, 9, "DEF")], ignore_index=True)
+    targets = rows[["gsis_id", "season", "week", "position", "team", "opponent"]]
+    past, owner = recent_games(d, targets, 2025, 9)
+    history = build_team_features(d, past)
+    out = explain(models, rows, history, owner, RULES, team=True)
+    points = project_team(models, rows, RULES)["points"].to_numpy()
+    for i, reasons in enumerate(out):
+        assert reasons[0]["name"] == "usual"
+        assert (
+            reasons[0]["note"]
+            == ("Its" if rows.loc[i, "position"] == "DEF" else "His") + " last 5 games"
+        )
+        total = reasons[0]["value"] + sum(r["effect"] for r in reasons[1:])
+        shown = {r["name"] for r in reasons[1:]}
+        assert shown <= set(CATEGORIES)
+        assert points[i] == pytest.approx(total, abs=0.3 * (len(CATEGORIES) - len(shown)) + 0.05)
