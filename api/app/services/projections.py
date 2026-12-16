@@ -39,6 +39,7 @@ from app.model.rest_of_season import Horizon, project_rest_of_season, season_hor
 from app.model.scoring import scoring_key
 from app.services.history import load_stat_rows, scored_history
 from app.services.late_injuries import effective_status
+from app.services.return_dates import weeks_missed
 from app.services.shadow import shadow_rows
 from app.services.trainings import live_training, models_of
 
@@ -353,6 +354,20 @@ async def season_schedule(
     return out
 
 
+async def team_kickoffs(
+    db: AsyncSession, season: int, weeks: tuple[int, ...]
+) -> dict[tuple[int, str], datetime]:
+    """(week, team) -> kickoff, for the loaded games of `weeks`."""
+    games = await db.scalars(
+        select(NflGame).where(NflGame.season == season, NflGame.week.in_(list(weeks)))
+    )
+    out: dict[tuple[int, str], datetime] = {}
+    for g in games:
+        if g.kickoff_at is not None:
+            out[(g.week, g.home)] = out[(g.week, g.away)] = g.kickoff_at
+    return out
+
+
 async def compute_rest_of_season(
     db: AsyncSession,
     league: League,
@@ -372,6 +387,7 @@ async def compute_rest_of_season(
 
     players = (await db.scalars(select(Player).where(Player.id.in_(player_ids)))).all()
     schedule = await season_schedule(db, season, horizon.weeks)
+    kickoffs = await team_kickoffs(db, season, horizon.weeks)
     history = await model_history(db, league, season)
     targets = pd.DataFrame(
         [
@@ -382,6 +398,10 @@ async def compute_rest_of_season(
                 "team": p.nfl_team,
                 "injury_status": p.injury_status,
                 "depth_chart_order": p.depth_chart_order,
+                # ESPN's return date, only when he is listed (ADR-089)
+                "missed_weeks": weeks_missed(p.return_date, p.nfl_team, horizon.weeks, kickoffs)
+                if p.injury_status
+                else 0,
             }
             for p in players
         ]

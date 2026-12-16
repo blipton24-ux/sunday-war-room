@@ -90,6 +90,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-086 Stale job runs expire on read](ADR-086-Stale-Job-Runs-Expire-On-Read.md): a queued/running run older than its retries' time limits plus 10 minutes is marked failed when read, finish time left empty
 - [ADR-087 Ship 2.0.0 by backtest](ADR-087-P4-Ship-By-Backtest.md): the 2026 look is a walk-forward backtest; weeks the app missed are filled by backtest, labelled on the Accuracy page, never on a matchup screen
 - [ADR-088 Kickers and defenses, model 2.1.0](ADR-088-P4-Kickers-And-Defenses-2-1-0.md): K and DEF get their own XGBoost models (defense counts from play-by-play), pass the ship rule in every format, and ship with every position as 2.1.0
+- [ADR-089 Return dates only extend](ADR-089-P4-Return-Dates-Only-Extend.md): ESPN's expected return date makes a rest-of-season absence longer than the status rule, never shorter
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

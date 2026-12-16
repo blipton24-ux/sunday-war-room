@@ -29,7 +29,7 @@ from app.adapters.registry import adapter_for, espn_for, nfl_source, sleeper_dis
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun
 from app.jobs.tracking import ACTIVE, create_run, expire_stale_runs, run_tracked
 from app.logging import get_logger
-from app.services import late_injuries, news
+from app.services import late_injuries, news, return_dates
 from app.services.credentials import (
     NEEDS_RECONNECT,
     OK,
@@ -295,6 +295,15 @@ async def news_job(ctx: Ctx) -> dict[str, Any]:
     async with ctx["sessionmaker"]() as db, httpx.AsyncClient(timeout=20) as client:
         result = await news.refresh(db, client, datetime.now(UTC))
     log.info("news_refresh", **result)
+    return result
+
+
+async def return_dates_job(ctx: Ctx) -> dict[str, Any]:
+    """Daily (P4 step 13c, ADR-089): ESPN's expected return date for every injured player, used
+    by rest-of-season value."""
+    async with ctx["sessionmaker"]() as db, httpx.AsyncClient(timeout=20) as client:
+        result = await return_dates.refresh(db, client, datetime.now(UTC))
+    log.info("return_dates", **result)
     return result
 
 

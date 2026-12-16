@@ -92,7 +92,8 @@ def ml_rest_of_season(
             rows.append({"row": r, "i": i, "week": week, "opponent": opponent,
                          "gsis_id": t["gsis_id"], "season": season, "position": t["position"],
                          "team": t.get("team"),
-                         "injury_status": _injury_for(t.get("injury_status"), i),
+                         "injury_status": _injury_for(t.get("injury_status"), i,
+                                                      t.get("missed_weeks", 0)),
                          "depth_chart_order": t.get("depth_chart_order")})  # fmt: skip
     long = pd.DataFrame(rows)
     playing = long[long["opponent"].notna() & long["gsis_id"].notna()].reset_index(drop=True)

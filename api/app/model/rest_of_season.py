@@ -7,7 +7,8 @@ of the league's fantasy season, the weekly model (`project_week`) is run with:
   player's baseline is the same every week;
 * that week's real opponent from the NFL schedule (byes give 0);
 * injuries applied only as long as they plausibly last: Out / Doubtful / Questionable affect
-  the next game only; IR / PUP / suspended / NFI affect the next IR_WEEKS weeks.
+  the next game only; IR / PUP / suspended / NFI affect the next IR_WEEKS weeks; ESPN's
+  expected return date, when later, makes the absence longer (`missed_weeks`, ADR-089).
 
 The total weights fantasy playoff weeks by PLAYOFF_WEIGHT (owner decision, 2026-11-09) and
 does not fade far-off weeks. Bump MODEL_VERSION in projection.py with any change to the math.
@@ -75,10 +76,17 @@ def single_week(week: int) -> Horizon:
     return Horizon((week,), {week: 1.0}, frozenset())
 
 
-def _injury_for(status: Any, index: int) -> str | None:
-    """The injury status the model should see `index` weeks from now."""
+def _injury_for(status: Any, index: int, missed: Any = 0) -> str | None:
+    """The injury status the model should see `index` weeks from now. `missed`: the weeks ESPN's
+    return date says he is out (P4 step 13c, ADR-089); it only ever makes an absence longer."""
     s = str(status or "").strip()
     low = s.lower()
+    try:
+        out_by_date = s != "" and index < int(missed or 0)
+    except (TypeError, ValueError):
+        out_by_date = False
+    if out_by_date:
+        return s if low in LONG_TERM else "Out"
     if low in SHORT_TERM:
         return s if index == 0 else None
     if low in LONG_TERM:
@@ -119,7 +127,9 @@ def project_rest_of_season(
         else:
             t["opponent"] = UNKNOWN_OPPONENT
         if "injury_status" in t:
-            t["injury_status"] = [_injury_for(s, i) for s in t["injury_status"]]
+            missed = t["missed_weeks"] if "missed_weeks" in t else [0] * len(t)
+            t["injury_status"] = [_injury_for(s, i, m) for s, m in
+                                  zip(t["injury_status"], missed, strict=True)]  # fmt: skip
         projected = project_week(history, t, ctx, calibration=None)
         per_week.append(
             pd.DataFrame(

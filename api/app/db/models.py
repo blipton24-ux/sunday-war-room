@@ -277,6 +277,10 @@ class Player(Base):
     gameday_week: Mapped[int | None] = mapped_column(Integer)
     gameday_at: Mapped[datetime | None] = mapped_column(TZ)
     news_checked_at: Mapped[datetime | None] = mapped_column(TZ)  # last news fetch (ADR-083)
+    # ESPN's expected return for an injured player (P4 step 13c, ADR-089): only ever makes a
+    # rest-of-season absence longer than the status alone would; `return_date_at` = its entry.
+    return_date: Mapped[date | None] = mapped_column(Date)
+    return_date_at: Mapped[datetime | None] = mapped_column(TZ)
     updated_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now(), onupdate=func.now())
 
 

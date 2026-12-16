@@ -5,7 +5,8 @@ A team's list links each player's latest injury entry; the link itself carries t
 the entry id (`.../athletes/4612826/injuries/650783`), so only entries for players we track, and
 only ones not seen before, are opened. Each entry has `status` (the game designation: "Out" for an
 inactive, "Questionable", "Doubtful", "Injured Reserve", "Active"), `date` and a short comment.
-`details.fantasyStatus` lags the inactives list (seen 2026-11-29) and is not read.
+`details.fantasyStatus` lags the inactives list (seen 2026-11-29) and is not read;
+`details.returnDate` (expected return) is, for rest-of-season value (P4 step 13c).
 """
 
 from __future__ import annotations
@@ -13,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import re
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 
 import httpx
 
@@ -32,19 +33,26 @@ class InjuryEntry:
     status: str
     at: datetime
     comment: str
+    return_date: date | None = None  # details.returnDate: often just the next game (13c)
 
 
 def parse_entry(athlete_id: str, entry_id: str, raw: dict[str, object]) -> InjuryEntry | None:
-    status, date = raw.get("status"), raw.get("date")
-    if not isinstance(status, str) or not isinstance(date, str):
+    status, posted = raw.get("status"), raw.get("date")
+    if not isinstance(status, str) or not isinstance(posted, str):
         return None
     try:
-        at = datetime.fromisoformat(date.replace("Z", "+00:00"))
+        at = datetime.fromisoformat(posted.replace("Z", "+00:00"))
     except ValueError:
         return None
     comment = raw.get("shortComment")
+    details = raw.get("details")
+    back = details.get("returnDate") if isinstance(details, dict) else None
+    try:
+        returns = date.fromisoformat(back) if isinstance(back, str) else None
+    except ValueError:
+        returns = None
     return InjuryEntry(
-        athlete_id, entry_id, status, at, comment if isinstance(comment, str) else ""
+        athlete_id, entry_id, status, at, comment if isinstance(comment, str) else "", returns
     )
 
 
