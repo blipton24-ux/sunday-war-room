@@ -11,7 +11,24 @@ docker compose up -d db redis     # then, on the compose network:
 docker run --rm --network sunday-war-room_default -e ENVIRONMENT=test   -e TEST_DATABASE_URL=postgresql+asyncpg://swr:swr@db:5432/swr_test -e REDIS_URL=redis://redis:6379/0 swr-api-test
 ```
 
-## Dependencies
+## Game days (running the worker locally, P-27)
+
+Until deploy (P8), the scheduled jobs run only while the stack is up on the owner's laptop, during
+game windows. From the repo root:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\game-day.ps1 start    # stack up, catch-up, laptop kept awake
+powershell -ExecutionPolicy Bypass -File scripts\game-day.ps1 status   # containers, helper, latest job runs
+powershell -ExecutionPolicy Bypass -File scripts\game-day.ps1 stop     # stack down, laptop may sleep
+```
+
+`start` rebuilds the images (cached, so quick when nothing changed), then runs
+`python -m app.scripts.catch_up` in the worker: a sync for every followed league, and the stats
+ingest if its 10:00 UTC run was missed (the cron never runs a missed job late; on a Tuesday the
+ingest queues the retrain). It keeps the system and screen awake until `stop`, because Modern
+Standby pauses Docker once the screen times out; keep the lid open. Windows (Eastern): Thursday
+~7 PM to after the night game; Sunday ~10 AM to after Monday's night game; Tuesday morning.
+
 `uv.lock` pins every package ([ADR-039](../docs/Decisions/ADR-039-Python-Dependency-Lock-uv.md)). After editing
 `pyproject.toml`, regenerate it (in Linux, so the result doesn't depend on your machine):
 ```bash
