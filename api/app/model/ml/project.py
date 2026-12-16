@@ -150,8 +150,12 @@ def fit_spreads(
             if len(bins) < 3:
                 out[(str(position), stat)] = POISSON
                 continue
-            b, log_a = np.polyfit(np.log(bins["mu"]), np.log(bins["var"]), 1, w=np.sqrt(bins["n"]))
-            out[(str(position), stat)] = (float(np.exp(log_a)), float(np.clip(b, 0.0, 3.0)))
+            x, y_log, w = np.log(bins["mu"]), np.log(bins["var"]), np.sqrt(bins["n"])
+            b, log_a = np.polyfit(x, y_log, 1, w=w)
+            clipped = float(np.clip(b, 0.0, 3.0))
+            if clipped != b:  # refit the level for the clipped slope, or the spread blows up
+                log_a = float(np.average(y_log - clipped * x, weights=w))
+            out[(str(position), stat)] = (float(np.exp(log_a)), clipped)
     return out
 
 

@@ -52,7 +52,9 @@ def pair(base: pd.DataFrame, cand: pd.DataFrame) -> pd.DataFrame:
     )
     if len(merged) != len(base) or len(merged) != len(cand):
         raise ValueError("The two models must be graded on exactly the same player-games")
-    merged["startable"] = metrics.startable_mask(merged, "naive")
+    merged["startable"] = metrics.startable_mask(
+        merged, "naive", {**metrics.STARTABLE_TOP, **metrics.TEAM_STARTABLE_TOP}
+    )
     merged["weeks"] = metrics.week_group(merged)
     merged["left_out"] = excluded(merged["injury_flag"])
     return merged

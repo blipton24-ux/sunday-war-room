@@ -110,3 +110,15 @@ def test_stored_models_come_back_the_same(kicker_models, defense_models) -> None
     back = from_bytes(to_bytes(both))
     f = pd.concat([week(2025, 5, "K"), week(2025, 5, "DEF")], ignore_index=True)
     pd.testing.assert_frame_equal(project_team(both, f, RULES), project_team(back, f, RULES))
+
+
+def test_team_walk_forward_projects_every_test_game_once() -> None:
+    from app.model.ml.walk_forward import team_walk_forward
+
+    d = data()
+    tables = {p: team_training_table(d, [2023, 2024, 2025], p) for p in ("K", "DEF")}
+    out = team_walk_forward(tables, 2023, [2025], {"x": RULES}, grid=TINY_GRID)["x"]
+    test = d.stats[(d.stats["season"] == 2025) & d.stats["position"].isin(["K", "DEF"])]
+    assert len(out) == len(test)
+    assert not out.duplicated(["gsis_id", "season", "week"]).any()
+    assert out["proj"].notna().all()

@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -255,16 +255,18 @@ def report(
     return "\n".join(lines) + "\n"
 
 
-async def load(seasons: list[int], scoring: str = "half") -> pd.DataFrame:
+async def load(
+    seasons: list[int], scoring: str = "half", rules: Mapping[str, float] | None = None
+) -> pd.DataFrame:
     """Scored history with an `injury_game` mark on every row (features/injury_games.py), used to
-    pick which games are fair to judge."""
+    pick which games are fair to judge. `rules` (a league's own) replace the named format."""
     async with get_sessionmaker()() as db:
         rows = await load_stat_rows(db, seasons)
         injuries = await load_injury_rows(db, seasons)
     await get_engine().dispose()
     if rows.empty:
         raise SystemExit("No nflverse rows in the database: run the ingest_nflverse job first.")
-    history = scored_history(rows, SCORING[scoring])
+    history = scored_history(rows, SCORING[scoring] if rules is None else rules)
     history["injury_game"] = mark_injury_games(history, injuries)
     return history
 

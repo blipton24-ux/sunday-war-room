@@ -245,3 +245,19 @@ def test_neighbouring_ranges_lose_no_chance_between_them() -> None:
         for lo, hi in tiers
     )
     assert np.allclose(total.to_numpy(), 1.0, atol=1e-6)
+
+
+def test_a_clipped_spread_slope_keeps_the_variance_level() -> None:
+    # A stat whose variance barely moves with the mean, over a narrow range of means, can fit a
+    # negative slope; clipped to 0 the level must still match the data (sd 70-150 yards).
+    rng = np.random.default_rng(0)
+    mu = rng.uniform(300, 380, 2000)
+    actual = mu + rng.normal(0, 1, 2000) * (150 - (mu - 300))  # spread shrinks as mean grows
+    spreads = fit_spreads(
+        pd.DataFrame({s: mu for s in STATS}), pd.DataFrame({s: actual for s in STATS}),
+        pd.Series(["DEF"] * 2000),
+    )  # fmt: skip
+    a, b = spreads[("DEF", "passing_yards")]
+    assert 0.0 <= b <= 3.0
+    assert b == 0.0
+    assert 70**2 < a < 150**2

@@ -16,6 +16,7 @@ import pandas as pd
 
 from app.model.ml.features import SKILL
 from app.model.ml.project import project
+from app.model.ml.team import project_team, train_team
 from app.model.ml.train import GRID, TrainingTable, train_all
 
 RETRAIN_WEEKS = (1, 5, 9, 13)  # ADR-065
@@ -66,4 +67,33 @@ def ml_walk_forward(
                 parts[name].append(part)
             if progress:
                 progress(f"{season} weeks {group[0]}-{group[-1]}")
+    return {name: pd.concat(p, ignore_index=True) for name, p in parts.items()}
+
+
+def team_walk_forward(
+    tables: Mapping[str, TrainingTable],
+    first: int,
+    seasons: Sequence[int],
+    formats: Mapping[str, Mapping[str, float]],
+    retrain: Sequence[int] = RETRAIN_WEEKS,
+    grid: Sequence[dict[str, Any]] = GRID,
+    progress: Callable[[str], None] | None = None,
+) -> dict[str, pd.DataFrame]:
+    """`ml_walk_forward` for kickers and defenses (P4 step 12d): `tables` maps K and/or DEF to its
+    own training table (`team.team_training_table`); same seasons, retrains and output columns."""
+    parts: dict[str, list[pd.DataFrame]] = {name: [] for name in formats}
+    for position, table in tables.items():
+        for season in sorted(seasons):
+            rows = table.seasons([season])
+            weeks = sorted(int(w) for w in rows.features["week"].unique())
+            for group in blocks(weeks, retrain):
+                models = train_team(table, range(first, season), position, grid,
+                                    upto=(season, group[0]))  # fmt: skip
+                feats = rows.features[rows.features["week"].isin(group).to_numpy()]
+                for name, rules in formats.items():
+                    out = project_team(models, feats, rules)
+                    parts[name].append(feats[OUT_COLUMNS[:-1]].assign(
+                        proj=out["points"].to_numpy()))  # fmt: skip
+                if progress:
+                    progress(f"{position} {season} weeks {group[0]}-{group[-1]}")
     return {name: pd.concat(p, ignore_index=True) for name, p in parts.items()}
