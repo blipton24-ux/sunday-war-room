@@ -175,9 +175,10 @@ def ship_evidence(paired: pd.DataFrame, final: pd.DataFrame | None = None) -> Sh
     )
 
 
-def ship_rule(e: ShipEvidence) -> Verdict:
+def ship_rule(e: ShipEvidence, *, needs_final: bool = True) -> Verdict:
     """ADR-061 decision 4: ship only if every condition holds; `reasons` lists each one that
-    fails, in plain words, for the report."""
+    fails, in plain words, for the report. `needs_final=False` reads the rule on the test
+    seasons alone: the keep test between two experiment runs, which never look at 2026."""
     reasons: list[str] = []
     if not e.pooled.better:
         reasons.append(f"test seasons pooled: change {e.pooled.change:+.3f}, "
@@ -188,9 +189,8 @@ def ship_rule(e: ShipEvidence) -> Verdict:
     for pos, d in e.positions.items():
         if d.change > WORSE_LIMIT:
             reasons.append(f"{pos}: worse by {d.change:.3f} points (limit {WORSE_LIMIT})")
-    # Until the one look at 2026 (step 11), the rule is read on the test seasons alone:
-    # if e.final is None:
-    #     reasons.append("2026 weeks not looked at yet (the one look comes in step 11)")
+    if needs_final and e.final is None:
+        reasons.append("2026 weeks not looked at yet (the one look comes in step 11)")
     if e.final is not None and e.final.worse:
         reasons.append(f"2026 weeks: change {e.final.change:+.3f}, worse beyond chance")
     return Verdict(not reasons, (), tuple(reasons))

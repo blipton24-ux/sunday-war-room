@@ -152,5 +152,10 @@ def test_a_position_within_the_limit_does_not_block() -> None:
     assert compare.ship_rule(evidence([-0.1] * 4, {"QB": -0.2, "TE": 0.049})).kept
 
 
-def test_without_the_2026_look_the_test_seasons_decide() -> None:
-    assert compare.ship_rule(evidence([-0.1] * 4, final=None)).kept
+def test_without_the_2026_look_the_rule_does_not_ship() -> None:
+    v = compare.ship_rule(evidence([-0.1] * 4, final=None))
+    assert not v.kept and len(v.reasons) == 1 and "2026 weeks not looked at" in v.reasons[0]
+
+
+def test_the_experiment_keep_test_reads_the_test_seasons_alone() -> None:
+    assert compare.ship_rule(evidence([-0.1] * 4, final=None), needs_final=False).kept

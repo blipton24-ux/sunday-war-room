@@ -65,7 +65,7 @@ def render(paired: dict[str, pd.DataFrame], base: str, cand: str) -> str:
     for fmt in FORMAT_ORDER:
         p = paired[fmt]
         e = compare.ship_evidence(p)
-        v = compare.ship_rule(e)
+        v = compare.ship_rule(e, needs_final=False)
         verdicts[fmt] = (e, v)
         d = e.pooled
         out.append(
