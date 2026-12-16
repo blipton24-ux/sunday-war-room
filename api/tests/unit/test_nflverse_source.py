@@ -105,6 +105,12 @@ def test_play_usage_counts_red_zone_and_goal_line_chances(monkeypatch: pytest.Mo
             "rusher_player_id": None,
             "receiver_player_id": None,
             "air_yards": None,
+            "defteam": "SF",
+            "yards_gained": 0,
+            "extra_point_attempt": 0,
+            "safety": 0,
+            "defensive_two_point_conv": 0,
+            "defensive_extra_point_conv": 0,
         }
         return {**base, **kw}
 
@@ -119,7 +125,7 @@ def test_play_usage_counts_red_zone_and_goal_line_chances(monkeypatch: pytest.Mo
         play(play_type="run", rusher_player_id="kyren", yardline_100=3, season_type="POST"),
     ])  # fmt: skip
     monkeypatch.setattr(nflreadpy, "load_pbp", lambda seasons: plays)
-    players, teams = nflverse.load_play_usage([2025])
+    players, teams, _ = nflverse.load_play_usage([2025])
     by = {r["gsis_id"]: r for r in players.to_dicts()}
     assert {k: by["puka"][k] for k in ("rz_targets", "ez_targets", "rz_carries")} == {
         "rz_targets": 2,
@@ -139,3 +145,30 @@ def test_play_usage_needs_its_columns_and_season(monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(nflreadpy, "load_pbp", lambda seasons: pl.DataFrame({"season": [2025]}))
     with pytest.raises(nflverse.NflverseSchemaError):
         nflverse.load_play_usage([2025])
+
+
+def test_defense_counts_yards_allowed_two_point_returns_and_one_point_safeties() -> None:
+    def play(**kw: object) -> dict[str, object]:
+        base = {"season": 2025, "season_type": "REG", "week": 3, "defteam": "SF",
+                "play_type": "run", "yards_gained": 0, "two_point_attempt": 0,
+                "extra_point_attempt": 0, "safety": 0, "defensive_two_point_conv": 0,
+                "defensive_extra_point_conv": 0}  # fmt: skip
+        return {**base, **kw}
+
+    plays = pl.DataFrame([
+        play(yards_gained=12),
+        play(play_type="pass", yards_gained=30),
+        play(play_type="pass", yards_gained=-8),  # a sack counts at its loss
+        play(play_type="qb_kneel", yards_gained=-1),
+        play(play_type="no_play", yards_gained=15),  # wiped out by a penalty
+        play(play_type="pass", yards_gained=2, two_point_attempt=1,
+             defensive_two_point_conv=1),  # try returned: 2 points, yards not counted
+        play(play_type="extra_point", extra_point_attempt=1, safety=1),  # one-point safety
+        play(play_type="punt", yards_gained=40),  # not a scrimmage play for the offense
+        play(defteam="LA", yards_gained=5),
+        play(yards_gained=99, season_type="POST"),
+    ])  # fmt: skip
+    out = {r["team"]: r for r in nflverse.defense_counts(plays).to_dicts()}
+    assert out["SF"]["yards_allowed"] == 12 + 30 - 8 - 1
+    assert out["SF"]["two_pt_returns"] == 1 and out["SF"]["one_pt_safeties"] == 1
+    assert out["LA"]["yards_allowed"] == 5 and out["LA"]["two_pt_returns"] == 0

@@ -27,6 +27,7 @@ from app.model.scoring import (
     OFFENSE,
     Rule,
     col,
+    known,
     per_unit,
     total,
 )
@@ -217,6 +218,27 @@ for _abbr, (_lo, _hi) in {
 }.items():
     _add(_abbr, Rule("range", col("points_allowed"), DEFENSE, lo=_lo, hi=_hi))
 
+# team defense from play-by-play (P4 step 12): yards allowed, each tier literal like points allowed;
+# a game without the count (before it was loaded) earns no tier rather than the 0-99 one
+_add("YA", per_unit(col("yards_allowed"), DEFENSE))
+_YA_TIERS: dict[str, tuple[float, float]] = {
+    "YA100": (float("-inf"), 99),
+    "YA199": (100, 199),
+    "YA299": (200, 299),
+    "YA349": (300, 349),
+    "YA399": (350, 399),
+    "YA449": (400, 449),
+    "YA499": (450, 499),
+    "YA549": (500, 549),
+    "YA550": (550, float("inf")),
+}
+for _abbr, (_ya_lo, _ya_hi) in _YA_TIERS.items():
+    _add(_abbr, Rule("range", known("yards_allowed"), DEFENSE, lo=_ya_lo, hi=_ya_hi))
+for _abbr in ("2PRET", "D2PRET"):  # a two-point try returned by the defense
+    _add(_abbr, per_unit(col("two_pt_returns"), DEFENSE))
+for _abbr in ("1PSF", "D1PSF"):  # a safety on a try: one point
+    _add(_abbr, per_unit(col("one_pt_safeties"), DEFENSE))
+
 # Touchdown groups. nflverse gives only two team totals (`def_tds`, `special_teams_tds`) and does
 # not say whether a score came off an interception, a fumble or a block, while ESPN scores them
 # separately. Scoring every member against the same total would multiply one touchdown, so a
@@ -242,8 +264,8 @@ RATES = frozenset(_words("CPCT PYPG RYPA RYPG YPC REYPG PAPG YAPG DPAPG PTAVG PP
 # Needs a stat the free feeds do not carry (yards allowed, play-by-play touchdown distances,
 # field-goal yardage, per-split defensive points, fumbles that were not lost, ...).
 _NOT_IN_DATA_NAMES = _words("""
-YA YA100 YA199 YA299 YA349 YA399 YA449 YA499 YA549 YA550 YAC PFUM RFUM REFUM GP
-DPTSA DPA0 DPA1 DPA7 DPA14 DPA18 DPA22 DPA28 DPA35 DPA46 O2PRET D2PRET 2PRET O1PSF D1PSF 1PSF
+YAC PFUM RFUM REFUM GP
+DPTSA DPA0 DPA1 DPA7 DPA14 DPA18 DPA22 DPA28 DPA35 DPA46 O2PRET O1PSF
 FGY FGMY FGAY PTD40 PTD50 RTD40 RTD50 RETD40 RETD50
 PTD0 PTD10 PTD20 PTD30 RTD0 RTD10 RTD20 RTD30 RETD0 RETD10 RETD20 RETD30
 """)

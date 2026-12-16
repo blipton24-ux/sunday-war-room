@@ -24,7 +24,7 @@ from app.model.scoring_espn import (
     expand_espn,
     unsupported_reason,
 )
-from app.sources.nflverse import PLAYER_STAT_COLUMNS, TEAM_DEF_COLUMNS
+from app.sources.nflverse import DEFENSE_COUNT_COLUMNS, PLAYER_STAT_COLUMNS, TEAM_DEF_COLUMNS
 
 
 def stat_id(abbr: str) -> int:
@@ -76,7 +76,12 @@ class Probe:
 
 def test_every_rule_reads_only_columns_our_stats_carry() -> None:
     """A rule on a column we don't load would silently score zero; it must be unsupported."""
-    known = set(PLAYER_STAT_COLUMNS) | set(TEAM_DEF_COLUMNS) | {"points_allowed", "attempts"}
+    known = (
+        set(PLAYER_STAT_COLUMNS)
+        | set(TEAM_DEF_COLUMNS)
+        | set(DEFENSE_COUNT_COLUMNS)
+        | {"points_allowed", "attempts"}
+    )
     for key, rule in ESPN_RULES.items():
         probe = Probe()
         rule.quantity(probe)  # type: ignore[arg-type]
@@ -93,7 +98,7 @@ def test_unknown_stat_ids_are_kept_and_reported_never_dropped() -> None:
 @pytest.mark.parametrize(
     ("abbr", "words"),
     [("TK", "defensive players"), ("PTY", "Punters"), ("TW", "Head coaches"), ("CPCT", "rate"),
-     ("YA399", "free stat feeds"), ("INTTD", "touchdowns")],
+     ("PTD40", "free stat feeds"), ("INTTD", "touchdowns")],
 )  # fmt: skip
 def test_unsupported_rules_say_why(abbr: str, words: str) -> None:
     assert words in unsupported_reason(f"espn:{abbr}")
@@ -236,9 +241,9 @@ def test_special_teams_touchdowns_score_for_players_and_defenses() -> None:
 
 # --------------------------------------------------------------------------- engine invariants
 def test_unsupported_espn_rules_never_score_and_are_listed() -> None:
-    rules = expand_espn(items(TK=1, PY=0.04, YA399=2))
+    rules = expand_espn(items(TK=1, PY=0.04, PTD40=2))
     check = check_rules(rules)
-    assert set(check.unsupported) == {"espn:TK", "espn:YA399"}
+    assert set(check.unsupported) == {"espn:TK", "espn:PTD40"}
     assert pts("QB", rules, passing_yards=250) == 10.0
 
 
@@ -246,3 +251,16 @@ def test_a_position_outside_a_rules_scope_never_scores_it() -> None:
     rules = expand_espn(items(SK=1, REC=1))
     assert pts("WR", rules, def_sacks=5, receptions=2) == 2.0  # sacks are a defense rule
     assert pts("DEF", rules, def_sacks=5, receptions=2) == 5.0
+
+
+def test_yards_allowed_tiers_and_a_game_without_the_count() -> None:
+    # The owner's league: 100-199 yards allowed is +3, 550+ is -7 (P4 step 12).
+    rules = {"espn:YA199@DEF": 3.0, "espn:YA550@DEF": -7.0, "espn:YA100@DEF": 5.0,
+             "espn:2PRET@DEF": 2.0, "espn:1PSF@DEF": 1.0}  # fmt: skip
+    df = pd.DataFrame(
+        [{"position": "DEF", "yards_allowed": 180.0},
+         {"position": "DEF", "yards_allowed": 560.0, "two_pt_returns": 1.0},
+         {"position": "DEF", "one_pt_safeties": 1.0}]  # no yards count stored: no tier at all
+    )  # fmt: skip
+    assert check_rules(rules).unsupported == {}
+    assert score(df, rules).tolist() == [3.0, -5.0, 1.0]

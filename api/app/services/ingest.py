@@ -54,16 +54,20 @@ def fetch_frames(seasons: Sequence[int]) -> NflverseFrames:
     """Blocking (downloads). Run in a thread from async code."""
     ids = nflverse.load_id_crosswalk()
     schedule = nflverse.load_schedule(seasons)
+    players, teams, defense = nflverse.load_play_usage(seasons)
     return NflverseFrames(
         schedule=schedule,
         player_stats=nflverse.load_player_stats(seasons),
-        defense_stats=nflverse.load_defense_stats(seasons, schedule),
+        # yards allowed etc. from play-by-play ride along in each defense's weekly stats
+        defense_stats=nflverse.add_defense_counts(
+            nflverse.load_defense_stats(seasons, schedule), defense
+        ),
         snaps=nflverse.load_snap_shares(seasons, ids),
         ids=ids,
         injuries=nflverse.load_injury_reports(seasons),
         depth=nflverse.load_depth_tiers(seasons),
         background=nflverse.load_player_background(),
-        usage=nflverse.load_play_usage(seasons),
+        usage=(players, teams),
     )
 
 

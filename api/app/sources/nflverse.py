@@ -302,22 +302,84 @@ PBP_COLUMNS = ("season", "season_type", "week", "game_id", "posteam", "fixed_dri
                "yardline_100", "two_point_attempt", "rusher_player_id", "receiver_player_id",
                "air_yards")  # fmt: skip
 USAGE_COLUMNS = ("rz_targets", "ez_targets", "rz_carries", "carries_in10", "carries_in5")
+# Defense counts the weekly team stats lack (P4 step 12, ADR-078): yards allowed, two-point tries
+# returned by the defense, one-point safeties on a try.
+DEFENSE_PBP_COLUMNS = ("season", "season_type", "week", "defteam", "play_type", "yards_gained",
+                       "two_point_attempt", "extra_point_attempt", "safety",
+                       "defensive_two_point_conv", "defensive_extra_point_conv")  # fmt: skip
+DEFENSE_COUNT_COLUMNS = ("yards_allowed", "two_pt_returns", "one_pt_safeties")
+SCRIMMAGE = ("run", "pass", "qb_kneel", "qb_spike")
 
 
-def load_play_usage(seasons: Sequence[int]) -> tuple[pl.DataFrame, pl.DataFrame]:
+def _flag(name: str) -> pl.Expr:
+    return pl.col(name).fill_null(0).cast(pl.Int64)
+
+
+def defense_counts(raw: pl.DataFrame) -> pl.DataFrame:
+    """Per defense per regular-season week, from play-by-play (P4 step 12).
+
+    `yards_allowed`: the offense's net yards against it, every scrimmage play that counted (runs,
+    passes with sacks at their loss, kneels, spikes); penalty-wiped plays and tries left out, as
+    in a box score's total yards. `two_pt_returns`: tries the defense took back for two points.
+    `one_pt_safeties`: safeties on a try, which score one point for the defense."""
+    plays = raw.filter((pl.col("season_type") == "REG") & pl.col("defteam").is_not_null())
+    tries = (pl.col("two_point_attempt").fill_null(0) == 1) | (
+        pl.col("extra_point_attempt").fill_null(0) == 1
+    )
+    return (
+        plays.group_by(_canon("defteam").alias("team"), "season", "week")
+        .agg(
+            pl.col("yards_gained")
+            .filter(pl.col("play_type").is_in(SCRIMMAGE) & ~tries)
+            .fill_null(0)
+            .sum()
+            .cast(pl.Float64)
+            .alias("yards_allowed"),
+            (_flag("defensive_two_point_conv") + _flag("defensive_extra_point_conv"))
+            .sum()
+            .cast(pl.Float64)
+            .alias("two_pt_returns"),
+            (_flag("safety") * tries.cast(pl.Int64))
+            .sum()
+            .cast(pl.Float64)
+            .alias("one_pt_safeties"),
+        )
+        .select(
+            "team",
+            pl.col("season").cast(pl.Int64),
+            pl.col("week").cast(pl.Int64),
+            *DEFENSE_COUNT_COLUMNS,
+        )
+    )
+
+
+def add_defense_counts(defense: pl.DataFrame, counts: pl.DataFrame) -> pl.DataFrame:
+    """Team-defense rows with the play-by-play counts joined on (team, season, week)."""
+    return defense.join(
+        counts.with_columns(pl.col("season").cast(defense.schema["season"]),
+                            pl.col("week").cast(defense.schema["week"])),
+        on=["team", "season", "week"], how="left",
+    )  # fmt: skip
+
+
+def load_play_usage(
+    seasons: Sequence[int],
+) -> tuple[pl.DataFrame, pl.DataFrame, pl.DataFrame]:
     """Goal-line and red-zone usage from play-by-play, counts only (ADR-071).
 
-    Returns (player-week counts, team-week red-zone drives). Regular season only; penalty-wiped
+    Returns (player-week counts, team-week red-zone drives, defense counts: `defense_counts`).
+    Regular season only; penalty-wiped
     plays (`no_play`) and two-point tries are left out. A red-zone target is a pass thrown to
     him from the opponent's 20 or closer; an end-zone target is one whose air yards reach the
     goal line; carries inside the 10 and 5 start at that yard line or closer. A team red-zone
     drive has at least one run or pass snapped at the 20 or closer. Read one season at a time:
     a season of plays is about 100 MB in memory, the counts a few hundred KB."""
-    players, teams = [], []
+    players, teams, defenses = [], [], []
     for season in seasons:
         raw = nfl.load_pbp([season])
-        check_columns(raw, PBP_COLUMNS, "play_by_play")
+        check_columns(raw, PBP_COLUMNS + DEFENSE_PBP_COLUMNS, "play_by_play")
         _check_seasons(raw, [season], "play_by_play")
+        defenses.append(defense_counts(raw.select(*DEFENSE_PBP_COLUMNS)))
         plays = raw.filter(
             (pl.col("season_type") == "REG")
             & pl.col("play_type").is_in(["run", "pass"])
@@ -364,9 +426,12 @@ def load_play_usage(seasons: Sequence[int]) -> tuple[pl.DataFrame, pl.DataFrame]
                                    **dict.fromkeys(USAGE_COLUMNS, pl.Int64)})  # fmt: skip
     empty_t = pl.DataFrame(schema={"team": pl.String, "season": pl.Int64, "week": pl.Int64,
                                    "rz_drives": pl.Int64})  # fmt: skip
+    empty_d = pl.DataFrame(schema={"team": pl.String, "season": pl.Int64, "week": pl.Int64,
+                                   **dict.fromkeys(DEFENSE_COUNT_COLUMNS, pl.Float64)})  # fmt: skip
     return (
         pl.concat(players) if players else empty_p,
         pl.concat(teams) if teams else empty_t,
+        pl.concat(defenses) if defenses else empty_d,
     )
 
 

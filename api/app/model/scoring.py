@@ -40,6 +40,13 @@ def col(name: str) -> Callable[[pd.DataFrame], pd.Series]:
     return lambda df: df.get(name, pd.Series(0.0, index=df.index)).fillna(0.0)
 
 
+def known(name: str) -> Callable[[pd.DataFrame], pd.Series]:
+    """Like `col`, but a missing value stays missing (NaN) instead of counting as 0: a range rule
+    on it then scores nothing. For a stat where 0 is itself a scoring result (yards allowed:
+    0-99 is the best tier), so a game without the stat earns no tier."""
+    return lambda df: df.get(name, pd.Series(np.nan, index=df.index)).astype(float)
+
+
 def total(*names: str) -> Callable[[pd.DataFrame], pd.Series]:
     def f(df: pd.DataFrame) -> pd.Series:
         out = pd.Series(0.0, index=df.index)
