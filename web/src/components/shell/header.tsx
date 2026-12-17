@@ -30,6 +30,7 @@ import { Logo } from "./logo";
 export function ScoreStrip() {
   const { leagueId, week } = useLeague();
   const matchup = useMatchup(leagueId, week);
+  const hasRoster = (matchup.data?.me.starters.length ?? 0) > 0;
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-raised pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-3.5 px-4">
@@ -40,13 +41,10 @@ export function ScoreStrip() {
         >
           <Logo size={28} />
         </Link>
-        {matchup.data ? (
-          <Scores m={matchup.data} />
-        ) : (
-          <span className="h-8 flex-1" aria-hidden />
-        )}
+        {/* A week with no roster yet (a future week) is not a bye: show nothing (QA ISSUE-001). */}
+        {hasRoster ? <Scores m={matchup.data!} /> : <span className="h-8 flex-1" aria-hidden />}
       </div>
-      {matchup.data?.outlook && (
+      {hasRoster && matchup.data?.outlook && (
         <WinBar
           chance={matchup.data.outlook.win_probability}
           label={`${pct(matchup.data.outlook.win_probability)} chance to win`}

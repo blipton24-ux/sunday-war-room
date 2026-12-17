@@ -181,6 +181,12 @@ test.describe("Weeks", () => {
     await page.getByRole("button", { name: "Next week" }).click();
     await expect(page.getByRole("button", { name: "Week 10" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Week 10 isn't here yet" })).toBeVisible();
+    // ISSUE-001 (QA 2026-12-17): an empty future week is not a bye, and nobody has played yet.
+    await expect(page.locator("header").getByText("Bye week")).toHaveCount(0);
+    await page.getByRole("link", { name: "Home" }).first().click();
+    await expect(page.getByRole("heading", { name: "Week 10 isn't here yet" })).toBeVisible();
+    await expect(page.getByText(/All your starters have played/)).toHaveCount(0);
+    await page.getByRole("link", { name: "Lineup" }).first().click();
     await page.getByRole("button", { name: "Back to Week 9" }).click();
     await expect(page.getByText("2 swaps to make")).toBeVisible();
   });

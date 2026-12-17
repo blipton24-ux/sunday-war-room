@@ -34,7 +34,7 @@ export default function HomePage() {
     <>
       <TitleRow
         title="Home"
-        note={matchup.data ? statusLine(matchup.data) : undefined}
+        note={matchup.data?.me.starters.length ? statusLine(matchup.data) : undefined}
         week
       />
       <Gate query={matchup} noRoster={(m) => m.me.starters.length === 0}>
