@@ -1625,6 +1625,105 @@
         }
       }
     },
+    "/api/v1/leagues/{league_id}/rankings": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Rankings",
+        "description": "Every projected player in the league, ranked: rest of season by points per week over\nthe last starter at his position (ADR-077), this week by projection; owner tagged.",
+        "operationId": "get_rankings",
+        "parameters": [
+          {
+            "name": "league_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "League Id"
+            }
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ros",
+                "week"
+              ],
+              "type": "string",
+              "description": "Rest of season (default) or this week",
+              "default": "ros",
+              "title": "Horizon"
+            },
+            "description": "Rest of season (default) or this week"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingsOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also returned for another user's league)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready yet (e.g. first sync unfinished, or no team chosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/leagues/{league_id}/trades/rosters": {
       "get": {
         "tags": [
@@ -3331,6 +3430,117 @@
         "title": "QuestionablePlanOut",
         "description": "Start/sit advice for a player who may not play (ADR-082). `kind`: start_if_active,\ndecided_start, decided_bench, benched_low_chance."
       },
+      "RankedPlayer": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          },
+          "position_rank": {
+            "type": "integer",
+            "title": "Position Rank"
+          },
+          "points_per_week": {
+            "type": "number",
+            "title": "Points Per Week"
+          },
+          "over_last_starter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over Last Starter"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "position_rank",
+          "points_per_week",
+          "over_last_starter",
+          "value",
+          "team_name",
+          "is_mine"
+        ],
+        "title": "RankedPlayer"
+      },
+      "RankingsOut": {
+        "properties": {
+          "league_id": {
+            "type": "integer",
+            "title": "League Id"
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "horizon": {
+            "type": "string",
+            "enum": [
+              "ros",
+              "week"
+            ],
+            "title": "Horizon"
+          },
+          "horizon_weeks": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Horizon Weeks"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/RankedPlayer"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "league_id",
+          "week",
+          "horizon",
+          "horizon_weeks",
+          "players",
+          "ready"
+        ],
+        "title": "RankingsOut"
+      },
       "RosterPlayer": {
         "properties": {
           "player": {
@@ -3343,6 +3553,17 @@
           "points_per_week": {
             "type": "number",
             "title": "Points Per Week"
+          },
+          "over_last_starter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over Last Starter"
           }
         },
         "type": "object",
@@ -3914,6 +4135,17 @@
           "points_per_week": {
             "type": "number",
             "title": "Points Per Week"
+          },
+          "over_last_starter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over Last Starter"
           },
           "status": {
             "type": "string",

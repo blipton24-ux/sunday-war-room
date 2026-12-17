@@ -317,3 +317,38 @@ def suggest_trades(
                 ideas.append(TradeIdea(team_id, give_ids, get_ids, me.change, them.change))
     ideas.sort(key=lambda i: (-i.my_change, -i.their_change, i.other_team, i.gives, i.gets))
     return ideas[:limit_results]
+
+
+def last_starter_levels(
+    slots: Sequence[str], teams: int, values: Mapping[str, Sequence[float]]
+) -> dict[str, float]:
+    """The last starter league-wide at each position (ADR-077, P4 step 13d): every team's
+    dedicated slots are filled first, then each flex slot (narrowest first) goes to the
+    highest-valued eligible player left. `values`: position -> every projected player's value
+    (points per week). Returns position -> the value of its lowest starter; 0.0 when the league
+    starts more than are projected, and no entry for a position that never starts."""
+    pools = {pos: sorted(v, reverse=True) for pos, v in values.items()}
+    taken: dict[str, int] = {}
+
+    def take(pos: str) -> None:
+        taken[pos] = taken.get(pos, 0) + 1
+
+    def next_value(pos: str) -> float:
+        pool, i = pools.get(pos, []), taken.get(pos, 0)
+        return pool[i] if i < len(pool) else 0.0
+
+    starting = [s for s in slots if s in ELIGIBLE]
+    for slot in starting:
+        if len(ELIGIBLE[slot]) == 1:
+            for _ in range(teams):
+                take(next(iter(ELIGIBLE[slot])))
+    for slot in sorted(
+        (s for s in starting if len(ELIGIBLE[s]) > 1), key=lambda s: len(ELIGIBLE[s])
+    ):
+        for _ in range(teams):
+            take(max(sorted(ELIGIBLE[slot]), key=next_value))
+    out: dict[str, float] = {}
+    for pos, n in taken.items():
+        pool = pools.get(pos, [])
+        out[pos] = pool[n - 1] if n <= len(pool) else 0.0
+    return out

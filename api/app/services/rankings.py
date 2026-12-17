@@ -1,0 +1,97 @@
+"""Rankings (P4 step 13d, owner 2026-12-16): every projected player in a league, ranked.
+
+Rest of season: by points per week over the last starter league-wide at his position
+(ADR-077), so positions compare on one scale. This week: by this week's projection. Each
+player carries his rank within his position and the fantasy team that has him (None: free
+agent). Positions are filtered on the screen.
+
+Rest of season also gets a 0-100 value (owner, 2026-12-16, ADR-090): the best edge over the last
+starter is 100 and a player at or below it is 0, on a log curve, log(1 + edge) / log(1 + best
+edge), so each extra point per week counts a little less and the top does not run far ahead.
+"""
+
+from __future__ import annotations
+
+import math
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db.models import League, LeagueMembership, Player, Team
+from app.model.lineup import ELIGIBLE
+from app.model.rest_of_season import single_week
+from app.model.value import starting_slots
+from app.schemas import RankedPlayer, RankingsOut
+from app.services.projections import league_horizon
+from app.services.views import _my_team_id, _resolve_week
+from app.services.waivers import (
+    WaiverHorizon,
+    last_starters,
+    league_rosters,
+    over_last_starter,
+    player_ref,
+    weekly_points,
+)
+
+
+async def rankings_view(
+    db: AsyncSession, league: League, m: LeagueMembership, which: WaiverHorizon
+) -> RankingsOut:
+    week = _resolve_week(league, None)
+    horizon = league_horizon(league, week) if which == "ros" else single_week(week)
+    points = await weekly_points(db, league, week, horizon, which)
+    levels = await last_starters(db, league, points, horizon)
+    usable = {pos for slot in starting_slots(league.roster_slots) for pos in ELIGIBLE[slot]}
+    players = (
+        await db.scalars(
+            select(Player).where(Player.id.in_(list(points)), Player.position.in_(usable))
+        )
+    ).all()
+    owner = {e.player_id: e.team_id for e in await league_rosters(db, league.id, week)}
+    teams = {
+        t.id: t.name for t in await db.scalars(select(Team).where(Team.league_id == league.id))
+    }
+    my_id = _my_team_id(m)
+    total = horizon.total_weight or 1.0
+
+    rows = []
+    for p in players:
+        per_week = sum(points[p.id].get(w, 0.0) * wt for w, wt in horizon.weights.items()) / total
+        over = over_last_starter(levels, p.position, per_week)
+        key = over if which == "ros" and over is not None else per_week
+        rows.append((key, per_week, over, p))
+    rows.sort(key=lambda r: (-r[0], -r[1], r[3].name))
+
+    best = rows[0][2] if which == "ros" and rows and rows[0][2] is not None else None
+    seen: dict[str, int] = {}
+    out = []
+    for _, per_week, over, p in rows:
+        pos = p.position or ""
+        seen[pos] = seen.get(pos, 0) + 1
+        team_id = owner.get(p.id)
+        out.append(
+            RankedPlayer(
+                player=player_ref(p),
+                position_rank=seen[pos],
+                points_per_week=round(per_week, 2),
+                over_last_starter=over,
+                value=value(over, best),
+                team_name=teams.get(team_id) if team_id is not None else None,
+                is_mine=team_id is not None and team_id == my_id,
+            )
+        )
+    return RankingsOut(
+        league_id=league.id,
+        week=week,
+        horizon=which,
+        horizon_weeks=list(horizon.weeks),
+        players=out,
+        ready=bool(out),
+    )
+
+
+def value(edge: float | None, best: float | None) -> int | None:
+    """0-100 on a log curve: the best edge over the last starter is 100, none is 0."""
+    if edge is None or best is None or best <= 0:
+        return None
+    return round(100 * math.log1p(max(edge, 0.0)) / math.log1p(best))

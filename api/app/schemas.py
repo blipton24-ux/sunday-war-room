@@ -315,6 +315,8 @@ class WaiverPlayer(Schema):
     gain: float  # weighted points my best lineup gains over the horizon, after the drop
     gain_per_week: float
     points_per_week: float  # the player's own projection, averaged over the horizon
+    # points per week over the last starter league-wide at his position (ADR-077)
+    over_last_starter: float | None = None
     status: Literal["free_agent", "waivers"]
     on_waivers_until: datetime | None  # approximate; platforms run waivers at set times
     drop: PlayerRef | None  # who to drop to make room (None: an open roster spot)
@@ -337,11 +339,33 @@ class WaiversOut(Schema):
     ready: bool  # False until the worker has projected this league's free agents
 
 
+# --------------------------------------------------------------------------- rankings
+class RankedPlayer(Schema):
+    player: PlayerRef
+    position_rank: int  # 1 = best at his position, in this list's order
+    points_per_week: float  # rest of season: averaged over the horizon; this week: the week
+    over_last_starter: float | None  # points per week over the last starter (ADR-077)
+    value: int | None  # rest of season only: 0-100, log curve, best player 100 (ADR-090)
+    team_name: str | None  # the fantasy team that has him; None = free agent
+    is_mine: bool
+
+
+class RankingsOut(Schema):
+    league_id: int
+    week: int
+    horizon: Literal["ros", "week"]
+    horizon_weeks: list[int]
+    players: list[RankedPlayer]  # best first: ros by over_last_starter, week by points
+    ready: bool  # False until the worker has projected this league
+
+
 # --------------------------------------------------------------------------- P2: trades
 class RosterPlayer(Schema):
     player: PlayerRef
     slot: str  # where he sits now: a starting slot, BN, IR or TAXI
     points_per_week: float  # rest-of-season projection, averaged over the horizon
+    # points per week over the last starter league-wide at his position (ADR-077)
+    over_last_starter: float | None = None
 
 
 class TradeTeam(Schema):

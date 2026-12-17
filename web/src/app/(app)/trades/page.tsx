@@ -10,7 +10,7 @@ import { Card, Chip, EmptyState, PrimaryButton, Section } from "@/components/ui/
 import { isApiError, type Schemas } from "@/lib/api/client";
 import { useEvaluateTrade, useTradeIdeas, useTradeRosters } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
-import { f1, signed } from "@/lib/format";
+import { f1, overLastStarter, signed } from "@/lib/format";
 import { positionLabel, slotLabel } from "@/lib/positions";
 
 type Rosters = Schemas["TradeRostersOut"];
@@ -297,6 +297,7 @@ function TeamPicker({
                   <span className="block truncate text-sm font-semibold">{p.name}</span>
                   <span className="text-[0.68rem] text-ink-lo">
                     {positionLabel(p.position)} · {slotLabel(rp.slot)}
+                    {overLastStarter(rp.over_last_starter, p.position) && ` · ${overLastStarter(rp.over_last_starter, p.position)}`}
                   </span>
                 </span>
                 <span className="nums text-[0.72rem] text-ink-mid">{f1(rp.points_per_week)}/wk</span>

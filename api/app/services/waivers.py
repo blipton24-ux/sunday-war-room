@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Literal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -25,7 +25,13 @@ from app.db.models import (
 from app.model.lineup import ELIGIBLE
 from app.model.rest_of_season import Horizon, single_week
 from app.model.scoring import scoring_key
-from app.model.value import ValuePlayer, roster_limit, starting_slots, waiver_gains
+from app.model.value import (
+    ValuePlayer,
+    last_starter_levels,
+    roster_limit,
+    starting_slots,
+    waiver_gains,
+)
 from app.model.waivers import faab_bid, waiver_status
 from app.schemas import PlayerRef, WaiverPlayer, WaiversOut
 from app.services.player_ids import platform_player_id
@@ -91,6 +97,36 @@ async def weekly_points(
         .order_by(RestOfSeasonProjection.model_version == ROS_MODEL_VERSION)
     )
     return {pid: {int(w["week"]): float(w["points"]) for w in weekly} for pid, weekly in ros}
+
+
+async def last_starters(
+    db: AsyncSession, league: League, points: dict[int, dict[int, float]], horizon: Horizon
+) -> dict[str, float]:
+    """position -> points per week of the league's last starter there (ADR-077), over every
+    projected player in `points` and the league's own scoring and slots."""
+    weights, total = horizon.weights, horizon.total_weight or 1.0
+    teams = await db.scalar(
+        select(func.count()).select_from(Team).where(Team.league_id == league.id)
+    )
+    positions = await db.execute(
+        select(Player.id, Player.position).where(Player.id.in_(list(points)))
+    )
+    values: dict[str, list[float]] = {}
+    for pid, pos in positions:
+        if pos:
+            pts = points[pid]
+            values.setdefault(pos, []).append(
+                sum(pts.get(w, 0.0) * wt for w, wt in weights.items()) / total
+            )
+    return last_starter_levels(starting_slots(league.roster_slots), int(teams or 0), values)
+
+
+def over_last_starter(
+    levels: dict[str, float], position: str | None, per_week: float
+) -> float | None:
+    """Points per week over the last starter at his position; None where it never starts."""
+    level = levels.get(position or "")
+    return None if level is None else round(per_week - level, 2)
 
 
 def value_player(p: Player, points: dict[int, float], slot: str = "BN") -> ValuePlayer:
@@ -160,6 +196,7 @@ async def waivers_view(
     remaining = None if budget is None else max(0, budget - (me.waiver_budget_used or 0))
     drops = await last_drops(db, league.id)
     total_weight = horizon.total_weight or 1.0
+    levels = await last_starters(db, league, points, horizon)
 
     out: list[WaiverPlayer] = []
     for g in gains[:MAX_RESULTS]:
@@ -176,6 +213,7 @@ async def waivers_view(
                 gain=g.gain,
                 gain_per_week=round(per_week, 2),
                 points_per_week=round(own, 2),
+                over_last_starter=over_last_starter(levels, p.position, own),
                 status=status,
                 on_waivers_until=until,
                 drop=player_ref(players[g.drop_id]) if g.drop_id else None,

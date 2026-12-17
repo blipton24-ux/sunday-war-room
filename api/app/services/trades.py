@@ -44,7 +44,14 @@ from app.schemas import (
 )
 from app.services.projections import league_horizon
 from app.services.views import _my_team_id, _resolve_week
-from app.services.waivers import league_rosters, player_ref, value_player, weekly_points
+from app.services.waivers import (
+    last_starters,
+    league_rosters,
+    over_last_starter,
+    player_ref,
+    value_player,
+    weekly_points,
+)
 
 MAX_LOSS_CAP = 3.0  # the slider's top: ideas are cached with this, then filtered
 IDEAS_CACHED = 60
@@ -112,6 +119,7 @@ async def trade_rosters_view(
     db: AsyncSession, league: League, m: LeagueMembership
 ) -> TradeRostersOut:
     ctx = await load_league_trades(db, league)
+    levels = await last_starters(db, league, ctx.points, ctx.horizon)
     order = {s: i for i, s in enumerate(dict.fromkeys(league.roster_slots))}
     teams = []
     for t in sorted(ctx.teams.values(), key=lambda t: (t.id != m.my_team_id, t.name)):
@@ -131,6 +139,9 @@ async def trade_rosters_view(
                         player=ctx.ref(e.player_id),
                         slot=e.slot,
                         points_per_week=ctx.own_per_week(e.player_id),
+                        over_last_starter=over_last_starter(
+                            levels, ctx.players[e.player_id].position, ctx.own_per_week(e.player_id)
+                        ),
                     )
                     for e in entries
                     if e.player_id in ctx.players

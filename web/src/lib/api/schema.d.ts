@@ -354,6 +354,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leagues/{league_id}/rankings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Rankings
+         * @description Every projected player in the league, ranked: rest of season by points per week over
+         *     the last starter at his position (ADR-077), this week by projection; owner tagged.
+         */
+        get: operations["get_rankings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leagues/{league_id}/trades/rosters": {
         parameters: {
             query?: never;
@@ -886,6 +907,40 @@ export interface components {
             /** Advice */
             advice: string;
         };
+        /** RankedPlayer */
+        RankedPlayer: {
+            player: components["schemas"]["PlayerRef"];
+            /** Position Rank */
+            position_rank: number;
+            /** Points Per Week */
+            points_per_week: number;
+            /** Over Last Starter */
+            over_last_starter: number | null;
+            /** Value */
+            value: number | null;
+            /** Team Name */
+            team_name: string | null;
+            /** Is Mine */
+            is_mine: boolean;
+        };
+        /** RankingsOut */
+        RankingsOut: {
+            /** League Id */
+            league_id: number;
+            /** Week */
+            week: number;
+            /**
+             * Horizon
+             * @enum {string}
+             */
+            horizon: "ros" | "week";
+            /** Horizon Weeks */
+            horizon_weeks: number[];
+            /** Players */
+            players: components["schemas"]["RankedPlayer"][];
+            /** Ready */
+            ready: boolean;
+        };
         /** RosterPlayer */
         RosterPlayer: {
             player: components["schemas"]["PlayerRef"];
@@ -893,6 +948,8 @@ export interface components {
             slot: string;
             /** Points Per Week */
             points_per_week: number;
+            /** Over Last Starter */
+            over_last_starter?: number | null;
         };
         /** SetMyTeamIn */
         SetMyTeamIn: {
@@ -1070,6 +1127,8 @@ export interface components {
             gain_per_week: number;
             /** Points Per Week */
             points_per_week: number;
+            /** Over Last Starter */
+            over_last_starter?: number | null;
             /**
              * Status
              * @enum {string}
@@ -2384,6 +2443,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WaiversOut"];
+                };
+            };
+            /** @description Missing, invalid or expired token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found (also returned for another user's league) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not ready yet (e.g. first sync unfinished, or no team chosen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_rankings: {
+        parameters: {
+            query?: {
+                /** @description Rest of season (default) or this week */
+                horizon?: "ros" | "week";
+            };
+            header?: never;
+            path: {
+                league_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RankingsOut"];
                 };
             };
             /** @description Missing, invalid or expired token */

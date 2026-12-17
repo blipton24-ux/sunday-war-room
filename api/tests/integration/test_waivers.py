@@ -72,6 +72,8 @@ async def test_waivers_rank_free_agents_for_my_lineup(
     blue = await db.scalar(select(Player).where(Player.sleeper_id == BREAKOUT))
     assert top["player"]["player_id"] == blue.id  # type: ignore[union-attr]
     assert top["gain"] > 0 and top["gain_per_week"] > 0
+    assert top["over_last_starter"] is not None  # ADR-077: shown beside each player
+    assert top["over_last_starter"] is not None  # ADR-077: shown beside each player
     for p in players:
         assert p["status"] in ("free_agent", "waivers")
         if p["gain"] > 0:

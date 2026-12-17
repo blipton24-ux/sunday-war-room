@@ -19,13 +19,14 @@ from app.schemas import (
     LineupOut,
     MatchupOut,
     PlayerProjectionOut,
+    RankingsOut,
     TradeEvaluateIn,
     TradeEvaluationOut,
     TradeRostersOut,
     TradeSuggestionsOut,
     WaiversOut,
 )
-from app.services import trades, views, waivers
+from app.services import rankings, trades, views, waivers
 
 router = APIRouter(prefix="/api/v1", tags=["views"], responses=error_responses())
 LeagueDep = Annotated[League, Depends(require_league)]
@@ -85,6 +86,20 @@ async def get_waivers(
     """Free agents ranked by points they'd add to my best lineup, with a suggested drop,
     waiver status and (FAAB leagues) a bid guide (ADR-047)."""
     return await waivers.waivers_view(db, league, membership, horizon)
+
+
+@router.get("/leagues/{league_id}/rankings", response_model=RankingsOut)
+async def get_rankings(
+    league: LeagueDep,
+    membership: DataMembership,
+    db: DB,
+    horizon: Annotated[
+        Literal["ros", "week"], Query(description="Rest of season (default) or this week")
+    ] = "ros",
+) -> RankingsOut:
+    """Every projected player in the league, ranked: rest of season by points per week over
+    the last starter at his position (ADR-077), this week by projection; owner tagged."""
+    return await rankings.rankings_view(db, league, membership, horizon)
 
 
 @router.get("/leagues/{league_id}/trades/rosters", response_model=TradeRostersOut)
