@@ -158,12 +158,12 @@ What is left after M-29 and M-35, in order, with each owner decision placed befo
 | ~~D5~~ | Late injuries: decided, [ADR-074](../Decisions/ADR-074-P4-Late-Injuries-ESPN-Feed-And-Sunday-Sleeper-Fetch.md) (ESPN injury feed near each kickoff, Sunday Sleeper fetch after inactives) | 10 |
 | ~~D6~~ | Questionable starters: decided, [ADR-075](../Decisions/ADR-075-P4-Questionable-Starters-Start-If-Active-With-Fallback.md) (start if active, named fallback) | 10 |
 | ~~D7~~ | Tuesday retrain: decided, [ADR-076](../Decisions/ADR-076-P4-Weekly-Retrain-With-A-Sanity-Gate.md) (weekly, through a sanity gate) | 10 |
-| D8 | Ship 2.0.0 | 11 |
+| ~~D8~~ | Ship 2.0.0: decided, [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) (shipped on a backtest of the 2026 weeks) | 11 |
 | ~~D9~~ | Rest of season: decided, [ADR-077](../Decisions/ADR-077-P4-Rest-Of-Season-Points-Over-Replacement.md) (points over the last starter shown; measure 2.0.0 carried across first) | 13 |
 
 Decided earlier: training history from 2016 ([ADR-062](../Decisions/ADR-062-P4-Training-History-From-2016.md)), P3 merged first, 1.1.0 not kept live ([ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)), Sleeper's projections as a benchmark ([ADR-066](../Decisions/ADR-066-P4-Sleeper-Projections-As-A-Local-Benchmark.md)), Questionable players ([ADR-068](../Decisions/ADR-068-P4-Questionable-Players-Projected-If-Playing.md)), practice status and injury news ([ADR-069](../Decisions/ADR-069-P4-Practice-Status-In-The-Model-News-Shown-Only.md)).
 
-**Rough time:** about 7 working sessions from here, plus the evaluation runs (about an hour each, unattended): 7c-7e two sessions, step 8 with 9 one, step 10 two, steps 11-12 one or two, step 13 one.
+**Status 2026-12-16:** steps 7-13 are done and every decision above is made. After step 13: unmatched players linked (M-13, M-19), the Rankings value on an S-curve ([ADR-091](../Decisions/ADR-091-P4-Rankings-Value-On-An-S-Curve.md)), ranges per projection band (M-39, [ADR-092](../Decisions/ADR-092-P4-Ranges-Per-Projection-Band.md)), defense scoring from play-by-play (M-40, [ADR-093](../Decisions/ADR-093-P4-Defense-Scoring-From-Play-By-Play.md)); the Accuracy version picker moved to P6 (U-17). Left before P4 closes: the real-game checks (Verification Gaps V-46 to V-49, game-day worker running) and merging `p4-model` into `main` with CI green.
 
 ## Verification
 - Step 2 reproduces 1.0.0 exactly; `--compare shipped,shipped` is 0.000.
