@@ -4,6 +4,7 @@ from sqlalchemy import select
 from app.auth.deps import DB, CurrentUser
 from app.db.models import LeagueMembership, SyncRun
 from app.errors import NotFound, error_responses
+from app.jobs.tracking import expire_if_stale
 from app.schemas import JobOut
 
 router = APIRouter(prefix="/api/v1/jobs", tags=["jobs"], responses=error_responses())
@@ -28,6 +29,7 @@ async def get_job(job_id: str, user: CurrentUser, db: DB) -> JobOut:
     )
     if run is None or not visible:
         raise NotFound("Job not found", code="job_not_found")
+    await expire_if_stale(db, run)  # a poller waiting on a dead run sees it fail (P-28)
     assert run.job_id is not None
     return JobOut(
         job_id=run.job_id,

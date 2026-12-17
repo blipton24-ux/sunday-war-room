@@ -15,6 +15,12 @@ x-api-env: &api-env
   API_JWT_SECRET: ${API_JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
   # Encrypts stored ESPN cookies (ADR-052). The default is public and only for local runs.
   CREDENTIALS_KEYS: ${CREDENTIALS_KEYS:-ZGV2LW9ubHktc3dyLWNyZWRlbnRpYWxzLWtleS0wMDA=}
+  # Owner alerts from the worker (a failed model training); empty = log only.
+  RESEND_API_KEY: ${RESEND_API_KEY:-}
+  OWNER_ALERT_EMAIL: ${OWNER_ALERT_EMAIL:-}
+  EMAIL_FROM: ${EMAIL_FROM:-Sunday War Room <alerts@example.com>}
+  # The app's owners (model preview, ADR-081); local only, never committed.
+  OWNER_EMAILS: ${OWNER_EMAILS:-}
 
 services:
   db:
@@ -78,7 +84,11 @@ services:
     build: ./api
     image: sunday-war-room-api
     command: ["arq", "app.worker.WorkerSettings"]
-    environment: *api-env
+    environment:
+      <<: *api-env
+      # The worker trains the ML model (P4 step 10): XGBoost's threads fight over shared CPUs
+      # unless capped (see the ml service).
+      OMP_NUM_THREADS: "8"
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -111,6 +121,35 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
+
+  # Model work and tests in Linux (never started by `up`): XGBoost runs here because Windows
+  # Smart App Control can block its library. The live code is mounted, so no rebuild per edit.
+  #   docker compose run --rm ml pytest -q tests/unit
+  #   docker compose run --rm ml python -m app.scripts.evaluate_ml --cache /runs/x.pkl
+  ml:
+    profiles: ["tools"]
+    build:
+      context: ./api
+      target: test
+    image: sunday-war-room-api-test
+    environment:
+      <<: *api-env
+      # XGBoost's threads fight over the VM's 16 shared CPUs: 16 threads trained a realistic
+      # model in 40 s, 8 threads in 1.2 s (measured 2026-11-27).
+      OMP_NUM_THREADS: "8"
+      # integration tests: their own database, reached by the service name inside compose
+      TEST_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-swr}:${POSTGRES_PASSWORD:-swr}@db:5432/swr_test
+    volumes:
+      - ./api/app:/app/app
+      - ./api/tests:/app/tests
+      - ./api/alembic:/app/alembic
+      - ./api/openapi.json:/app/openapi.json  # the contract test and export_openapi
+      - ./api/benchmarks:/app/benchmarks:ro
+      - ./api/.ml-runs:/runs
+      - ./docs:/docs
+    depends_on:
+      db:
+        condition: service_healthy
 
 volumes:
   db-data:

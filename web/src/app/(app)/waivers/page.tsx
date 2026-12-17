@@ -10,7 +10,7 @@ import { Card, Chip, EmptyState, Section } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
 import { useWaivers, type WaiverHorizon } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
-import { f1 } from "@/lib/format";
+import { f1, overLastStarter } from "@/lib/format";
 import { positionLabel } from "@/lib/positions";
 
 type Waivers = Schemas["WaiversOut"];
@@ -148,6 +148,9 @@ function WaiverRow({ row, rank }: { row: Row; rank: number }) {
             <span>
               {positionLabel(p.position)} · {p.nfl_team ?? "FA"} · {f1(row.points_per_week)} pts/wk
             </span>
+            {overLastStarter(row.over_last_starter, p.position) && (
+              <span className="nums text-ink-mid">{overLastStarter(row.over_last_starter, p.position)}</span>
+            )}
             {p.injury_status && <Chip tone="warn">{p.injury_status}</Chip>}
           </div>
         </div>

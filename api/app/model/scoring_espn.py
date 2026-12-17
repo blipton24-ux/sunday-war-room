@@ -19,14 +19,20 @@ and is reported, never dropped.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
+
+import pandas as pd
 
 from app.model.scoring import (
     DEFENSE,
+    DEFENSE_TDS,
     KICKER,
     OFFENSE,
+    RETURN_TDS,
     Rule,
     col,
+    from_pbp,
+    known,
     per_unit,
     total,
 )
@@ -192,6 +198,17 @@ for _abbr, (_column, _lo, _hi) in {
 }.items():
     _add(_abbr, Rule("range", col(_column), OFFENSE, lo=_lo, hi=_hi))
 
+
+def _espn_points_allowed(df: pd.DataFrame) -> pd.Series:
+    """ESPN leaves out of points allowed what the opponent's defense scored against the offense:
+    6 for each touchdown (the extra point still counts) and 2 for each safety. A return against
+    the kicking or return team still counts: D/ST covers them. With play-by-play counts (ADR-093).
+    """
+    counted = col("points_allowed")(df) - 6 * col("opp_def_tds")(df) - 2 * col("opp_safeties")(df)
+    result: pd.Series = from_pbp(lambda d: counted, col("points_allowed"))(df)
+    return result
+
+
 # team defense: counts
 for _abbr, _q in {
     "SK": col("def_sacks"),
@@ -199,7 +216,7 @@ for _abbr, _q in {
     "FR": col("fumble_recovery_opp"),
     "SF": col("def_safeties"),
     "BLKK": total("def_fg_blocks", "def_punt_blocks", "def_pat_blocks"),
-    "PTSA": col("points_allowed"),
+    "PTSA": _espn_points_allowed,
 }.items():
     _add(_abbr, per_unit(_q, DEFENSE))
 
@@ -215,7 +232,28 @@ for _abbr, (_lo, _hi) in {
     "PA35": (35, 45),
     "PA46": (46, float("inf")),
 }.items():
-    _add(_abbr, Rule("range", col("points_allowed"), DEFENSE, lo=_lo, hi=_hi))
+    _add(_abbr, Rule("range", _espn_points_allowed, DEFENSE, lo=_lo, hi=_hi))
+
+# team defense from play-by-play (P4 step 12): yards allowed, each tier literal like points allowed;
+# a game without the count (before it was loaded) earns no tier rather than the 0-99 one
+_add("YA", per_unit(col("yards_allowed"), DEFENSE))
+_YA_TIERS: dict[str, tuple[float, float]] = {
+    "YA100": (float("-inf"), 99),
+    "YA199": (100, 199),
+    "YA299": (200, 299),
+    "YA349": (300, 349),
+    "YA399": (350, 399),
+    "YA449": (400, 449),
+    "YA499": (450, 499),
+    "YA549": (500, 549),
+    "YA550": (550, float("inf")),
+}
+for _abbr, (_ya_lo, _ya_hi) in _YA_TIERS.items():
+    _add(_abbr, Rule("range", known("yards_allowed"), DEFENSE, lo=_ya_lo, hi=_ya_hi))
+for _abbr in ("2PRET", "D2PRET"):  # a two-point try returned by the defense
+    _add(_abbr, per_unit(col("two_pt_returns"), DEFENSE))
+for _abbr in ("1PSF", "D1PSF"):  # a safety on a try: one point
+    _add(_abbr, per_unit(col("one_pt_safeties"), DEFENSE))
 
 # Touchdown groups. nflverse gives only two team totals (`def_tds`, `special_teams_tds`) and does
 # not say whether a score came off an interception, a fumble or a block, while ESPN scores them
@@ -226,8 +264,27 @@ TOUCHDOWN_GROUPS: dict[str, tuple[str, ...]] = {
     "def_tds": ("INTTD", "FRTD", "BLKKRTD", "DEFRETTD"),
     "special_teams_tds": ("KRTD", "PRTD", "FTD", "TRTD"),
 }
-_add("def_tds", per_unit(col("def_tds"), DEFENSE))
-_add("special_teams_tds", per_unit(col("special_teams_tds"), OFFENSE | DEFENSE))
+_add("def_tds", per_unit(DEFENSE_TDS, DEFENSE))
+_add("special_teams_tds", per_unit(RETURN_TDS, OFFENSE | DEFENSE))
+
+# When a league pays the kinds differently, each is scored on its own (ADR-093): a team defense's
+# game counts them from play-by-play; a projection or a player has only the group total, split by
+# each kind's share of 2016-2025's touchdowns (636 by defenses, 142 on kick and punt returns).
+TD_KIND_SHARES: dict[str, tuple[str, str, float, frozenset[str]]] = {
+    "INTTD": ("int_tds", "def_tds", 0.577, DEFENSE),
+    "FRTD": ("fum_ret_tds", "def_tds", 0.354, DEFENSE),
+    "BLKKRTD": ("blk_kick_tds", "def_tds", 0.069, DEFENSE),
+    "KRTD": ("kr_tds", "special_teams_tds", 0.465, OFFENSE | DEFENSE),
+    "PRTD": ("pr_tds", "special_teams_tds", 0.535, OFFENSE | DEFENSE),
+}
+
+
+def _kind(column: str, group: str, share: float) -> Callable[[pd.DataFrame], pd.Series]:
+    return from_pbp(col(column), lambda df: share * col(group)(df))
+
+
+for _abbr, (_column, _group, _share, _positions) in TD_KIND_SHARES.items():
+    _add(_abbr, per_unit(_kind(_column, _group, _share), _positions))
 
 
 #  what we don't score
@@ -242,8 +299,8 @@ RATES = frozenset(_words("CPCT PYPG RYPA RYPG YPC REYPG PAPG YAPG DPAPG PTAVG PP
 # Needs a stat the free feeds do not carry (yards allowed, play-by-play touchdown distances,
 # field-goal yardage, per-split defensive points, fumbles that were not lost, ...).
 _NOT_IN_DATA_NAMES = _words("""
-YA YA100 YA199 YA299 YA349 YA399 YA449 YA499 YA549 YA550 YAC PFUM RFUM REFUM GP
-DPTSA DPA0 DPA1 DPA7 DPA14 DPA18 DPA22 DPA28 DPA35 DPA46 O2PRET D2PRET 2PRET O1PSF D1PSF 1PSF
+YAC PFUM RFUM REFUM GP
+DPTSA DPA0 DPA1 DPA7 DPA14 DPA18 DPA22 DPA28 DPA35 DPA46 O2PRET O1PSF
 FGY FGMY FGAY PTD40 PTD50 RTD40 RTD50 RETD40 RETD50
 PTD0 PTD10 PTD20 PTD30 RTD0 RTD10 RTD20 RTD30 RETD0 RETD10 RETD20 RETD30
 """)
@@ -359,6 +416,34 @@ def _resolve_touchdown_groups(rules: dict[str, float]) -> dict[str, float]:
                 del out[PREFIX + member]
             out[PREFIX + aggregate] = values.pop()
         # different values: leave the members in place; they are reported as unsupported
+    return out
+
+
+def fold_touchdown_overrides(rules: Mapping[str, float]) -> dict[str, float]:
+    """Per-position values of touchdown-group members, folded like the base values (ADR-093).
+
+    ESPN lists a D/ST value per kind ("FRTD@DEF": 6) beside the base value. When a group was
+    scored once (`espn:def_tds`), a position whose members share one value gets that value on the
+    group (`espn:def_tds@DEF`), so a touchdown is never counted twice; when they differ, the
+    members are scored by kind and the group is switched off for that position. Applied when
+    scoring, not stored: stored rules (and so `scoring_key`) stay as synced."""
+    out = dict(rules)
+    for aggregate, members in TOUCHDOWN_GROUPS.items():
+        if PREFIX + aggregate not in out:
+            continue
+        by_position: dict[str, dict[str, float]] = {}
+        for key, value in rules.items():
+            name, scope = _split(key)
+            if scope and name in members:
+                by_position.setdefault(scope, {})[key] = value
+        for scope, found in by_position.items():
+            values = set(found.values())
+            if len(values) == 1:
+                for key in found:
+                    del out[key]
+                out[f"{PREFIX}{aggregate}{scope}"] = values.pop()
+            else:
+                out[f"{PREFIX}{aggregate}{scope}"] = 0.0
     return out
 
 

@@ -141,6 +141,88 @@
         }
       }
     },
+    "/api/v1/me/preview": {
+      "patch": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Set Preview",
+        "description": "Switch the owner's model preview on or off (P4 step 10g, ADR-081): his Matchup, Lineup and\nplayer screens show the unshipped model. Owners only.",
+        "operationId": "set_preview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also returned for another user's league)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready yet (e.g. first sync unfinished, or no team chosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/platforms/sleeper/connect": {
       "post": {
         "tags": [
@@ -865,7 +947,7 @@
           "leagues"
         ],
         "summary": "Refresh League",
-        "description": "Queue a sync now. Returns the running job if one is already in flight.\n\nRate limited per user per league (REFRESH_MIN_INTERVAL_SECONDS).",
+        "description": "Queue a sync now. Returns the running job if one is already in flight.\n\nRate limited per user per league (REFRESH_MIN_INTERVAL_SECONDS), counted from when the\nuser's last refresh finished, so a slow sync does not shorten the wait.",
         "operationId": "refresh_league",
         "parameters": [
           {
@@ -1237,7 +1319,7 @@
           "views"
         ],
         "summary": "Get Accuracy",
-        "description": "How frozen, pre-kickoff projections compared with actual results in past weeks.",
+        "description": "How frozen, pre-kickoff projections compared with actual results in past weeks.\n\nOne model version at a time: the current one unless `model_version` names another.",
         "operationId": "get_accuracy",
         "parameters": [
           {
@@ -1247,6 +1329,22 @@
             "schema": {
               "type": "integer",
               "title": "League Id"
+            }
+          },
+          {
+            "name": "model_version",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model Version"
             }
           }
         ],
@@ -1470,6 +1568,105 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WaiversOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also returned for another user's league)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready yet (e.g. first sync unfinished, or no team chosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leagues/{league_id}/rankings": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Rankings",
+        "description": "Every projected player in the league, ranked: rest of season by points per week over\nthe last starter at his position (ADR-077), this week by projection; owner tagged.",
+        "operationId": "get_rankings",
+        "parameters": [
+          {
+            "name": "league_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "League Id"
+            }
+          },
+          {
+            "name": "horizon",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ros",
+                "week"
+              ],
+              "type": "string",
+              "description": "Rest of season (default) or this week",
+              "default": "ros",
+              "title": "Horizon"
+            },
+            "description": "Rest of season (default) or this week"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RankingsOut"
                 }
               }
             }
@@ -1892,6 +2089,14 @@
             },
             "type": "array",
             "title": "Weeks"
+          },
+          "available_versions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Available Versions",
+            "default": []
           }
         },
         "type": "object",
@@ -1924,6 +2129,11 @@
           "coverage_80": {
             "type": "number",
             "title": "Coverage 80"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source",
+            "default": "live"
           }
         },
         "type": "object",
@@ -2362,6 +2572,22 @@
             "type": "array",
             "title": "Swaps"
           },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveOut"
+            },
+            "type": "array",
+            "title": "Moves",
+            "default": []
+          },
+          "questionable": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionablePlanOut"
+            },
+            "type": "array",
+            "title": "Questionable",
+            "default": []
+          },
           "current_points": {
             "type": "number",
             "title": "Current Points"
@@ -2608,6 +2834,27 @@
             },
             "type": "array",
             "title": "Memberships"
+          },
+          "is_owner": {
+            "type": "boolean",
+            "title": "Is Owner",
+            "default": false
+          },
+          "preview_model": {
+            "type": "boolean",
+            "title": "Preview Model",
+            "default": false
+          },
+          "preview_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Version"
           }
         },
         "type": "object",
@@ -2675,6 +2922,59 @@
           "last_synced_at"
         ],
         "title": "MembershipOut"
+      },
+      "MoveOut": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerLine"
+          },
+          "from_slot": {
+            "type": "string",
+            "title": "From Slot"
+          },
+          "to_slot": {
+            "type": "string",
+            "title": "To Slot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "from_slot",
+          "to_slot"
+        ],
+        "title": "MoveOut",
+        "description": "A starter who changes slot, e.g. a Questionable WR to FLEX so more positions can replace\nhim if he is ruled out late (ADR-082)."
+      },
+      "NewsOut": {
+        "properties": {
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "story": {
+            "type": "string",
+            "title": "Story"
+          },
+          "published": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published"
+          },
+          "this_week": {
+            "type": "boolean",
+            "title": "This Week"
+          }
+        },
+        "type": "object",
+        "required": [
+          "headline",
+          "story",
+          "published",
+          "this_week"
+        ],
+        "title": "NewsOut",
+        "description": "A Rotowire note from ESPN, shown beside the projection; never a model input (ADR-083).\n`this_week`: posted since his team's last game; else an older note about his current injury."
       },
       "PlatformOut": {
         "properties": {
@@ -2856,6 +3156,27 @@
               }
             ],
             "title": "Remaining Fraction"
+          },
+          "news": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NewsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "practice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Practice"
           }
         },
         "type": "object",
@@ -2977,6 +3298,19 @@
         ],
         "title": "PlayerRef"
       },
+      "PreviewIn": {
+        "properties": {
+          "on": {
+            "type": "boolean",
+            "title": "On"
+          }
+        },
+        "type": "object",
+        "required": [
+          "on"
+        ],
+        "title": "PreviewIn"
+      },
       "ProjectionOut": {
         "properties": {
           "points": {
@@ -3007,6 +3341,28 @@
           "model_version": {
             "type": "string",
             "title": "Model Version"
+          },
+          "p_play": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Play"
+          },
+          "expected": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected"
           }
         },
         "type": "object",
@@ -3021,6 +3377,181 @@
         ],
         "title": "ProjectionOut"
       },
+      "QuestionablePlanOut": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerLine"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "slot": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slot"
+          },
+          "p_play": {
+            "type": "number",
+            "title": "P Play"
+          },
+          "status_due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Due"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerLine"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "kind",
+          "slot",
+          "p_play",
+          "status_due",
+          "fallback",
+          "advice"
+        ],
+        "title": "QuestionablePlanOut",
+        "description": "Start/sit advice for a player who may not play (ADR-082). `kind`: start_if_active,\ndecided_start, decided_bench, benched_low_chance."
+      },
+      "RankedPlayer": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          },
+          "position_rank": {
+            "type": "integer",
+            "title": "Position Rank"
+          },
+          "points_per_week": {
+            "type": "number",
+            "title": "Points Per Week"
+          },
+          "over_last_starter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over Last Starter"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "team_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Team Name"
+          },
+          "is_mine": {
+            "type": "boolean",
+            "title": "Is Mine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "position_rank",
+          "points_per_week",
+          "over_last_starter",
+          "value",
+          "team_name",
+          "is_mine"
+        ],
+        "title": "RankedPlayer"
+      },
+      "RankingsOut": {
+        "properties": {
+          "league_id": {
+            "type": "integer",
+            "title": "League Id"
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "horizon": {
+            "type": "string",
+            "enum": [
+              "ros",
+              "week"
+            ],
+            "title": "Horizon"
+          },
+          "horizon_weeks": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Horizon Weeks"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/RankedPlayer"
+            },
+            "type": "array",
+            "title": "Players"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "league_id",
+          "week",
+          "horizon",
+          "horizon_weeks",
+          "players",
+          "ready"
+        ],
+        "title": "RankingsOut"
+      },
       "RosterPlayer": {
         "properties": {
           "player": {
@@ -3033,6 +3564,17 @@
           "points_per_week": {
             "type": "number",
             "title": "Points Per Week"
+          },
+          "over_last_starter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over Last Starter"
           }
         },
         "type": "object",
@@ -3604,6 +4146,17 @@
           "points_per_week": {
             "type": "number",
             "title": "Points Per Week"
+          },
+          "over_last_starter": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Over Last Starter"
           },
           "status": {
             "type": "string",

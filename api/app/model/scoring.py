@@ -40,6 +40,13 @@ def col(name: str) -> Callable[[pd.DataFrame], pd.Series]:
     return lambda df: df.get(name, pd.Series(0.0, index=df.index)).fillna(0.0)
 
 
+def known(name: str) -> Callable[[pd.DataFrame], pd.Series]:
+    """Like `col`, but a missing value stays missing (NaN) instead of counting as 0: a range rule
+    on it then scores nothing. For a stat where 0 is itself a scoring result (yards allowed:
+    0-99 is the best tier), so a game without the stat earns no tier."""
+    return lambda df: df.get(name, pd.Series(np.nan, index=df.index)).astype(float)
+
+
 def total(*names: str) -> Callable[[pd.DataFrame], pd.Series]:
     def f(df: pd.DataFrame) -> pd.Series:
         out = pd.Series(0.0, index=df.index)
@@ -48,6 +55,26 @@ def total(*names: str) -> Callable[[pd.DataFrame], pd.Series]:
         return out
 
     return f
+
+
+def from_pbp(
+    counted: Callable[[pd.DataFrame], pd.Series], otherwise: Callable[[pd.DataFrame], pd.Series]
+) -> Callable[[pd.DataFrame], pd.Series]:
+    """A team defense's game with play-by-play counts (`pbp_counts` = 1) uses `counted`; any other
+    row (a projection, an older game, a player) uses `otherwise` (ADR-093)."""
+
+    def f(df: pd.DataFrame) -> pd.Series:
+        has = col("pbp_counts")(df) == 1
+        return counted(df).where(has, otherwise(df))
+
+    return f
+
+
+# A team defense's touchdowns (ADR-093, backlog M-40). nflverse's `def_tds` leaves out fumble
+# returns, so a game's own play-by-play counts are used when it has them; a projection has only
+# the predicted totals.
+DEFENSE_TDS = from_pbp(total("int_tds", "fum_ret_tds", "blk_kick_tds"), col("def_tds"))
+RETURN_TDS = from_pbp(total("kr_tds", "pr_tds"), col("special_teams_tds"))
 
 
 @dataclass(frozen=True)
@@ -106,7 +133,7 @@ SLEEPER_RULES: dict[str, Rule] = {
         total("rushing_fumbles_lost", "receiving_fumbles_lost", "sack_fumbles_lost")
     ),
     "fum_rec_td": per_unit(col("fumble_recovery_tds")),
-    "st_td": Rule("per_unit", col("special_teams_tds"), OFFENSE | DEFENSE),
+    "st_td": Rule("per_unit", RETURN_TDS, OFFENSE | DEFENSE),
     "kr_yd": per_unit(col("kickoff_return_yards")),
     "pr_yd": per_unit(col("punt_return_yards")),
     # tier bonuses
@@ -144,10 +171,10 @@ SLEEPER_RULES: dict[str, Rule] = {
     "int": per_unit(col("def_interceptions"), DEFENSE),
     "fum_rec": per_unit(col("fumble_recovery_opp"), DEFENSE),
     "ff": per_unit(col("def_fumbles_forced"), DEFENSE),
-    "def_td": per_unit(col("def_tds"), DEFENSE),
+    "def_td": per_unit(DEFENSE_TDS, DEFENSE),
     "safe": per_unit(col("def_safeties"), DEFENSE),
     "blk_kick": per_unit(total("def_fg_blocks", "def_punt_blocks", "def_pat_blocks"), DEFENSE),
-    "def_st_td": per_unit(col("special_teams_tds"), DEFENSE),
+    "def_st_td": per_unit(RETURN_TDS, DEFENSE),
     "pts_allow": per_unit(col("points_allowed"), DEFENSE),
     "pts_allow_0": pts_allowed(0, 0),
     "pts_allow_1_6": pts_allowed(1, 6),
@@ -189,7 +216,17 @@ def rule_for(key: str) -> Rule | None:
     return SLEEPER_RULES.get(key)
 
 
+def scored_rules(rules: Mapping[str, float]) -> Mapping[str, float]:
+    """The rules as scored: ESPN's per-position touchdown values folded into their group."""
+    if any(key.startswith("espn:") for key in rules):
+        from app.model.scoring_espn import fold_touchdown_overrides  # late: builds on this module
+
+        return fold_touchdown_overrides(rules)
+    return rules
+
+
 def check_rules(rules: Mapping[str, float]) -> RuleCheck:
+    rules = scored_rules(rules)
     supported: dict[str, float] = {}
     unsupported: dict[str, float] = {}
     for key, value in rules.items():
@@ -223,10 +260,18 @@ def _overridden_positions(rules: Mapping[str, float]) -> dict[str, set[str]]:
     return out
 
 
-def score(df: pd.DataFrame, rules: Mapping[str, float]) -> pd.Series:
-    """Fantasy points for every row of `df` (needs a `position` column + stat columns)."""
+def score(
+    df: pd.DataFrame, rules: Mapping[str, float], variance: pd.DataFrame | None = None
+) -> pd.Series:
+    """Fantasy points for every row of `df` (needs a `position` column + stat columns).
+
+    With `variance` (ADR-064), `df` holds *expected* stats and `variance` each stat's variance
+    around them (same columns, same rows): tier, step and range rules then score their expected
+    value under a gamma spread (`expected_rule`), not the rule applied to the average. Linear
+    rules are the same either way. Without `variance`, every row is one real game."""
     pts = pd.Series(0.0, index=df.index)
     position = df["position"]
+    rules = scored_rules(rules)
     overridden = _overridden_positions(rules)
     for key, value in check_rules(rules).supported.items():
         rule = rule_for(key)
@@ -239,7 +284,10 @@ def score(df: pd.DataFrame, rules: Mapping[str, float]) -> pd.Series:
         if not applies.any():
             continue
         q = rule.quantity(df).astype(float)
-        if rule.shape == "per_unit":
+        if variance is not None and rule.shape != "per_unit":
+            spread = rule.quantity(variance).astype(float).clip(lower=0.0)
+            contrib = expected_rule(rule, q, spread) * value
+        elif rule.shape == "per_unit":
             contrib = q * value
         elif rule.shape == "tier":
             contrib = (q >= rule.lo).astype(float) * value
@@ -250,6 +298,46 @@ def score(df: pd.DataFrame, rules: Mapping[str, float]) -> pd.Series:
             contrib = ((q >= rule.lo) & (q <= rule.hi)).astype(float) * value
         pts = pts + np.where(applies, contrib, 0.0)
     return pts.round(2)
+
+
+# gamma spreads tighter than this are treated as exact (no spread to speak of)
+MIN_VARIANCE = 1e-9
+HALF_UNIT = 0.5  # range rules on whole-number stats: no gap between neighbouring ranges
+MAX_STEPS = 400  # a step rule reads at most this many steps (25-yard steps: 10,000 yards)
+
+
+def expected_rule(rule: Rule, mean: pd.Series, variance: pd.Series) -> pd.Series:
+    """Expected value of a tier, step or range rule's indicator or step count, when the
+    quantity follows a gamma distribution with this mean and variance (ADR-064). A quantity
+    with no spread (or a mean at or below zero) is scored as one exact game."""
+    from scipy.stats import gamma  # imported here: only expected scoring needs it
+
+    m = mean.to_numpy(dtype=float)
+    v = variance.to_numpy(dtype=float)
+    spread = (v > MIN_VARIANCE) & (m > 0)
+    shape = np.where(spread, m**2 / np.where(spread, v, 1.0), 1.0)
+    scale = np.where(spread, v / np.where(m > 0, m, 1.0), 1.0)
+
+    def at_least(x: np.ndarray | float) -> np.ndarray:
+        return np.asarray(gamma.sf(x, shape, scale=scale), dtype=float)
+
+    if rule.shape == "tier":
+        exact = (m >= rule.lo).astype(float)
+        smooth = at_least(rule.lo)
+    elif rule.shape == "range":
+        exact = ((m >= rule.lo) & (m <= rule.hi)).astype(float)
+        # Counted stats are whole numbers, so neighbouring ranges (1-6, 7-13) leave gaps that a
+        # smooth spread would fall into and lose: each range reaches half a unit either side.
+        upper = np.asarray(gamma.cdf(rule.hi + HALF_UNIT, shape, scale=scale), dtype=float)
+        smooth = np.clip(upper - (1.0 - at_least(rule.lo - HALF_UNIT)), 0.0, 1.0)
+    else:  # step: E[whole steps] = sum over k of P(quantity >= k steps)
+        exact = np.trunc(m / rule.step)
+        top = np.max(np.where(spread, m + 10 * np.sqrt(np.maximum(v, 0.0)), 0.0), initial=0.0)
+        steps = min(MAX_STEPS, int(np.ceil(top / rule.step)) + 1)
+        smooth = np.zeros_like(m)
+        for k in range(1, steps + 1):
+            smooth += at_least(k * rule.step)
+    return pd.Series(np.where(spread, smooth, exact), index=mean.index)
 
 
 def score_one(stats: Mapping[str, float], position: str, rules: Mapping[str, float]) -> float:

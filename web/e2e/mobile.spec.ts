@@ -10,6 +10,7 @@ const SCREENS: [path: string, heading: RegExp][] = [
   ["/lineup", /^Lineup$/],
   ["/matchup", /^Matchup$/],
   ["/accuracy", /^Accuracy$/],
+  ["/rankings", /^Rankings$/],
   ["/waivers", /^Waivers$/],
   ["/trades", /^Trades$/],
   ["/settings", /^Settings$/],
@@ -94,10 +95,10 @@ test.describe("phone layout", () => {
     await expect(page).toHaveURL(/\/matchup$/);
   });
 
-  test("More opens a menu with Waivers, Trades and Accuracy", async ({ page }) => {
+  test("More opens a menu with Rankings, Waivers, Trades and Accuracy", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "More" }).tap();
-    for (const name of ["Waivers", "Trades", "Accuracy"]) {
+    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy"]) {
       await expect(page.getByRole("menuitem", { name })).toBeVisible();
     }
     await page.getByRole("menuitem", { name: "Accuracy" }).tap();

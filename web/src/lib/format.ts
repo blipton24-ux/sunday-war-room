@@ -1,5 +1,7 @@
 /** Small display helpers shared by every screen. Pure functions (unit tested). */
 
+import { positionLabel } from "./positions";
+
 const PLATFORM_NAMES: Record<string, string> = { sleeper: "Sleeper", espn: "ESPN", yahoo: "Yahoo" };
 
 /** A platform's display name ("espn" -> "ESPN"). Unknown platforms are shown as given. */
@@ -53,4 +55,11 @@ export function kickoffLabel(iso: string | null | undefined): string {
     hour: "numeric",
     minute: "2-digit",
   });
+}
+
+/** Rest-of-season value over the league's last starter at his position (ADR-077):
+ * "+6.2 over last starting WR"; null when his position never starts. */
+export function overLastStarter(over: number | null | undefined, position: string | null | undefined): string | null {
+  if (over == null || !position) return null;
+  return `${signed(over)} over last starting ${positionLabel(position)}`;
 }

@@ -1,5 +1,6 @@
 """League sync into Postgres, the job wrappers, and one real Redis + ARQ worker run."""
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
@@ -23,7 +24,7 @@ from app.db.models import (
     Team,
 )
 from app.jobs.league_jobs import connect_sleeper, sync_all_leagues, sync_league_job
-from app.jobs.tracking import create_run
+from app.jobs.tracking import create_run, stale_after
 from app.services.sync import sync_league, upsert_platform_players
 from tests.conftest import make_user
 from tests.sleeper_fixtures import LEAGUE_ID, fx
@@ -183,6 +184,32 @@ async def test_hourly_cron_enqueues_each_followed_league_once(
     assert [a[2] for a in enqueued] == [followed.id]
 
 
+async def test_hourly_cron_resyncs_a_league_whose_run_died(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    # P-28: a run the worker never finished must not skip the league every hour forever.
+    user = await make_user(db, "ana@example.com")
+    league = League(platform="sleeper", external_id="1", season=2026, name="A")
+    db.add(league)
+    await db.flush()
+    db.add(LeagueMembership(user_id=user.id, league_id=league.id))
+    old = datetime.now(UTC) - stale_after("sync_league") - timedelta(minutes=1)
+    dead = SyncRun(kind="sync_league", league_id=league.id, status="running", created_at=old)
+    db.add(dead)
+    await db.commit()
+
+    enqueued: list[tuple[Any, ...]] = []
+
+    class FakeRedis:
+        async def enqueue_job(self, *args: Any, **kwargs: Any) -> None:
+            enqueued.append(args)
+
+    ctx["redis"] = FakeRedis()
+    assert await sync_all_leagues(ctx) == 1
+    await db.refresh(dead)
+    assert dead.status == "failed"
+
+
 # --------------------------------------------------------------------------- real queue
 async def test_real_redis_and_worker_run_a_sync(db: AsyncSession, ctx: dict[str, Any]) -> None:
     """End to end through Redis: enqueue like the API does, run an ARQ worker in burst mode."""
@@ -257,3 +284,18 @@ async def test_existing_stats_mean_no_initial_load(db: AsyncSession, ctx: dict[s
 
     ctx["redis"] = FailingRedis()
     assert await enqueue_initial_ingest(ctx) is False
+
+
+async def test_a_failed_ingest_does_not_stop_the_next_catch_up(db: AsyncSession) -> None:
+    # P-29: catch-up after a failed ingest queues it again; a queued or done one still counts.
+    from app.scripts.catch_up import last_counted_ingest
+
+    t0 = datetime(2026, 12, 16, 20, 0, tzinfo=UTC)
+    db.add(SyncRun(kind="ingest_nflverse", status="done", created_at=t0 - timedelta(days=1)))
+    db.add(SyncRun(kind="ingest_nflverse", status="failed", created_at=t0))
+    await db.commit()
+    assert await last_counted_ingest(db) == t0 - timedelta(days=1)
+
+    db.add(SyncRun(kind="ingest_nflverse", status="queued", created_at=t0 + timedelta(minutes=5)))
+    await db.commit()
+    assert await last_counted_ingest(db) == t0 + timedelta(minutes=5)

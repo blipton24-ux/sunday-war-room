@@ -4,6 +4,7 @@ import {
   ClipboardList,
   Ellipsis,
   House,
+  ListOrdered,
   type LucideIcon,
   MessageSquare,
   Swords,
@@ -24,7 +25,7 @@ interface Tab {
   phase?: string;
 }
 
-// ADR-025: Home · Lineup · Matchup · Chat · More (Waivers, Trades, Accuracy).
+// ADR-025: Home · Lineup · Matchup · Chat · More (Rankings, Waivers, Trades, Accuracy).
 const MAIN: Tab[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/lineup", label: "Lineup", icon: ClipboardList },
@@ -32,6 +33,7 @@ const MAIN: Tab[] = [
   { href: "/chat", label: "Chat", icon: MessageSquare, phase: "P3" },
 ];
 const MORE: Tab[] = [
+  { href: "/rankings", label: "Rankings", icon: ListOrdered },
   { href: "/waivers", label: "Waivers", icon: TrendingUp, phase: "P2" },
   { href: "/trades", label: "Trades", icon: Users, phase: "P2" },
   { href: "/accuracy", label: "Accuracy", icon: Target },

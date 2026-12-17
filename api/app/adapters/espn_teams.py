@@ -42,3 +42,12 @@ def all_pro_team_codes() -> set[str]:
     """Every canonical code the table produces (for the test that it matches nfl_teams)."""
     codes = {team_for_pro_team_id(i) for i in _ESPN_PRO_TEAMS}
     return {c for c in codes if c is not None} & set(NFL_TEAMS)
+
+
+def pro_team_id(team: str) -> int | None:
+    """ESPN's proTeamId for one of our canonical team codes (the reverse of
+    `team_for_pro_team_id`), or None if ESPN has no such team."""
+    for pid, abbr in _ESPN_PRO_TEAMS.items():
+        if canonical_team(abbr) == team:
+            return pid
+    return None

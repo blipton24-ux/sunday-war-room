@@ -32,6 +32,7 @@ REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). Every endp
 | POST | `/api/v1/leagues/{id}/trades/evaluate` | P2: `{team_a_id, team_b_id, a_gives, b_gives}` → each team's best-lineup points per week before/after, drops needed, lineups ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)). 422 `invalid_trade` |
 | GET | `/api/v1/leagues/{id}/trades/suggestions?max_loss=` | P2: trades that help my lineup most while the other team loses at most `max_loss` pts/week (0–3). Cached per sync |
 | GET | `/api/v1/leagues/{id}/waivers?horizon=ros\|week` | P2: free agents ranked by points added to my best lineup, suggested drop, waiver status, FAAB bid guide ([ADR-047](../Decisions/ADR-047-Waivers-Value-Added.md)). 409 `team_not_chosen` until my team is set |
+| GET | `/api/v1/leagues/{id}/rankings?horizon=ros\|week` | P4 step 13d: every projected player in the league, ranked (rest of season by points per week over the last starter, [ADR-077](../Decisions/ADR-077-P4-Rest-Of-Season-Points-Over-Replacement.md); this week by projection), with his rank at his position and his fantasy team ([ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md)). 409 `team_not_chosen` until my team is set |
 
 ## Conventions
 - JSON, snake_case on the wire; the generated TS client exposes the same names.

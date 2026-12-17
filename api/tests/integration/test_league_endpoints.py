@@ -5,6 +5,7 @@ their result. test_sync_and_jobs.py covers the real Redis path.
 """
 
 from collections.abc import AsyncIterator, Awaitable, Callable
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -14,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import SyncRun, Team
 from app.jobs.league_jobs import connect_sleeper, sync_league_job
+from app.jobs.tracking import stale_after
 from app.main import app
 from app.queue import get_queue
 from tests.conftest import auth_headers, make_user
@@ -184,3 +186,72 @@ async def test_connect_validates_username(client: httpx.AsyncClient, db: AsyncSe
     )
     assert resp.status_code == 422 and resp.json()["code"] == "invalid"
     assert (await db.scalars(select(SyncRun))).all() == []
+
+
+async def _league_with_run(
+    db: AsyncSession, status: str, age: timedelta
+) -> tuple[Any, Any, SyncRun]:
+    """A followed league whose last sync run is `status` and was created `age` ago."""
+    from app.db.models import League, LeagueMembership
+
+    user = await make_user(db, "a@example.com")
+    league = League(platform="sleeper", external_id="1", season=2026, name="Rehe")
+    db.add(league)
+    await db.flush()
+    db.add(LeagueMembership(user_id=user.id, league_id=league.id))
+    run = SyncRun(
+        kind="sync_league",
+        job_id="dead-job",
+        league_id=league.id,
+        requested_by=user.id,
+        status=status,
+        started_at=datetime.now(UTC) - age,
+        created_at=datetime.now(UTC) - age,
+    )
+    db.add(run)
+    await db.commit()
+    return user, league, run
+
+
+async def test_refresh_replaces_a_run_the_worker_never_finished(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue
+) -> None:
+    # P-28: the worker died mid-sync, so the run says "running" forever.
+    age = stale_after("sync_league") + timedelta(minutes=1)
+    user, league, dead = await _league_with_run(db, "running", age)
+    h = auth_headers(user.id)
+
+    listed = (await client.get("/api/v1/leagues", headers=h)).json()
+    assert listed[0]["sync_status"] == "failed"  # not "syncing" forever
+
+    resp = await client.post(f"/api/v1/leagues/{league.id}/refresh", headers=h)
+    assert resp.status_code == 202
+    assert resp.json()["job_id"] != "dead-job"
+    assert len(queue.jobs) == 1  # a fresh sync was queued
+    await db.refresh(dead)
+    assert dead.status == "failed" and dead.finished_at is None  # never seen to finish
+    assert dead.error is not None and dead.error.startswith("Stale")
+
+
+async def test_refresh_still_reuses_a_slow_but_live_run(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue
+) -> None:
+    age = stale_after("sync_league") - timedelta(minutes=1)
+    user, league, live = await _league_with_run(db, "running", age)
+
+    resp = await client.post(f"/api/v1/leagues/{league.id}/refresh", headers=auth_headers(user.id))
+    assert resp.json()["job_id"] == "dead-job"  # same run: no duplicate sync
+    assert queue.jobs == []
+    await db.refresh(live)
+    assert live.status == "running"
+
+
+async def test_polling_a_dead_job_reports_it_failed(
+    client: httpx.AsyncClient, db: AsyncSession
+) -> None:
+    age = stale_after("sync_league") + timedelta(minutes=1)
+    user, _, _ = await _league_with_run(db, "queued", age)
+
+    job = (await client.get("/api/v1/jobs/dead-job", headers=auth_headers(user.id))).json()
+    assert job["status"] == "failed"
+    assert job["error"].startswith("Stale")

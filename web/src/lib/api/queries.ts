@@ -22,6 +22,7 @@ export const keys = {
     ["player", playerId, leagueId, week] as const,
   job: (jobId: string) => ["job", jobId] as const,
   waivers: (leagueId: number, horizon: WaiverHorizon) => ["waivers", leagueId, horizon] as const,
+  rankings: (leagueId: number, horizon: WaiverHorizon) => ["rankings", leagueId, horizon] as const,
   tradeRosters: (leagueId: number) => ["trade-rosters", leagueId] as const,
   tradeIdeas: (leagueId: number, maxLoss: number) => ["trade-ideas", leagueId, maxLoss] as const,
 };
@@ -249,6 +250,15 @@ export function useFollowLeague() {
   });
 }
 
+/** The owner's model preview switch (ADR-081): every screen refetches with the other model. */
+export function useSetPreview() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (on: boolean) => unwrap(browserApi.PATCH("/api/v1/me/preview", { body: { on } })),
+    onSuccess: () => qc.invalidateQueries(),
+  });
+}
+
 export function useSetMyTeam() {
   const qc = useQueryClient();
   return useMutation({
@@ -290,5 +300,18 @@ export function useRefreshLeague() {
 export function useDeleteAccount() {
   return useMutation({
     mutationFn: () => unwrap(browserApi.DELETE("/api/v1/me")),
+  });
+}
+
+export function useRankings(leagueId: number | null, horizon: WaiverHorizon) {
+  return useQuery({
+    queryKey: keys.rankings(leagueId ?? 0, horizon),
+    enabled: leagueId != null,
+    queryFn: () =>
+      unwrap(
+        browserApi.GET("/api/v1/leagues/{league_id}/rankings", {
+          params: { path: { league_id: leagueId! }, query: { horizon } },
+        }),
+      ),
   });
 }

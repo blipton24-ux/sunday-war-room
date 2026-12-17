@@ -36,6 +36,24 @@ async def test_rosters_list_every_team_mine_first(
     assert (body["trade_deadline"], body["deadline_passed"]) == (10, False)
     some = body["teams"][0]["players"][0]
     assert some["points_per_week"] >= 0 and some["slot"]
+    # ADR-077: one last-starter level per position, so value - over is the same for all
+    levels: dict[str, set[float]] = {}
+    for t in body["teams"]:
+        for p in t["players"]:
+            if p["over_last_starter"] is not None:
+                level = round(p["points_per_week"] - p["over_last_starter"], 1)
+                levels.setdefault(p["player"]["position"], set()).add(level)
+    assert {"QB", "RB", "WR", "TE"} <= set(levels)
+    assert all(len(v) == 1 for v in levels.values()), levels
+    # ADR-077: one last-starter level per position, so value - over is the same for all
+    levels: dict[str, set[float]] = {}
+    for t in body["teams"]:
+        for p in t["players"]:
+            if p["over_last_starter"] is not None:
+                level = round(p["points_per_week"] - p["over_last_starter"], 1)
+                levels.setdefault(p["player"]["position"], set()).add(level)
+    assert {"QB", "RB", "WR", "TE"} <= set(levels)
+    assert all(len(v) == 1 for v in levels.values()), levels
 
 
 async def test_evaluate_a_trade_both_ways(

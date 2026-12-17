@@ -24,6 +24,12 @@ export default function AccuracyPage() {
               Only projections made <b className="text-ink">before kickoff</b> count, so nothing here uses
               hindsight.
             </p>
+            {a.weeks.some((w) => w.source === "backtest") && (
+              <p className="mt-2 text-sm text-ink-mid">
+                Weeks marked <b className="text-ink">backtest</b> are weeks the app wasn&apos;t running: their
+                projections were made afterwards, using only what was known before that week&apos;s games.
+              </p>
+            )}
           </Card>
           {a.n === 0 ? (
             <EmptyState icon={Target} title="No graded weeks yet">
@@ -58,7 +64,12 @@ export default function AccuracyPage() {
                 <Card className="p-0">
                   <Table
                     head={["Week", "Players", "Typical miss", "Inside range"]}
-                    rows={a.weeks.map((w) => [`Week ${w.week}`, String(w.n), `${f1(w.mae)} pts`, pct(w.coverage_80)])}
+                    rows={a.weeks.map((w) => [
+                      `Week ${w.week}${w.source === "backtest" ? " · backtest" : ""}`,
+                      String(w.n),
+                      `${f1(w.mae)} pts`,
+                      pct(w.coverage_80),
+                    ])}
                   />
                 </Card>
               </Section>
