@@ -111,6 +111,13 @@ def test_play_usage_counts_red_zone_and_goal_line_chances(monkeypatch: pytest.Mo
             "safety": 0,
             "defensive_two_point_conv": 0,
             "defensive_extra_point_conv": 0,
+            "home_team": "SF",
+            "away_team": "LA",
+            "touchdown": 0,
+            "td_team": None,
+            "interception": 0,
+            "punt_blocked": 0,
+            "field_goal_result": None,
         }
         return {**base, **kw}
 
@@ -152,7 +159,9 @@ def test_defense_counts_yards_allowed_two_point_returns_and_one_point_safeties()
         base = {"season": 2025, "season_type": "REG", "week": 3, "defteam": "SF",
                 "play_type": "run", "yards_gained": 0, "two_point_attempt": 0,
                 "extra_point_attempt": 0, "safety": 0, "defensive_two_point_conv": 0,
-                "defensive_extra_point_conv": 0}  # fmt: skip
+                "defensive_extra_point_conv": 0, "game_id": "g", "home_team": "SF",
+                "away_team": "LA", "posteam": "LA", "touchdown": 0, "td_team": None,
+                "interception": 0, "punt_blocked": 0, "field_goal_result": None}  # fmt: skip
         return {**base, **kw}
 
     plays = pl.DataFrame([
@@ -172,3 +181,49 @@ def test_defense_counts_yards_allowed_two_point_returns_and_one_point_safeties()
     assert out["SF"]["yards_allowed"] == 12 + 30 - 8 - 1
     assert out["SF"]["two_pt_returns"] == 1 and out["SF"]["one_pt_safeties"] == 1
     assert out["LA"]["yards_allowed"] == 5 and out["LA"]["two_pt_returns"] == 0
+
+
+def _td_play(**kw: object) -> dict[str, object]:
+    base = {"season": 2026, "season_type": "REG", "week": 2, "game_id": "g", "home_team": "NE",
+            "away_team": "PIT", "posteam": "PIT", "defteam": "NE", "play_type": "pass",
+            "yards_gained": 0, "two_point_attempt": 0, "extra_point_attempt": 0, "safety": 0,
+            "defensive_two_point_conv": 0, "defensive_extra_point_conv": 0, "touchdown": 1,
+            "td_team": "NE", "interception": 0, "punt_blocked": 0,
+            "field_goal_result": None}  # fmt: skip
+    return {**base, **kw}
+
+
+def test_return_touchdowns_by_kind() -> None:
+    """ADR-093 (M-40). On a kickoff nflverse lists the receiving team as having the ball."""
+    plays = pl.DataFrame([
+        _td_play(),  # a strip-sack returned: a fumble return
+        _td_play(interception=1),
+        _td_play(play_type="kickoff", posteam="NE", defteam="PIT"),  # returned for a TD
+        _td_play(play_type="kickoff", posteam="PIT", defteam="NE"),  # kicking team recovers
+        _td_play(play_type="punt"),  # punt returned
+        _td_play(play_type="punt", punt_blocked=1),
+        _td_play(play_type="field_goal", field_goal_result="blocked"),
+        _td_play(td_team="PIT"),  # the offense's own touchdown: not a return
+        _td_play(play_type="punt", td_team="PIT", posteam="PIT"),  # a muff the kickers recover
+    ])  # fmt: skip
+    kinds = nflverse.return_touchdowns(plays)
+    ne = sorted(kinds.filter(pl.col("team") == "NE")["kind"].to_list())
+    assert ne == ["blk_kick_tds", "blk_kick_tds", "fum_ret_tds", "fum_ret_tds", "int_tds",
+                  "kr_tds", "pr_tds"]  # fmt: skip
+    assert kinds.filter(pl.col("team") == "PIT")["kind"].to_list() == ["fum_ret_tds"]
+    assert set(kinds["opponent"]) == {"PIT", "NE"}
+
+
+def test_defense_counts_touchdowns_and_what_the_opponents_defense_scored() -> None:
+    plays = pl.DataFrame([
+        _td_play(),  # NE: a fumble returned for a touchdown against PIT's offense
+        _td_play(posteam="NE", defteam="PIT", td_team="PIT", interception=1),  # pick-six vs NE
+        _td_play(play_type="punt", posteam="NE", defteam="PIT", td_team="PIT"),  # vs NE's punt team
+        _td_play(posteam="NE", defteam="PIT", touchdown=0, td_team=None, safety=1),  # vs NE
+    ])  # fmt: skip
+    out = {r["team"]: r for r in nflverse.defense_counts(plays).to_dicts()}
+    assert out["NE"]["fum_ret_tds"] == 1 and out["NE"]["pbp_counts"] == 1
+    # only the pick-six and the safety came against NE's offense; the punt return counts as allowed
+    assert out["NE"]["opp_def_tds"] == 1 and out["NE"]["opp_safeties"] == 1
+    assert out["PIT"]["int_tds"] == 1 and out["PIT"]["pr_tds"] == 1
+    assert out["PIT"]["opp_def_tds"] == 1 and out["PIT"]["opp_safeties"] == 0

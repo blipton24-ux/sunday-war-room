@@ -57,6 +57,26 @@ def total(*names: str) -> Callable[[pd.DataFrame], pd.Series]:
     return f
 
 
+def from_pbp(
+    counted: Callable[[pd.DataFrame], pd.Series], otherwise: Callable[[pd.DataFrame], pd.Series]
+) -> Callable[[pd.DataFrame], pd.Series]:
+    """A team defense's game with play-by-play counts (`pbp_counts` = 1) uses `counted`; any other
+    row (a projection, an older game, a player) uses `otherwise` (ADR-093)."""
+
+    def f(df: pd.DataFrame) -> pd.Series:
+        has = col("pbp_counts")(df) == 1
+        return counted(df).where(has, otherwise(df))
+
+    return f
+
+
+# A team defense's touchdowns (ADR-093, backlog M-40). nflverse's `def_tds` leaves out fumble
+# returns, so a game's own play-by-play counts are used when it has them; a projection has only
+# the predicted totals.
+DEFENSE_TDS = from_pbp(total("int_tds", "fum_ret_tds", "blk_kick_tds"), col("def_tds"))
+RETURN_TDS = from_pbp(total("kr_tds", "pr_tds"), col("special_teams_tds"))
+
+
 @dataclass(frozen=True)
 class Rule:
     shape: Shape
@@ -113,7 +133,7 @@ SLEEPER_RULES: dict[str, Rule] = {
         total("rushing_fumbles_lost", "receiving_fumbles_lost", "sack_fumbles_lost")
     ),
     "fum_rec_td": per_unit(col("fumble_recovery_tds")),
-    "st_td": Rule("per_unit", col("special_teams_tds"), OFFENSE | DEFENSE),
+    "st_td": Rule("per_unit", RETURN_TDS, OFFENSE | DEFENSE),
     "kr_yd": per_unit(col("kickoff_return_yards")),
     "pr_yd": per_unit(col("punt_return_yards")),
     # tier bonuses
@@ -151,10 +171,10 @@ SLEEPER_RULES: dict[str, Rule] = {
     "int": per_unit(col("def_interceptions"), DEFENSE),
     "fum_rec": per_unit(col("fumble_recovery_opp"), DEFENSE),
     "ff": per_unit(col("def_fumbles_forced"), DEFENSE),
-    "def_td": per_unit(col("def_tds"), DEFENSE),
+    "def_td": per_unit(DEFENSE_TDS, DEFENSE),
     "safe": per_unit(col("def_safeties"), DEFENSE),
     "blk_kick": per_unit(total("def_fg_blocks", "def_punt_blocks", "def_pat_blocks"), DEFENSE),
-    "def_st_td": per_unit(col("special_teams_tds"), DEFENSE),
+    "def_st_td": per_unit(RETURN_TDS, DEFENSE),
     "pts_allow": per_unit(col("points_allowed"), DEFENSE),
     "pts_allow_0": pts_allowed(0, 0),
     "pts_allow_1_6": pts_allowed(1, 6),
@@ -196,7 +216,17 @@ def rule_for(key: str) -> Rule | None:
     return SLEEPER_RULES.get(key)
 
 
+def scored_rules(rules: Mapping[str, float]) -> Mapping[str, float]:
+    """The rules as scored: ESPN's per-position touchdown values folded into their group."""
+    if any(key.startswith("espn:") for key in rules):
+        from app.model.scoring_espn import fold_touchdown_overrides  # late: builds on this module
+
+        return fold_touchdown_overrides(rules)
+    return rules
+
+
 def check_rules(rules: Mapping[str, float]) -> RuleCheck:
+    rules = scored_rules(rules)
     supported: dict[str, float] = {}
     unsupported: dict[str, float] = {}
     for key, value in rules.items():
@@ -241,6 +271,7 @@ def score(
     rules are the same either way. Without `variance`, every row is one real game."""
     pts = pd.Series(0.0, index=df.index)
     position = df["position"]
+    rules = scored_rules(rules)
     overridden = _overridden_positions(rules)
     for key, value in check_rules(rules).supported.items():
         rule = rule_for(key)

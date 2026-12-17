@@ -340,16 +340,67 @@ PBP_COLUMNS = ("season", "season_type", "week", "game_id", "posteam", "fixed_dri
                "air_yards")  # fmt: skip
 USAGE_COLUMNS = ("rz_targets", "ez_targets", "rz_carries", "carries_in10", "carries_in5")
 # Defense counts the weekly team stats lack (P4 step 12, ADR-078): yards allowed, two-point tries
-# returned by the defense, one-point safeties on a try.
-DEFENSE_PBP_COLUMNS = ("season", "season_type", "week", "defteam", "play_type", "yards_gained",
-                       "two_point_attempt", "extra_point_attempt", "safety",
-                       "defensive_two_point_conv", "defensive_extra_point_conv")  # fmt: skip
-DEFENSE_COUNT_COLUMNS = ("yards_allowed", "two_pt_returns", "one_pt_safeties")
+# returned by the defense, one-point safeties on a try. Since ADR-093 (backlog M-40) also its
+# touchdowns by kind (nflverse's `def_tds` leaves out fumble returns), and the points the
+# opponent's defense scored against its offense, touchdowns and safeties on runs and passes
+# (ESPN leaves those out of points allowed). `pbp_counts` = 1 marks a row that has them: zeros
+# are not stored.
+DEFENSE_PBP_COLUMNS = ("season", "season_type", "week", "game_id", "home_team", "away_team",
+                       "posteam", "defteam", "play_type", "yards_gained", "two_point_attempt",
+                       "extra_point_attempt", "safety", "defensive_two_point_conv",
+                       "defensive_extra_point_conv", "touchdown", "td_team", "interception",
+                       "punt_blocked", "field_goal_result")  # fmt: skip
+TD_KINDS = ("int_tds", "fum_ret_tds", "blk_kick_tds", "kr_tds", "pr_tds")
+DEFENSE_COUNT_COLUMNS = ("yards_allowed", "two_pt_returns", "one_pt_safeties", *TD_KINDS,
+                         "opp_def_tds", "opp_safeties", "pbp_counts")  # fmt: skip
 SCRIMMAGE = ("run", "pass", "qb_kneel", "qb_spike")
 
 
 def _flag(name: str) -> pl.Expr:
     return pl.col(name).fill_null(0).cast(pl.Int64)
+
+
+def return_touchdowns(raw: pl.DataFrame) -> pl.DataFrame:
+    """Touchdowns a team scored without having the ball at the snap: team, season, week, game_id,
+    opponent, kind (one of TD_KINDS), and `on_offense`: scored against the opponent's offense (a
+    run or pass), not its kicking or return team. On a kickoff nflverse lists the receiving team
+    as having the ball; on a punt or field goal, the kicking team."""
+    td = raw.filter(
+        (pl.col("season_type") == "REG")
+        & (pl.col("touchdown").fill_null(0) == 1)
+        & pl.col("td_team").is_not_null()
+    )
+    own = pl.col("td_team") == pl.col("posteam")
+    kind = (
+        pl.when((pl.col("play_type") == "kickoff") & own).then(pl.lit("kr_tds"))
+        .when(pl.col("play_type") == "kickoff").then(pl.lit("fum_ret_tds"))  # kicking team
+        .when((pl.col("play_type") == "punt") & ~own & (_flag("punt_blocked") == 1))
+        .then(pl.lit("blk_kick_tds"))
+        .when((pl.col("play_type") == "punt") & ~own).then(pl.lit("pr_tds"))
+        .when(pl.col("play_type") == "punt").then(pl.lit("fum_ret_tds"))  # a muff, recovered
+        .when((pl.col("play_type") == "field_goal") & (pl.col("field_goal_result") == "blocked"))
+        .then(pl.lit("blk_kick_tds"))
+        .when(pl.col("play_type") == "field_goal").then(pl.lit("kr_tds"))  # a missed kick returned
+        .when(own).then(None)  # the offense's own touchdown
+        .when(_flag("interception") == 1).then(pl.lit("int_tds"))
+        .otherwise(pl.lit("fum_ret_tds"))
+    )  # fmt: skip
+    return (
+        td.with_columns(kind.alias("kind"))
+        .filter(pl.col("kind").is_not_null())
+        .select(
+            _canon("td_team").alias("team"),
+            pl.col("season").cast(pl.Int64),
+            pl.col("week").cast(pl.Int64),
+            "game_id",
+            pl.when(pl.col("td_team") == pl.col("home_team"))
+            .then(_canon("away_team"))
+            .otherwise(_canon("home_team"))
+            .alias("opponent"),
+            "kind",
+            pl.col("play_type").is_in(["run", "pass"]).alias("on_offense"),
+        )
+    )
 
 
 def defense_counts(raw: pl.DataFrame) -> pl.DataFrame:
@@ -358,7 +409,9 @@ def defense_counts(raw: pl.DataFrame) -> pl.DataFrame:
     `yards_allowed`: the offense's net yards against it, every scrimmage play that counted (runs,
     passes with sacks at their loss, kneels, spikes); penalty-wiped plays and tries left out, as
     in a box score's total yards. `two_pt_returns`: tries the defense took back for two points.
-    `one_pt_safeties`: safeties on a try, which score one point for the defense."""
+    `one_pt_safeties`: safeties on a try, which score one point for the defense. TD_KINDS: its
+    touchdowns by kind (`return_touchdowns`); `opp_def_tds` and `opp_safeties`: what the
+    opponent's defense scored against its offense on runs and passes (ADR-093)."""
     plays = raw.filter((pl.col("season_type") == "REG") & pl.col("defteam").is_not_null())
     tries = (pl.col("two_point_attempt").fill_null(0) == 1) | (
         pl.col("extra_point_attempt").fill_null(0) == 1
@@ -381,12 +434,49 @@ def defense_counts(raw: pl.DataFrame) -> pl.DataFrame:
             .cast(pl.Float64)
             .alias("one_pt_safeties"),
         )
-        .select(
-            "team",
-            pl.col("season").cast(pl.Int64),
-            pl.col("week").cast(pl.Int64),
-            *DEFENSE_COUNT_COLUMNS,
+        .with_columns(pl.col("season").cast(pl.Int64), pl.col("week").cast(pl.Int64))
+        .join(_touchdown_counts(raw), on=["team", "season", "week"], how="left")
+        .with_columns(
+            *(pl.col(c).fill_null(0.0) for c in (*TD_KINDS, "opp_def_tds", "opp_safeties")),
+            pl.lit(1.0).alias("pbp_counts"),
         )
+        .select("team", "season", "week", *DEFENSE_COUNT_COLUMNS)
+    )
+
+
+def _touchdown_counts(raw: pl.DataFrame) -> pl.DataFrame:
+    """Per team-week: its return touchdowns by kind, and what the opponent's defense scored
+    against its offense (touchdowns, and safeties outside a try)."""
+    tds = return_touchdowns(raw)
+    keys = ["team", "season", "week"]
+    tries = (_flag("two_point_attempt") == 1) | (_flag("extra_point_attempt") == 1)
+    safeties = (
+        raw.filter(
+            (pl.col("season_type") == "REG") & (_flag("safety") == 1) & ~tries
+            & pl.col("play_type").is_in(["run", "pass"]) & pl.col("posteam").is_not_null()
+        )
+        .group_by(_canon("posteam").alias("team"), pl.col("season").cast(pl.Int64),
+                  pl.col("week").cast(pl.Int64))
+        .agg(pl.len().cast(pl.Float64).alias("opp_safeties"))
+    )  # fmt: skip
+    mine = (
+        tds.group_by(keys)
+        .agg(*((pl.col("kind") == k).sum().cast(pl.Float64).alias(k) for k in TD_KINDS))
+    )  # fmt: skip
+    theirs = (
+        tds.filter(pl.col("on_offense"))
+        .group_by(pl.col("opponent").alias("team"), "season", "week")
+        .agg(pl.len().cast(pl.Float64).alias("opp_def_tds"))
+    )  # fmt: skip
+    schema = {"team": pl.String, "season": pl.Int64, "week": pl.Int64}
+    if mine.is_empty():
+        mine = pl.DataFrame(schema={**schema, **dict.fromkeys(TD_KINDS, pl.Float64)})
+    if theirs.is_empty():
+        theirs = pl.DataFrame(schema={**schema, "opp_def_tds": pl.Float64})
+    if safeties.is_empty():
+        safeties = pl.DataFrame(schema={**schema, "opp_safeties": pl.Float64})
+    return mine.join(theirs, on=keys, how="full", coalesce=True).join(
+        safeties, on=keys, how="full", coalesce=True
     )
 
 

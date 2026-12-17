@@ -225,11 +225,38 @@ def test_members_sharing_a_value_score_the_team_touchdown_total_once() -> None:
     assert pts("DEF", rules, def_tds=1) == 6.0  # one pick-six is 6 points, not 18
 
 
-def test_members_with_different_values_are_reported_not_guessed() -> None:
+def test_members_with_different_values_are_scored_by_kind() -> None:
+    """ADR-093: a defense's game counts its touchdowns by kind from play-by-play; a projection
+    (group total only) splits the total by each kind's historical share."""
     rules = expand_espn(items(INTTD=6, FRTD=4))
-    assert set(check_rules(rules).unsupported) == {"espn:INTTD", "espn:FRTD"}
-    assert pts("DEF", rules, def_tds=1) == 0.0
-    assert "touchdowns" in unsupported_reason("espn:INTTD")
+    assert check_rules(rules).unsupported == {}
+    assert pts("DEF", rules, pbp_counts=1, int_tds=1, fum_ret_tds=1) == 10.0
+    assert pts("DEF", rules, def_tds=1) == pytest.approx(6 * 0.577 + 4 * 0.354, abs=0.01)  # rounded
+
+
+def test_kinds_the_play_by_play_cannot_tell_apart_are_still_reported() -> None:
+    rules = expand_espn(items(INTTD=6, DEFRETTD=4))
+    assert list(check_rules(rules).unsupported) == ["espn:DEFRETTD"]
+    assert "touchdowns" in unsupported_reason("espn:DEFRETTD")
+
+
+def test_a_defense_game_uses_its_play_by_play_counts() -> None:
+    """M-40: fumble returns count as defense touchdowns, and points allowed leaves out 6 per
+    touchdown and 2 per safety the opponent's defense scored against the offense."""
+    rules = expand_espn(items(INTTD=6, FRTD=6, SK=1, PA14=1, PA22=0, PA28=-1))
+    nflverse = {"def_tds": 0, "def_sacks": 3, "points_allowed": 32}
+    assert pts("DEF", rules, **nflverse) == 3 - 1
+    counted = {**nflverse, "pbp_counts": 1, "fum_ret_tds": 1, "opp_def_tds": 1,
+               "opp_safeties": 1}  # fmt: skip
+    assert pts("DEF", rules, **counted) == 6 + 3 + 0  # 32 - 6 - 2 = 24 allowed: the 0 tier
+
+
+def test_per_position_touchdown_values_are_never_counted_twice() -> None:
+    """ESPN lists a D/ST value per kind beside the base; folded into the group when scoring."""
+    rules = {"espn:def_tds": 6.0, "espn:INTTD@DEF": 6.0, "espn:FRTD@DEF": 6.0}
+    assert pts("DEF", rules, pbp_counts=1, fum_ret_tds=1) == 6.0
+    mixed = {"espn:def_tds": 6.0, "espn:INTTD@DEF": 6.0, "espn:FRTD@DEF": 4.0}
+    assert pts("DEF", mixed, pbp_counts=1, int_tds=1, fum_ret_tds=1) == 10.0
 
 
 def test_special_teams_touchdowns_score_for_players_and_defenses() -> None:
