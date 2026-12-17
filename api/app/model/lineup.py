@@ -151,6 +151,7 @@ INELIGIBLE = -1e6  # an ineligible pairing; never chosen while any eligible opti
 
 CHANCE_LINE = 0.5  # under this chance to play, ranked by the chance-weighted value
 STATUS_LEAD = timedelta(minutes=90)  # inactives are named this long before kickoff
+MIN_SWAP_GAIN = 0.5  # points: smaller swaps are noise against a range of about +/-8 (ADR-126)
 FLEX_SLOTS = frozenset({"FLEX", "SUPER_FLEX", "REC_FLEX", "WRRB_FLEX"})
 FLEX_BONUS = 1e-3  # a tie-break only: far below any real difference in points
 CURRENT_BONUS = 1e-6  # keep the current starter when everything else is equal
@@ -265,11 +266,20 @@ def optimal_lineup(roster_slots: Sequence[str], players: Sequence[LineupPlayer])
         if pid is not None and by_id[pid].current_slot in ELIGIBLE
         and by_id[pid].current_slot != slot and not by_id[pid].locked
     ]  # fmt: skip
+    swaps = suggest_swaps(starting, assigned, players, values)
+    # ADR-126: a swap under MIN_SWAP_GAIN is noise. Leave it out, and with it the move that only
+    # made room for it (the starter moving into the benched player's slot from the incoming one's).
+    hidden = [s for s in swaps if s.gain < MIN_SWAP_GAIN]
+    slot_of = {pid: slot for slot, pid in slots if pid is not None}
+    moves = [
+        m for m in moves
+        if not any(m.to_slot == s.slot and m.from_slot == slot_of.get(s.player_in) for s in hidden)
+    ]  # fmt: skip
     return LineupResult(
         slots=slots,
         current_points=round(current_points, 2),
         optimal_points=round(optimal_points, 2),
-        swaps=suggest_swaps(starting, assigned, players, values),
+        swaps=[s for s in swaps if s.gain >= MIN_SWAP_GAIN],
         moves=moves,
         plans=_plans(starting, assigned, players, decided, late),
     )

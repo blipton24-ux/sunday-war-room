@@ -531,7 +531,7 @@ async def player_projection_view(
                     PlayerWeekStats.week < week,
                 )
                 .order_by(PlayerWeekStats.week.desc())
-                .limit(4)
+                .limit(5)  # the last 5 games, as the player sheet shows them (ADR-128)
             )
         ).all()
         if rows:

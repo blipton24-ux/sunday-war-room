@@ -151,6 +151,31 @@ def test_optimal_lineup_fills_flex_with_best_remaining_and_pairs_swaps() -> None
     assert all(s.gain > 0 for s in res.swaps)
 
 
+def test_swaps_under_half_a_point_are_not_suggested() -> None:
+    """ADR-126: a +0.3 swap is noise and is left out; a +0.7 swap is still worth showing."""
+    slots = ["RB", "WR", "BN", "BN"]
+    roster = [P(1, "RB", 10, "RB"), P(2, "WR", 10, "WR"), P(3, "RB", 10.3), P(4, "WR", 10.7)]
+    res = optimal_lineup(slots, roster)
+    assert [(s.player_in, s.player_out) for s in res.swaps] == [(4, 2)]
+
+
+def test_a_move_that_only_served_a_hidden_swap_is_dropped() -> None:
+    """Starting RB 3 (+0.2) means moving WR 2 from FLEX to WR; both are left out together."""
+    slots = ["WR", "FLEX", "BN", "BN"]
+    roster = [P(1, "WR", 5, "WR"), P(2, "WR", 10, "FLEX"), P(3, "RB", 5.2)]
+    res = optimal_lineup(slots, roster)
+    assert res.swaps == [] and res.moves == []
+
+
+def test_a_move_for_a_shown_swap_stays() -> None:
+    """Out WR 1 replaced by RB 3: RB 3 takes FLEX and WR 2 moves from FLEX to WR (ADR-128)."""
+    slots = ["WR", "FLEX", "BN", "BN"]
+    roster = [P(1, "WR", 0, "WR"), P(2, "WR", 10, "FLEX"), P(3, "RB", 8)]
+    res = optimal_lineup(slots, roster)
+    assert [(s.slot, s.player_in, s.player_out) for s in res.swaps] == [("WR", 3, 1)]
+    assert [(m.player_id, m.from_slot, m.to_slot) for m in res.moves] == [(2, "FLEX", "WR")]
+
+
 def test_overlapping_flex_where_greedy_would_be_wrong() -> None:
     """REC_FLEX takes WR/TE, WRRB_FLEX takes WR/RB. Best: TE->REC, WR->WRRB (30)."""
     slots = ["WRRB_FLEX", "REC_FLEX", "BN", "BN"]
