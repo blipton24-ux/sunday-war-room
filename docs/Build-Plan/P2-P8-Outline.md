@@ -24,6 +24,7 @@ Decided and planned, restarted 2026-11-14: [P4 Build Plan](P4-Build-Plan.md) ([A
 - **Strategy tendencies** (new scope): decide what a manager's tendencies are measured from, where badges and nudges appear, and whether anything is reused from earlier projects (ADR-002).
 
 ## P6 — UI/UX overhaul
+Runs before P5 ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)), phone-first; every screen goes through [the loop](../Process.md).
 - Decide the scope: which screens change, navigation for the features P3–P5 added, design-system cleanup. Any change to the flat Sunday War Room look ([ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md)) is an owner decision.
 - Open UI rows in the [Improvement Backlog](Improvement-Backlog.md) are the starting list.
 - Accessibility stays at WCAG 2.1 AA ([ADR-041](../Decisions/ADR-041-Accessibility-Standard.md)); E2E tests updated with the screens.

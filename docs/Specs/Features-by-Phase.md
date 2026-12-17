@@ -5,7 +5,9 @@ tags: [spec, product, planning]
 ---
 # Features by Phase
 
-Phasing: [ADR-009](../Decisions/ADR-009-Phasing.md). Each phase ships working and passing CI. Order after P2 ([ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)): P3 ESPN, P4 improved model, P5 AI assistant + strategy tendencies, P6 UI/UX overhaul, P7 Yahoo, P8 deploy + push alerts.
+Phasing: [ADR-009](../Decisions/ADR-009-Phasing.md). Each phase ships working and passing CI. Order after P2 ([ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md), [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)): P3 ESPN, P4 improved model, **P6 UI/UX overhaul (next)**, P5 AI assistant + strategy tendencies, P7 Yahoo, P8 deploy + push alerts. P6 runs before P5; the numbers stay.
+
+**Status (2026-12-17):** P1-P4 built and merged into `main`. P6 is next.
 
 ## P1 — Sleeper MVP
 - **Accounts:** sign in with Google or an email magic link; profile; sign out; delete account.
@@ -25,15 +27,15 @@ Phasing: [ADR-009](../Decisions/ADR-009-Phasing.md). Each phase ships working an
 - **Live game day** ([ADR-044](../Decisions/ADR-044-Live-Data-Sources.md), [ADR-045](../Decisions/ADR-045-Live-Delivery-Polling.md)): scores, player game status, live projected finals and win chance, re-fetched every 30–60 s while games are live.
 - **Any league** ([ADR-046](../Decisions/ADR-046-Any-League-Settings.md)): every waiver type, roster format and scoring setup. Plan: [P2 Build Plan](../Build-Plan/P2-Build-Plan.md).
 
-## P3 — ESPN (next)
+## P3 — ESPN (built, merged 2026-11-14)
 Plan: [P3 Build Plan](../Build-Plan/P3-Build-Plan.md).
 - **Connect by league link** ([ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md)): public leagues connect with no login; private leagues use a guided screen to paste the two ESPN cookies, after which the user's leagues are listed and their team preselected. Phones get an "email me a link to finish on a computer" button.
 - **Encrypted credentials** ([ADR-052](../Decisions/ADR-052-Credential-Encryption.md)); expired cookies pause only that user's league and show a reconnect banner.
 - **Our own ESPN client** ([ADR-053](../Decisions/ADR-053-ESPN-Client-Own-Code.md)) with ESPN's scoring rules (every rule scored or explicitly reported as unsupported); head-to-head points leagues.
 - Every existing feature (lineup, matchup, waivers, trades, live) works on an ESPN league.
 
-## P4 — Improved model projections
-A machine-learning projection model ([ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)): XGBoost predicts each player's stats from a table of signals known before kickoff (role, team volume, betting market, opponent, injuries and depth), and each league's own scoring turns them into points, with ranges and plain "why this number" factors. It ships only if it beats the current model on four held-out seasons and the current season's weeks ([ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)). Plan: [P4 Build Plan](../Build-Plan/P4-Build-Plan.md). Smarter rest-of-season projections, IDP players and dynasty/keeper value are later.
+## P4 — Improved model projections (built, merged 2026-12-17)
+A machine-learning projection model ([ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)): XGBoost predicts each player's stats from a table of signals known before kickoff (role, team volume, betting market, opponent, injuries and depth), and each league's own scoring turns them into points, with ranges and plain "why this number" factors. It ships only if it beats the current model on four held-out seasons and the current season's weeks ([ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)). Plan: [P4 Build Plan](../Build-Plan/P4-Build-Plan.md). Shipped as model 2.1.0 for every position ([ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md), [ADR-088](../Decisions/ADR-088-P4-Kickers-And-Defenses-2-1-0.md)), with rest-of-season projections, ranges per projection band, player news, the chance a player plays, and a **Rankings** screen ([ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md)). IDP players and dynasty/keeper value are later.
 
 ## P5 — AI assistant + strategy tendencies
 - **Chat tab:** Claude agent with read-only tools over Sunday War Room data plus news search (RAG) ([ADR-018](../Decisions/ADR-018-AI-Agent-With-RAG.md)).
@@ -41,8 +43,8 @@ A machine-learning projection model ([ADR-060](../Decisions/ADR-060-P4-Machine-L
 - Per-user daily message limit; conversation history.
 - **Strategy tendencies** (new scope): a manager's habits shown as badges and nudges. What it measures and where it appears are decided in the P5 plan.
 
-## P6 — UI/UX overhaul
-A full design pass over every screen so the app presents everything P1–P5 added coherently. Scope decided in the P6 plan.
+## P6 — UI/UX overhaul (next)
+A full design pass over every screen, button and the theme, phone-first so a store app later needs no redesign ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)). Each screen goes through [the loop](../Process.md), starting with its spec. Scope decided in the P6 plan.
 
 ## P7 — Yahoo
 Yahoo adapter: OAuth "Sign in with Yahoo", token refresh (stored encrypted), Yahoo scoring coverage. Built right before deployment because Yahoo's sign-in needs an https return address and a real Yahoo league to verify against ([ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)).

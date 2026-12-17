@@ -95,6 +95,8 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-091 Rankings value on an S-curve](ADR-091-P4-Rankings-Value-On-An-S-Curve.md): the 0-100 value on an S-curve whose middle sits a quarter of the best edge above the last starter (replaces ADR-090's log curve)
 - [ADR-092 Ranges per projection band](ADR-092-P4-Ranges-Per-Projection-Band.md): range spreads fitted per projected-points band for QB/RB/WR/TE, so an 80% range holds about 80% at every size (M-39)
 - [ADR-093 Defense scoring from play-by-play](ADR-093-P4-Defense-Scoring-From-Play-By-Play.md): defense touchdowns by kind and ESPN's points allowed counted from play-by-play; 290 of 293 games match ESPN (M-40)
+- [ADR-094 One loop and note templates](ADR-094-One-Loop-Process-And-Note-Templates.md): every piece of work goes Shape → Decide → Design → Build → Review → Test → Ship → Learn, one tool per step; every note starts from a template
+- [ADR-095 P6 UI before P5](ADR-095-P6-UI-Before-P5.md): the UI/UX overhaul runs next, phone-first, then the AI assistant; phase numbers unchanged
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in
