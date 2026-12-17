@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 
 import { Chip } from "@/components/ui/primitives";
@@ -10,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { f1, signed } from "@/lib/format";
 import { explanation, headlinePoints, injuryLabel, rangeStyle, vibe } from "@/lib/insights";
 import { positionLabel, positionText } from "@/lib/positions";
-import { espnLogo } from "@/lib/images";
+import { teamChipColor } from "@/lib/teams";
 
 import { PlayerAvatar } from "./avatar";
 import { RangeBar } from "./range-bar";
@@ -59,7 +58,7 @@ export function PlayerRow({
   return (
     <div
       className={cn(
-        "animate-fade-up relative overflow-hidden rounded-[1.25rem] bg-raised transition-colors hover:bg-overlay",
+        "animate-fade-up relative overflow-hidden rounded-[10px] bg-raised transition-colors hover:bg-overlay",
         open && "bg-overlay",
         dim && !open && "opacity-75",
       )}
@@ -81,16 +80,14 @@ export function PlayerRow({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[0.95rem] font-semibold">{player.name}</span>
           <span className="mt-1 flex items-center gap-1.5 text-[0.72rem]">
-            {player.nfl_team && player.position !== "DEF" && (
-              <Image src={espnLogo(player.nfl_team)} alt="" width={14} height={14} className="size-3.5 object-contain" />
-            )}
             <b className={positionText(player.position)}>{positionLabel(player.position)}</b>
-            <span className="truncate text-ink-faint">
-              {player.nfl_team} {player.opponent ?? "BYE"}
+            {player.nfl_team && <TeamChip team={player.nfl_team} />}
+            <span className="truncate text-ink-lo">
+              {player.opponent ?? "BYE"}
               {player.game_detail && player.game_status === "in_progress" && <> · {player.game_detail}</>}
             </span>
             {player.has_ball && (
-              <span className="size-1.5 shrink-0 rounded-full bg-accent" title="His team has the ball" aria-label="has the ball" />
+              <span className="size-1.5 shrink-0 rounded-full bg-brand" title="His team has the ball" aria-label="has the ball" />
             )}
             {injury && <Tag tone="warn">{injury}</Tag>}
             {player.news?.this_week && (
@@ -126,7 +123,7 @@ export function PlayerRow({
           </div>
 
           {(player.news || player.practice) && (
-            <div className="mt-3 rounded-xl bg-high px-3 py-2 text-[0.75rem]">
+            <div className="mt-3 rounded-md bg-high px-3 py-2 text-[0.75rem]">
               {player.practice && (
                 <p className="text-ink-lo">
                   Last practice: <b className="text-ink-mid">{player.practice}</b>
@@ -213,7 +210,7 @@ export function PlayerRow({
                   <p className="mb-1.5 text-[0.7rem] font-semibold text-sea">Recent games</p>
                   <div className="flex gap-1.5">
                     {detail.data.recent_games.map((g) => (
-                      <span key={g.week} className="rounded-xl bg-high px-2.5 py-1.5 text-center">
+                      <span key={g.week} className="rounded-md bg-high px-2.5 py-1.5 text-center">
                         <span className="stat block text-sm">{f1(g.points)}</span>
                         <span className="text-[0.62rem] text-ink-lo">
                           Wk {g.week} {g.opponent ?? ""}
@@ -239,12 +236,28 @@ export function PlayerRow({
 
 function Tag({ tone, children }: { tone: "warn" | "neutral" | "good" | "bad"; children: React.ReactNode }) {
   const cls = {
-    warn: "bg-warn/15 text-warn",
-    neutral: "bg-high text-ink-lo",
-    good: "bg-good/15 text-good",
-    bad: "bg-bad/15 text-bad",
+    warn: "border-current text-warn",
+    neutral: "border-line text-ink-lo",
+    good: "border-current text-good",
+    bad: "border-current text-bad",
   }[tone];
-  return <span className={cn("rounded-full px-1.5 text-[0.62rem] font-bold leading-4", cls)}>{children}</span>;
+  return (
+    <span className={cn("rounded-sm border-[1.5px] px-1 text-[0.62rem] font-bold leading-[14px]", cls)}>
+      {children}
+    </span>
+  );
+}
+
+/** The NFL team's code on its color (ADR-113): no league logos, readable at 0.62rem. */
+function TeamChip({ team }: { team: string }) {
+  return (
+    <span
+      className="shrink-0 rounded-[3px] px-1 font-display text-[0.62rem] font-extrabold leading-[15px] text-white"
+      style={{ backgroundColor: teamChipColor(team) }}
+    >
+      {team}
+    </span>
+  );
 }
 
 /** "Nov 30" for a news note's date. */

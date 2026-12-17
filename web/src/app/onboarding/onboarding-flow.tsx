@@ -65,7 +65,7 @@ function PlatformStep({ onPick }: { onPick: (platform: Platform) => void }) {
         <p className="eyebrow">Connect a league</p>
         <h1 className="page-title">Where do you play?</h1>
         <p className="mt-2 text-sm text-ink-lo">
-          Sunday War Room only reads your leagues. It never changes your lineup or touches your
+          No Huddle only reads your leagues. It never changes your lineup or touches your
           roster.
         </p>
       </div>
@@ -99,9 +99,9 @@ function PlatformCard({
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-16 flex-col items-start gap-0.5 rounded-[1.25rem] bg-raised p-4 text-left shadow-card hover:accent-ring"
+      className="flex min-h-16 flex-col items-start gap-0.5 rounded-[10px] bg-raised p-4 text-left shadow-card hover:accent-ring"
     >
-      <span className="font-display text-lg font-extrabold [font-stretch:112%]">{name}</span>
+      <span className="font-display text-lg font-extrabold">{name}</span>
       <span className="text-sm text-ink-lo">{note}</span>
     </button>
   );

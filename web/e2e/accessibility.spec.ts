@@ -14,7 +14,7 @@ import { expect, test } from "@playwright/test";
 const OUT = "e2e/.results/a11y";
 
 const SCREENS: [path: string, ready: RegExp][] = [
-  ["/", /^Week 9$/],
+  ["/", /^Home$/],
   ["/lineup", /^Lineup$/],
   ["/matchup", /^Matchup$/],
   ["/accuracy", /^Accuracy$/],
@@ -61,3 +61,29 @@ for (const theme of ["dark", "light"] as const) {
     }
   });
 }
+
+// ADR-105: keyboard focus is always visible, and reduced motion turns animation off.
+test("keyboard focus shows a ring", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+  await page.keyboard.press("Tab");
+  const outline = await page.evaluate(() => {
+    const el = document.activeElement as HTMLElement;
+    const s = getComputedStyle(el);
+    return { style: s.outlineStyle, width: parseFloat(s.outlineWidth) };
+  });
+  expect(outline.style).toBe("solid");
+  expect(outline.width).toBeGreaterThanOrEqual(2);
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+  test("animations are switched off", async ({ page }) => {
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup" })).toBeVisible();
+    const longest = await page.evaluate(() =>
+      Math.max(0, ...[...document.querySelectorAll("*")].map((el) => parseFloat(getComputedStyle(el).animationDuration) || 0)),
+    );
+    expect(longest).toBeLessThan(0.01);
+  });
+});

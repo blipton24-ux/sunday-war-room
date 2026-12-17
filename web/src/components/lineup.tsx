@@ -36,7 +36,7 @@ export function LineupCheck({ lineup }: { lineup: Lineup }) {
         {lineup.swaps.map((s) => (
           <div
             key={`${s.player_in.player_id}-${s.player_out?.player_id ?? "empty"}`}
-            className="mt-2 flex items-center gap-2.5 rounded-[14px] bg-overlay px-2.5 py-2 text-sm"
+            className="mt-2 flex items-center gap-2.5 rounded-md bg-overlay px-2.5 py-2 text-sm"
           >
             <PlayerAvatar
               name={s.player_in.name}
@@ -56,7 +56,7 @@ export function LineupCheck({ lineup }: { lineup: Lineup }) {
           </div>
         ))}
         {lineup.moves.map((m) => (
-          <p key={`move-${m.player.player_id}`} className="mt-2 rounded-[14px] bg-overlay px-2.5 py-2 text-sm">
+          <p key={`move-${m.player.player_id}`} className="mt-2 rounded-md bg-overlay px-2.5 py-2 text-sm">
             Move <b>{lastName(m.player.name)}</b> to <b>{m.to_slot.replace("_", " ")}</b>: if he is ruled
             out late, more positions can replace him there.
           </p>
@@ -64,7 +64,7 @@ export function LineupCheck({ lineup }: { lineup: Lineup }) {
         {lineup.questionable.map((q) => (
           <p
             key={`q-${q.player.player_id}`}
-            className="mt-2 rounded-[14px] bg-warn/10 px-2.5 py-2 text-sm text-ink"
+            className="mt-2 rounded-md bg-warn/10 px-2.5 py-2 text-sm text-ink"
           >
             {q.advice}
           </p>
@@ -86,7 +86,7 @@ function Poster({ p, rank }: { p: Line; rank: number }) {
   const v = vibe(p);
   return (
     <div
-      className="animate-fade-up relative h-[184px] shrink-0 basis-[136px] snap-start overflow-hidden rounded-[1.25rem] bg-raised shadow-card"
+      className="animate-fade-up relative h-[184px] shrink-0 basis-[136px] snap-start overflow-hidden rounded-[10px] bg-raised shadow-card"
       style={{ animationDelay: `${rank * 50}ms` }}
     >
       <div className="absolute inset-x-0 top-0 h-[118px] overflow-hidden" style={{ background: color }}>

@@ -25,7 +25,7 @@ import { StepTitle } from "./steps";
 import type { Offer } from "./types";
 
 const inputClass =
-  "min-h-12 rounded-[14px] bg-raised px-4 text-base outline-none ring-accent/50 placeholder:text-ink-faint focus:ring-2";
+  "min-h-12 rounded-md border border-line bg-raised px-4 text-base placeholder:text-ink-lo";
 
 // --------------------------------------------------------------------------- 1a: league link
 /**
@@ -207,7 +207,7 @@ function CookieForm({
           width={640}
           height={300}
           unoptimized
-          className="w-full rounded-xl"
+          className="w-full rounded-md"
         />
       </Card>
 
@@ -296,7 +296,7 @@ function NeedsComputer({ onContinue }: { onContinue: () => void }) {
     <>
       <StepTitle step={1} title="Finish this on a computer">
         Connecting a private ESPN league means copying two values from your browser&apos;s developer
-        tools, and a phone can&apos;t do that. Open Sunday War Room on a computer where you&apos;re
+        tools, and a phone can&apos;t do that. Open No Huddle on a computer where you&apos;re
         signed in to ESPN to finish.
       </StepTitle>
       <Card className="flex flex-col gap-3">

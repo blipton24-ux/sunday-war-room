@@ -97,6 +97,27 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-093 Defense scoring from play-by-play](ADR-093-P4-Defense-Scoring-From-Play-By-Play.md): defense touchdowns by kind and ESPN's points allowed counted from play-by-play; 290 of 293 games match ESPN (M-40)
 - [ADR-094 One loop and note templates](ADR-094-One-Loop-Process-And-Note-Templates.md): every piece of work goes Shape → Decide → Design → Build → Review → Test → Ship → Learn, one tool per step; every note starts from a template
 - [ADR-095 P6 UI before P5](ADR-095-P6-UI-Before-P5.md): the UI/UX overhaul runs next, phone-first, then the AI assistant; phase numbers unchanged
+- [ADR-096 Slim phone header](ADR-096-P6-Slim-Phone-Header.md): Slim header
+- [ADR-097 Chat tab hidden until P5](ADR-097-P6-Chat-Tab-Hidden-Until-P5.md): Chat is hidden in P6: the bottom bar is Home · Lineup · Matchup · More
+- [ADR-098 One player sheet for every player tap](ADR-098-P6-Player-Sheet.md): Tapping any player anywhere opens one player sheet over the current screen (range, reasons, news, points over the last starter), pulled up to full height and swiped down to return
+- [ADR-099 Five shared screen states](ADR-099-P6-Shared-Screen-States.md): Every screen uses five shared patterns: loading, grey shapes laid out like the content (no spinners); empty, one sentence on why and one action; error, what failed and Retry, keeping the last data on screen; stale or syncing, a quiet "as of 10:42" line; partial, each section loads on its own
+- [ADR-100 Offline: keep data while the app is open](ADR-100-P6-Offline-Keeps-Data-While-Open.md): While the app is open, losing signal keeps the last numbers on screen with the "as of" line ([ADR-099](ADR-099-P6-Shared-Screen-States.md))
+- [ADR-101 Theme follows the phone's setting](ADR-101-P6-Theme-Follows-The-Phone.md): The app follows the phone's light or dark setting, with an override (light, dark, match phone) in Settings
+- [ADR-102 Cards only for things you act on](ADR-102-P6-Cards-Only-For-Things-You-Act-On.md): A card is used only for something you act on or that stands alone (the matchup scoreboard, a suggested swap, a trade idea)
+- [ADR-103 DESIGN.md holds the design tokens](ADR-103-P6-DESIGN-md-Holds-The-Tokens.md): `FFCC/DESIGN.md` holds the exact values (colors, fonts, spacing, radii); the [Design System spec](../Specs/Design-System.md) holds the reasons and links to it
+- [ADR-104 Desktop: a sidebar and two columns](ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md): On desktop the app uses a left sidebar for navigation and two columns where they help; the player sheet opens as a right-hand panel
+- [ADR-105 Five accessibility basics in the design system](ADR-105-P6-Accessibility-Basics.md): The design system adds: visible focus rings in the palette; live scores announced politely to screen readers; animation off under the phone's reduce-motion setting; layouts that work at 200% text zoom; nothing shown by color alone
+- [ADR-106 The app is named No Huddle](ADR-106-P6-Name-No-Huddle.md): product name No Huddle; the repo is renamed at launch after the name checks
+- [ADR-107 The brand color is Volt](ADR-107-P6-Brand-Color-Volt.md): Volt `#C8F031` is the brand color, used sparingly with dark text
+- [ADR-108 Laminate and graphite neutrals](ADR-108-P6-Laminate-And-Graphite-Neutrals.md): laminate light and graphite dark neutrals; START, SIT, CLOSE colors always with their word
+- [ADR-109 Fonts: Schibsted Grotesk and Source Sans 3](ADR-109-P6-Fonts-Schibsted-Grotesk-And-Source-Sans-3.md): Schibsted Grotesk for display, Source Sans 3 with tabular numbers for text
+- [ADR-110 Shapes, spacing and motion](ADR-110-P6-Shapes-Spacing-And-Motion.md): small corners, compact spacing, minimal motion with one authored moment
+- [ADR-111 The logo is leaning arrowheads on a Volt tile](ADR-111-P6-Logo-Leaning-Arrowheads.md): two heavy arrowheads leaning 14°, ink on Volt; SVG masters in `design/logo/`
+- [ADR-112 App shell: a slim score strip on every screen](ADR-112-P6-App-Shell-Score-Strip.md): score, LIVE/PROJ and win chance on top; league and week under the page title; amends ADR-096
+- [ADR-113 NFL teams shown as color chips](ADR-113-P6-Team-Color-Chips.md): team code on a chip in its main color; no logos, no fantasy pictures
+- [ADR-114 "What this number means" sheet: short and plain](ADR-114-P6-Number-Sheet-Short-And-Plain.md): labelled lines for projection, range, why, frozen at kickoff
+- [ADR-115 Shared parts and screen states](ADR-115-P6-Shared-Parts-And-States.md): buttons, inputs, loading, empty, error, stale, offline, unscored rules, league switcher
+- [ADR-116 Big scores use proportional figures](ADR-116-P6-Big-Scores-Proportional-Figures.md): the big scoreboard number reads "106.3"; every other number stays tabular
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

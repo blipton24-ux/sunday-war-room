@@ -7,7 +7,7 @@ import { expect, test } from "@playwright/test";
 test.describe("Live game day", () => {
   test("the matchup shows it's live, with the game clock and points so far", async ({ page }) => {
     await page.goto("/matchup");
-    await expect(page.getByText(/Week 9 · live, updated/)).toBeVisible();
+    await expect(page.getByText(/live, updated/)).toBeVisible();
     await expect(page.getByText(/4:12 - 3rd/).first()).toBeVisible(); // Chase's game clock
     await expect(page.getByText(/Game clocks are unavailable/)).toHaveCount(0);
   });

@@ -2,22 +2,36 @@
 
 import { LeagueProvider } from "@/components/league-context";
 
-import { Header } from "./header";
-import { BottomNav, PillNav } from "./nav";
+import { ScoreStrip } from "./header";
+import { BottomNav, Sidebar } from "./nav";
+import { OfflineBanner } from "./offline-banner";
 import { PreviewBanner } from "./preview-banner";
+import { PullToRefresh } from "./pull-to-refresh";
 import { ReconnectBanner } from "./reconnect-banner";
 
+/**
+ * The app shell (ADR-112): on a phone, the score strip on top, the page, and four tabs at the
+ * bottom; from 1024 px, a sidebar on the left and the score strip over the page (ADR-104).
+ */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <LeagueProvider>
-      <Header />
-      <PillNav />
-      <ReconnectBanner />
-      <PreviewBanner />
-      <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-28 pt-3.5 sm:pb-10">
-        {children}
-      </main>
+      <div className="lg:flex">
+        <Sidebar />
+        <div className="min-w-0 flex-1">
+          <ScoreStrip />
+          <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 empty:hidden">
+            <OfflineBanner />
+            <ReconnectBanner />
+            <PreviewBanner />
+          </div>
+          <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-28 pt-3.5 lg:pb-10">
+            {children}
+          </main>
+        </div>
+      </div>
       <BottomNav />
+      <PullToRefresh />
     </LeagueProvider>
   );
 }

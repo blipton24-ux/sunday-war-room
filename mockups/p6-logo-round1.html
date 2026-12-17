@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · 10 logo options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--volt:#C8F031;--ink:#12140F;--lam:#EEF0EA;--gra:#101210;--gra2:#1B1E1A;--muted:#5B6157;--line:#D8DCD3}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Source Sans 3",sans-serif;background:var(--lam);color:var(--ink);padding:0 0 60px}
+  .bar{background:#0b0c0a;color:#EEF1EA;padding:18px 32px}
+  .bar h1{font:800 1.3rem "Schibsted Grotesk"}
+  .bar p{color:#9AA196;margin-top:4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr));gap:22px;padding:26px 32px;max-width:1800px;margin:0 auto}
+  .opt{background:#fff;border:1px solid var(--line);border-radius:10px;padding:18px}
+  .opt h2{font:800 1.15rem "Schibsted Grotesk";display:flex;gap:10px;align-items:baseline}
+  .opt h2 span{font:800 .9rem "Schibsted Grotesk";background:var(--ink);color:var(--volt);border-radius:4px;padding:2px 7px}
+  .opt .idea{color:var(--muted);font-size:.92rem;margin:3px 0 14px;min-height:2.6em}
+  .icons{display:flex;gap:14px;align-items:flex-end}
+  .tile{border-radius:8px;padding:14px;display:flex;align-items:flex-end;gap:12px}
+  .tile.l{background:var(--lam)} .tile.d{background:var(--gra)}
+  .tile svg{display:block}
+  .sizes{display:flex;flex-direction:column;gap:6px;font-size:.72rem;color:var(--muted);margin-left:auto}
+  .sizes div{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+  .hdrs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .hdr{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;min-height:52px}
+  .hdr.l{background:#fff;border:1px solid var(--line);color:var(--ink)} .hdr.d{background:var(--gra2);color:#EEF1EA}
+  .wm{font:800 1.08rem "Schibsted Grotesk";letter-spacing:-.01em;white-space:nowrap}
+  .tab{margin-left:auto;font-size:.75rem;color:#9AA196;display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div class="bar"><h1>No Huddle · 10 logo options</h1><p>Each shown as the app icon (light and dark home screens), at 48, 32 and 16 px (browser tab), and in the app header in light and dark. Volt #C8F031, ink #12140F, Schibsted Grotesk.</p></div>
+<div class="grid" id="grid"></div>
+<script>
+const V="#C8F031",I="#12140F",G="#12140F",L="#EEF0EA";
+const sq=(fill,inner)=>`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="${fill}"/>${inner}</svg>`;
+const txt=(t,size,fill,y=32,x=32,ls="-1")=>`<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Schibsted Grotesk" font-weight="900" font-size="${size}" letter-spacing="${ls}" fill="${fill}">${t}</text>`;
+const opts=[
+ {n:"NH monogram",idea:"The simplest mark: bold NH on a Volt square. Reads at every size; what the previews used.",
+  svg:sq(V,txt("NH",27,I,33))},
+ {n:"Line of scrimmage",idea:"N and H split by a line: the line of scrimmage where a no-huddle play gets called.",
+  svg:sq(V,txt("N",26,I,33,18)+`<rect x="30.5" y="13" width="3" height="38" fill="${I}"/>`+txt("H",26,I,33,46))},
+ {n:"Wristband",idea:"The quarterback's play-call wristband: a grid of plays, one lit up. The call, at a glance.",
+  svg:sq(V,`<rect x="26" y="4" width="12" height="56" fill="${I}" opacity=".22"/><rect x="11" y="17" width="42" height="30" rx="5" fill="${I}"/>`+
+   [[15,21],[28,21],[41,21],[15,33],[28,33],[41,33]].map(([x,y],i)=>`<rect x="${x}" y="${y}" width="9" height="9" rx="1.5" fill="${i===4?V:L}" opacity="${i===4?1:.9}"/>`).join(''))},
+ {n:"X and O",idea:"Playbook notation: an O, an X and the arrow that wins the matchup. Instantly 'football strategy'.",
+  svg:sq(V,`<circle cx="19" cy="44" r="7.5" fill="none" stroke="${I}" stroke-width="4.5"/><path d="M38 14 L52 28 M52 14 L38 28" stroke="${I}" stroke-width="4.5" stroke-linecap="square"/><path d="M25 37 Q30 22 39 33" fill="none" stroke="${I}" stroke-width="3.5"/><path d="M41 28 L42 37 L33 35 Z" fill="${I}"/>`)},
+ {n:"Hurry-up chevrons",idea:"Two forward chevrons: tempo. No huddle means you go now, and so does the call.",
+  svg:sq(V,`<path d="M15 16 L30 32 L15 48" fill="none" stroke="${I}" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt"/><path d="M32 16 L47 32 L32 48" fill="none" stroke="${I}" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt"/>`)},
+ {n:"Slant route",idea:"A receiver's slant route from the line: a quick, sure throw. Simple, ownable shape.",
+  svg:sq(V,`<circle cx="20" cy="48" r="5" fill="${I}"/><path d="M20 42 V30 L41 18" fill="none" stroke="${I}" stroke-width="6" stroke-linejoin="miter"/><path d="M38 11 L51 13 L45 25 Z" fill="${I}"/>`)},
+ {n:"Football check",idea:"A Volt football whose laces are a check mark: the sure call. Strong on a dark icon.",
+  svg:sq(G,`<path d="M8 32 Q32 4 56 32 Q32 60 8 32 Z" fill="${V}"/><path d="M21 32 L29 40 L44 24" fill="none" stroke="${I}" stroke-width="5.5" stroke-linecap="square"/>`)},
+ {n:"Breaking the huddle",idea:"A huddle of players, one Volt dot already breaking out: you, making the call without the meeting.",
+  svg:(()=>{let s='';const cx=27,cy=36,r=12;[90,150,210,270,330].forEach(a=>{const t=a*Math.PI/180;s+=`<circle cx="${cx+r*Math.cos(t)}" cy="${cy-r*Math.sin(t)}" r="4.2" fill="#EEF1EA" opacity=".55"/>`});
+   const t=30*Math.PI/180;s+=`<path d="M${cx+15*Math.cos(t)} ${cy-15*Math.sin(t)} L${cx+21*Math.cos(t)} ${cy-21*Math.sin(t)}" stroke="${V}" stroke-width="2.5" opacity=".7"/><circle cx="${cx+26*Math.cos(t)}" cy="${cy-26*Math.sin(t)}" r="5.5" fill="${V}"/>`;return sq(G,s)})()},
+ {n:"\"No\" block",idea:"Wordmark-led: 'No' sits in a Volt block, 'Huddle' follows in ink. Bold, confident, says the name.",
+  svg:sq(V,txt("No",28,I,33)),lock:(dark)=>`<span style="background:${V};color:${I};font:900 1.05rem 'Schibsted Grotesk';padding:3px 7px;border-radius:5px">No</span><span class="wm" style="margin-left:-4px">Huddle</span>`},
+ {n:"Yard-line wordmark",idea:"Lowercase 'nohuddle' with a Volt yard line under it; the icon is 'nh' on graphite.",
+  svg:sq(G,txt("nh",30,V,29)+`<rect x="17" y="45" width="30" height="5" fill="${V}"/>`),
+  lock:(dark)=>`<span style="display:inline-flex;flex-direction:column;gap:2px"><span style="font:900 1.15rem 'Schibsted Grotesk';letter-spacing:-.03em">nohuddle</span><span style="height:4px;background:${dark?V:'#4F6A00'};width:100%"></span></span>`},
+];
+const sized=(svg,s)=>svg.replace('<svg ',`<svg width="${s}" height="${s}" `);
+document.getElementById('grid').innerHTML=opts.map((o,i)=>{
+  const lock=d=>o.lock?o.lock(d):`${sized(o.svg,30)}<span class="wm">No Huddle</span>`;
+  return `<div class="opt"><h2><span>${i+1}</span>${o.n}</h2><div class="idea">${o.idea}</div>
+  <div class="icons"><div class="tile l">${sized(o.svg,120)}</div><div class="tile d">${sized(o.svg,120)}</div>
+  <div class="sizes"><div>48 ${sized(o.svg,48)}</div><div>32 ${sized(o.svg,32)}</div><div>16 ${sized(o.svg,16)}</div></div></div>
+  <div class="hdrs"><div class="hdr l">${lock(false)}<span class="tab">Week 15 ›</span></div><div class="hdr d">${lock(true)}<span class="tab">Week 15 ›</span></div></div></div>`}).join('');
+</script>
+</body>
+</html>

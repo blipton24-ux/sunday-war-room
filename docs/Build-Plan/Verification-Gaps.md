@@ -27,6 +27,14 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-13 | **Real magic-link email** through Resend (delivery, spam folder, link works once, 10-minute expiry) | No Resend key yet; locally the link prints in the terminal | Send to a real inbox; reuse the link to confirm it is refused | By hand | Waiting on API key |
 | V-15 | **Better Auth after upgrades**: its schema check warns that `user_id` is an integer, harmless today | Can only be checked when Better Auth is upgraded | After each upgrade: `npm run auth:schema` and one sign-in | Each upgrade | Open (backlog P-05) |
 
+## Not yet seen working: P6 step 1 build (2026-12-17)
+| ID | What isn't verified | Why not | How to test | Where | Status |
+|---|---|---|---|---|---|
+| V-50 | **Pull-to-refresh on a real phone** (installed app and Safari): the circle follows the finger, release past the line reloads | Playwright can't drag touches reliably; no phone check yet | Pull down at the top of Home on an iPhone and an Android phone | By hand | Open |
+| V-51 | **The new No Huddle icon on home screens**: Android's maskable crop and the iPhone icon | Icons generated and size-checked only | Install on both phones (with V-16, V-17) | By hand | Open |
+| V-52 | **"Couldn't update" banner**: a refresh that fails while data is on screen keeps the data and offers Retry | Hard to make only the refresh fail in the shared test stack | Stop the API with a screen open, then wait for the next poll or pull to refresh | By hand | Open |
+| V-53 | **The restyled emails** (light laminate card, Volt button) in real inboxes | No Resend key yet (V-13) | With V-13 | By hand | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|

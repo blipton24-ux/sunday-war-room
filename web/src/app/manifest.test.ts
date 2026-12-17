@@ -18,14 +18,14 @@ describe("web app manifest", () => {
   const m = manifest();
 
   it("has what Chrome and Safari need to treat the site as installable", () => {
-    expect(m.name).toBe("Sunday War Room");
+    expect(m.name).toBe("No Huddle");
     expect(m.short_name).toBeTruthy();
     expect(m.short_name!.length).toBeLessThanOrEqual(12); // fits under a home-screen icon
     expect(m.display).toBe("standalone");
     expect(m.start_url).toBe("/");
     expect(m.scope).toBe("/");
-    expect(m.background_color).toBe("#0b1016");
-    expect(m.theme_color).toBe("#0b1016");
+    expect(m.background_color).toBe("#101210");
+    expect(m.theme_color).toBe("#101210");
   });
 
   it("lists real icon files at the sizes it claims", () => {

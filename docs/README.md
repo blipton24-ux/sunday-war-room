@@ -1,12 +1,12 @@
 ---
-title: "Sunday War Room Home"
+title: "No Huddle Home"
 date: 2026-11-08
 tags: [index, home]
 aliases: [Home, 00 Home]
 ---
-# Sunday War Room · Home
+# No Huddle · Home
 
-The source of truth for every decision, spec and explanation behind Sunday War Room. No code lives here. Start with the Product Vision, then skim the Decisions.
+The source of truth for every decision, spec and explanation behind No Huddle (formerly Sunday War Room, [ADR-106](Decisions/ADR-106-P6-Name-No-Huddle.md)). No code lives here. Start with the Product Vision, then skim the Decisions.
 
 **Status (2026-12-17):** Phases 1-4 built and merged into `main`: Sleeper, waivers and trades, live game day, ESPN, and a machine-learning projection model (2.1.0, every position) with rankings, ranges and player news ([P4 Build Plan](Build-Plan/P4-Build-Plan.md)). **Next: P6, the UI/UX overhaul**, phone-first ([ADR-095](Decisions/ADR-095-P6-UI-Before-P5.md)), then P5 AI assistant + strategy tendencies, P7 Yahoo, P8 deploy + push alerts. All work follows [the loop](Process.md) ([ADR-094](Decisions/ADR-094-One-Loop-Process-And-Note-Templates.md)).
 

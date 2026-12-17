@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>No Huddle · 3c vs 3g</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}body{font-family:"Source Sans 3",sans-serif;background:#EEF0EA;color:#12140F;padding:24px 32px 60px}
+h1{font:900 1.4rem "Schibsted Grotesk"}p.s{color:#5B6157;margin:4px 0 18px}
+.cmp{display:grid;grid-template-columns:200px 1fr 1fr;gap:0;background:#fff;border:1px solid #D8DCD3;border-radius:10px;overflow:hidden}
+.cmp>div{padding:14px 16px;border-top:1px solid #D8DCD3;display:flex;align-items:center;gap:14px}
+.cmp>.h{border-top:0;font:900 1.2rem "Schibsted Grotesk"}
+.lab{font-weight:700;color:#5B6157;font-size:.9rem}
+.dk{background:#101210}.lt{background:#EEF0EA}
+.wm{font:800 1.05rem "Schibsted Grotesk"}
+.notif{display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.85);border-radius:14px;padding:10px 12px;width:330px;font-size:.82rem;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.notif b{display:block}
+.homes{display:grid;grid-template-columns:repeat(4,52px);gap:12px;padding:14px;border-radius:14px}
+.homes .ph{width:52px;height:52px;border-radius:12px}
+</style></head><body>
+<h1>3c or 3g: the only difference is the lean</h1><p class="s">Same heavy arrowheads with a tight gap. 3c leans 14°, 3g leans 10°. Shown big, at the real sizes people will see, and next to other app icons.</p>
+<div class="cmp" id="c"></div>
+<script>
+const V="#C8F031",I="#12140F";
+const arr=(c,skew)=>{const w=15,gap=2.6,x0=9,h=36,y1=32-h/2,y2=32+h/2,d=h*.47;
+ const hd=x=>`M${x} ${y1} L${x+w} ${y1} L${x+w+d} 32 L${x+w} ${y2} L${x} ${y2} L${x+d} 32 Z`;
+ return `<g transform="translate(32 32) skewX(${-skew}) translate(-32 -32)"><path d="${hd(x0)}" fill="${c}"/><path d="${hd(x0+w+gap+.5)}" fill="${c}"/></g>`};
+const ic=(skew,s,inv)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${inv?I:V}"/>${arr(inv?V:I,skew)}</svg>`;
+const bare=(skew,s,c)=>`<svg width="${s}" height="${s}" viewBox="8 12 50 40">${arr(c,skew)}</svg>`;
+const others=['#E03A3E','#2B6CB0','#6B46C1','#111','#0EA5E9','#F59E0B','#16A34A'];
+const rows=[
+ ["",k=>`${k===14?"3c · 14° lean":"3g · 10° lean"}`,"h"],
+ ["Big (App Store)",k=>`<span class="lt" style="padding:10px;border-radius:12px">${ic(k,160)}</span><span class="dk" style="padding:10px;border-radius:12px">${ic(k,160)}</span>`],
+ ["Home screen, light",k=>`<div class="homes" style="background:linear-gradient(#dfe5ee,#cdd6e2)">${others.slice(0,3).map(c=>`<div class="ph" style="background:${c}"></div>`).join('')}${ic(k,52)}</div>`],
+ ["Home screen, dark",k=>`<div class="homes" style="background:#151719">${others.slice(3,6).map(c=>`<div class="ph" style="background:${c}"></div>`).join('')}${ic(k,52)}</div>`],
+ ["Notification (20 px)",k=>`<div class="notif" style="background:#e9ecef">${ic(k,20)}<div><b>No Huddle</b>Start Shakir, sit Coker: +3.5 pts</div></div>`],
+ ["Browser tab (16 px)",k=>`<span style="display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #ddd;border-radius:7px;padding:6px 10px">${ic(k,16)}No Huddle · Lineup</span><span style="display:flex;gap:8px;align-items:center;background:#2b2d31;color:#ddd;border-radius:7px;padding:6px 10px">${ic(k,16)}No Huddle</span>`],
+ ["Header",k=>`<span style="display:flex;gap:9px;align-items:center;background:#fff;border:1px solid #D8DCD3;border-radius:8px;padding:8px 12px">${ic(k,28)}<span class="wm">No Huddle</span></span><span style="display:flex;gap:9px;align-items:center;background:#1B1E1A;color:#EEF1EA;border-radius:8px;padding:8px 12px">${ic(k,28)}<span class="wm">No Huddle</span></span>`],
+ ["Mark alone (sticker, splash)",k=>`<span class="lt" style="padding:14px 18px;border-radius:10px">${bare(k,90,I)}</span><span class="dk" style="padding:14px 18px;border-radius:10px">${bare(k,90,V)}</span>`],
+];
+document.getElementById('c').innerHTML=rows.map(([l,f,h])=>`<div class="${h||''}"><span class="lab">${l}</span></div><div class="${h||''}">${f(14)}</div><div class="${h||''}">${f(10)}</div>`).join('');
+</script></body></html>

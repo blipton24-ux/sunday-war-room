@@ -1,0 +1,125 @@
+---
+title: "P6 Build Plan"
+date: 2026-12-17
+tags: [build-plan, ui, design]
+---
+# P6 Build Plan: UI/UX overhaul
+
+## Goal
+Rework the theme, the layout and every screen of Sunday War Room, phone-first, so the app looks like one designed product and a store app later needs no redesign ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)). The shared design system and layout come first. Each screen then gets its own run of [the loop](../Process.md) (Shape, Decide, Design, Build, Review, Test, Ship), with its own spec.
+
+## Status
+2026-12-17: step 1 shaped; design review done (ten layout decisions, ADR-096 to ADR-105). 1a and 1b done: No Huddle (ADR-106), Volt and the design system in DESIGN.md (ADR-107 to ADR-110). 1c done: the logo (ADR-111). 1d designed: shell, team chips, number sheet and shared parts (ADR-112 to ADR-115). Step 1 design complete. Step 1 built (T1-T6): DESIGN.md tokens and fonts in `web/src/app/globals.css` (checked by `web/src/lib/design-tokens.test.ts`), the logo and icons, the name No Huddle, the score strip, four tabs and More, the desktop sidebar, team chips, outlined tags, offline and "Couldn't update" banners, focus ring, input colors, pull-to-refresh; 163 unit and 111 end-to-end tests pass (axe in both themes, 390/360/320 px, reduced motion). The number sheet (U-05) and the unscored-rules line (U-03) move to the Lineup and Matchup loops, where the player sheet is built. Next: Review (`/review`), then Test (`/qa`, the owner on phone and desktop).
+
+## Steps
+Each step is one loop run. A screen's step includes every button, its phone and desktop layouts ([ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)), the shared states ([ADR-099](../Decisions/ADR-099-P6-Shared-Screen-States.md)) and the backlog items listed with it.
+
+- [ ] 1. **Brand, theme and layout**: a fresh start, not a cleanup of the current look (owner, 2026-12-17). Spec: [Design System](../Specs/Design-System.md). In this order:
+  - [x] 1a. **Name**: **No Huddle**, replacing Sunday War Room ([ADR-106](../Decisions/ADR-106-P6-Name-No-Huddle.md))
+  - [x] 1b. **Colors and type**: Volt brand color, laminate and graphite, Schibsted Grotesk and Source Sans 3 (`DESIGN.md` (repo root), [ADR-107](../Decisions/ADR-107-P6-Brand-Color-Volt.md) to [ADR-110](../Decisions/ADR-110-P6-Shapes-Spacing-And-Motion.md)), replacing [ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md)
+  - [x] 1c. **Logo**: leaning arrowheads on a Volt tile ([ADR-111](../Decisions/ADR-111-P6-Logo-Leaning-Arrowheads.md), SVG masters in `design/logo/`); with 1d, the app's text switches to No Huddle: wordmark (`web/src/components/shell/logo.tsx`), manifest (`web/src/app/manifest.ts`, `manifest.test.ts`), the `layout.tsx` title, sign-in and onboarding copy, email sender (`web/src/lib/server/email.ts`), `web/public/offline.html`, the install card
+  - [x] 1d. **Layout and shared parts** (designed: [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) to [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md); built with the rest of step 1): header, bottom tabs and More, page frame, buttons, inputs, cards, player avatar, and the shared loading, empty and error patterns. Backlog: U-14, U-09, P-22, U-15, U-16, U-05, U-03, U-11
+- [ ] 2. **Home**. Backlog: U-04, U-07
+- [ ] 3. **Lineup**. Backlog: U-18, U-04
+- [ ] 4. **Matchup**. Backlog: U-08, U-07
+- [ ] 5. **Waivers**
+- [ ] 6. **Trades** (ideas and the analyzer)
+- [ ] 7. **Rankings**
+- [ ] 8. **Accuracy**. Backlog: U-02, U-17
+- [ ] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen. Backlog: U-20
+- [ ] 10. **Settings** and the league menu. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
+- [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state)
+- [ ] 12. **Chat ready for P5**: Chat is hidden in P6 (four tabs); the tab bar is built so Chat joins as the fourth tab in P5
+
+The screen order (steps 2 to 11) is a draft for the owner to decide.
+
+### Backlog UI items and where they go
+| ID | Item | Step | Note |
+|---|---|---|---|
+| U-14 | Typed text too dark in inputs | 1 | Fix in the shared input style, plus a typed-value contrast test |
+| U-09 | Phone-size check of every screen | 1, then every step | Step 1 sets the 390 px and 360 px check; each screen passes it |
+| P-22 | Login-needed badge on the league switcher | 1 | Part of the header |
+| U-15 | Some player photos missing | 1 | Cause found on a real league, fixed in the shared avatar |
+| U-16 | Team images (NFL logos, fantasy team avatars) | 1 | Needs a decision (sources, licensing, fallback) |
+| U-05 | One plain explanation of projection numbers | 1 | A shared "what this number means" sheet, used by every screen |
+| U-03 | Show scoring rules we can't score | 1 | A shared note style, placed per screen |
+| U-11 | Last-known data when offline | 1 | Kept on screen while the app is open ([ADR-100](../Decisions/ADR-100-P6-Offline-Keeps-Data-While-Open.md)); saving on the phone stays open for P8 |
+| U-04 | Games in progress labelled | 2, 3 | |
+| U-07 | "Projected final" below the live score | 2, 4 | Check what the live work already fixed first |
+| U-18 | Hide swaps that gain almost nothing | 3 | Threshold decided with the Lineup screen |
+| U-08 | Browse the league's other matchups | 4 | Needs an endpoint for all matchups of a week |
+| U-02 | Accuracy empty state | 8 | |
+| U-17 | Accuracy version picker | 8 | |
+| U-20 | Points over the last starter on a Player screen | 9 | In the player sheet |
+| U-12 | Prompt people to install | 10 | Card only in P6; the prompt waits for P8 |
+
+Not in P6: U-19 (needs push alerts, P8) and U-06 (ESPN image terms, a legal check before public launch, P8).
+
+## Verification
+- Every screen passes the axe contrast test in both themes and the phone-size tests at 390 px and 360 px.
+- Every screen is seen working in a browser on a phone-sized window, with screenshots in `docs/screenshots/`.
+- `/design-review` on each running screen, and `/web-agent-testers:test-site` once the main tabs are done.
+- One look on a real phone (V-01) before P6 is merged.
+- Anything not yet seen working goes in [Verification Gaps](Verification-Gaps.md).
+
+Related: [Features by Phase](../Specs/Features-by-Phase.md) · [UI Screens](../Specs/UI-Screens.md) · [Design System](../Specs/Design-System.md) · [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md) · [ADR-094](../Decisions/ADR-094-One-Loop-Process-And-Note-Templates.md) · [ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md) · [Improvement Backlog](Improvement-Backlog.md) · [Build Plan index](INDEX.md)
+
+## Design Review Completion Summary
+Review of step 1 (brand, theme and layout) with `/plan-design-review`, 2026-12-17. Screens get their own review in their own loop.
+
+```
++====================================================================+
+|         DESIGN PLAN REVIEW — COMPLETION SUMMARY                    |
++====================================================================+
+| System Audit         | no DESIGN.md yet (1b creates it); UI scope  |
+| Step 0               | 2/10; focus: step 1 only, no mockups yet    |
+| Pass 1  (Info Arch)  | 4/10 → 8/10 after fixes                    |
+| Pass 2  (States)     | 3/10 → 8/10 after fixes                    |
+| Pass 3  (Journey)    | 6/10 → 7/10 (storyboard recorded)          |
+| Pass 4  (AI Slop)    | 5/10 → 7/10 after fixes                    |
+| Pass 5  (Design Sys) | 2/10 → 6/10 (values wait for 1b)           |
+| Pass 6  (Responsive) | 6/10 → 9/10 after fixes                    |
+| Pass 7  (Decisions)  | 10 resolved, 5 deferred to steps 1a-1d     |
++--------------------------------------------------------------------+
+| NOT in scope         | written (4 items)                           |
+| What already exists  | written                                     |
+| TODOS.md updates     | 0 (the Improvement Backlog is used)         |
+| Approved Mockups     | 0 generated (owner chose: after 1b)         |
+| Decisions made       | 10 added to plan (ADR-096 to ADR-105)       |
+| Decisions deferred   | 5 (listed below)                            |
+| Overall design score | 2/10 → 6/10                                 |
++====================================================================+
+```
+
+**Journey (Pass 3):** Sunday 11 am, check the week, "I know where I stand" (Home) → 11:30, fix the lineup before kickoff, confident (Lineup, player sheet) → 1-7 pm at a bar or stadium, glance at live scores, excited not confused (Matchup, offline) → Tuesday, waivers and trades, ahead of the league (Waivers, Trades).
+
+**NOT in scope:** each screen's own layout (its own loop and review); saving data on the phone for offline (U-11 option B, P8); push and install prompts (U-19, U-12, P8); ESPN image terms (U-06, before public launch).
+
+**What already exists:** semantic Tailwind tokens (`surface`, `ink`, `accent`...), the axe contrast test (ADR-041), phone-size tests at 390 and 360 px (`web/e2e/mobile.spec.ts`), Menu, Toast and Ring components (`web/src/components/ui/`), the headshot cache with initials fallback (ADR-037), safe-area padding in the header.
+
+### Implementation Tasks
+- [x] **T1 (P1, human: ~1d / CC: ~1h)**: shell: slim phone header, four-tab bar ready for Chat, pull-to-refresh, theme setting in Settings. Surfaced by Pass 1 (ADR-096, ADR-097). Files: `web/src/components/shell/`. Verify: header and nav tests at 390 and 360 px. Built: score strip (ADR-112), four tabs + More with the league switcher, pull-to-refresh (`pull-to-refresh.tsx`), theme choice in Settings; E2E at 390 and 360 px.
+- [x] **T2 (P1, human: ~1d / CC: ~1h)**: five shared state components and the offline "as of" behavior. Pass 2 (ADR-099, ADR-100). Verify: unit tests per state; E2E with the API stopped. Built: offline banner, "Couldn't update" banner that keeps the data (`StaleBanner` in `Gate`); E2E offline test. The failed-refresh banner is not yet seen (Verification Gaps).
+- [x] **T3 (P1, human: ~4h / CC: ~20min)**: theme follows the phone, override in Settings. Pass 4 (ADR-101). Verify: E2E in both color schemes, axe in both. Built: "Match my phone" first in Settings; E2E and axe in both schemes.
+- [x] **T4 (P1, human: ~1d / CC: ~1h)**: desktop shell: sidebar, two-column frame, right-hand panel slot. Pass 6 (ADR-104). Verify: desktop E2E at 1280 px. Built: sidebar from 1024 px with the score strip over the page; the right-hand panel slot waits for the screen loops.
+- [x] **T5 (P2, human: ~1d / CC: ~1h)**: accessibility basics in shared parts, with tests. Pass 6 (ADR-105). Verify: focus-ring, reduce-motion and 200% zoom tests. Built: focus ring, reduced motion, 320 px reflow tests.
+- [x] **T6 (P2, human: ~2h / CC: ~10min)**: `DESIGN.md` and a test that web tokens match it. Pass 5 (ADR-103). Built: `web/src/lib/design-tokens.test.ts` (12 colors, both themes).
+
+### Unresolved Decisions
+None: every step 1 design decision is made (ADR-106 to ADR-115).
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+|--------|---------|-----|------|--------|----------|
+| CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
+| Outside Review | `/plan-design-review` outside voices | Independent 2nd opinion | 1 | skipped | owner chose to skip (Codex not installed) |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
+| Design Review | `/plan-design-review` | UI/UX gaps | 1 | issues_open | score: 2/10 → 6/10, 10 decisions |
+| DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
+
+- **OUTSIDE COVERAGE:** design phase, skipped by the owner; no outside review completed.
+- **VERDICT:** no review CLEARED; design review has open decisions (steps 1a-1d); eng review required before build.
+
+**UNRESOLVED DECISIONS:**
+- 1c: the logo

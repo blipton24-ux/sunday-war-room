@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · V1 simple header</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--band:#12140F;--band-text:#EEF1EA;--band-muted:#9AA196}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--band:#0A0B09;--band-text:#EEF1EA;--band-muted:#9AA196}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Source Sans 3",sans-serif;background:#d9dcd4;color:#12140F;padding-bottom:150px}
+[data-theme=dark] body{background:#050605}
+.top{background:#0b0c0a;color:#EEF1EA;padding:10px 28px;display:flex;align-items:center;gap:16px}
+.top h1{font:800 1.15rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem}
+.seg{margin-left:auto;display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:#EEF1EA;color:#12140F}
+.vhead{max-width:1500px;margin:12px auto 8px;padding:0 28px}
+.vhead h2{font:900 1.5rem "Schibsted Grotesk";color:#12140F} [data-theme=dark] .vhead h2{color:#EEF1EA}
+.vhead p{color:#4a5046;max-width:900px} [data-theme=dark] .vhead p{color:#9AA196}
+.stage{max-width:1500px;margin:0 auto;padding:0 28px;display:flex;gap:28px;align-items:flex-start}
+.lbl{font:700 .8rem "Source Sans 3";color:#4a5046;margin-bottom:6px} [data-theme=dark] .lbl{color:#9AA196}
+
+/* app */
+.app{background:var(--bg);color:var(--text);font-family:"Source Sans 3",sans-serif;font-size:15px}
+.phone{width:390px;height:640px;border-radius:30px;border:8px solid #000;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.desk{width:1000px;height:600px;border-radius:12px;border:1px solid #9aa196;overflow:hidden;display:flex;flex:none}
+.scroll{flex:1;overflow:hidden}
+.sb{height:22px;flex:none}
+.disp{font-family:"Schibsted Grotesk";font-weight:800;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.logo{width:28px;height:28px;flex:none;display:block}
+.hdr{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.lg{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.lg b{font:800 .98rem "Schibsted Grotesk"} .lg small{color:var(--muted);font-size:.75rem}
+.week{margin-left:auto;display:flex;align-items:center;gap:2px;font:800 .9rem "Schibsted Grotesk"}
+.week button{width:32px;height:44px;border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
+.title{padding:14px 16px 4px} .title h3{font:800 1.5rem "Schibsted Grotesk"} .title p{color:var(--muted);font-size:.88rem}
+.sec{font-weight:700;font-size:.84rem;color:var(--muted);padding:14px 16px 6px}
+.rows{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:11px;padding:0 16px;min-height:56px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.av{width:36px;height:36px;border-radius:50%;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font:700 .72rem "Source Sans 3";color:var(--muted);position:relative;flex:none}
+.pos{position:absolute;left:-4px;bottom:-4px;font:800 .55rem "Schibsted Grotesk";padding:1px 3px;border-radius:3px;color:#12140F}
+.nm{flex:1;min-width:0;line-height:1.2} .nm b{font-weight:700} .nm small{display:block;color:var(--muted);font-size:.8rem}
+.pts{font:800 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;width:40px;text-align:right}
+.vd{font:800 .68rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid currentColor;border-radius:4px;padding:3px 6px;width:56px;text-align:center}
+.vd.s{color:var(--good)} .vd.x{color:var(--bad)} .vd.c{color:var(--close)}
+.slot{width:34px;font:800 .7rem "Schibsted Grotesk";color:var(--muted)}
+.call{margin:12px 16px;background:var(--brand);color:var(--on-brand);border-radius:10px;padding:13px 14px}
+.call small{font-weight:700;font-size:.78rem;opacity:.85}
+.call .c1{font:800 1.25rem "Schibsted Grotesk";margin:2px 0 4px}
+.call s{opacity:.6}
+.call .c2{display:flex;justify-content:space-between;font-weight:700;font-size:.88rem;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:6px;font-weight:700;border:0;width:100%;cursor:pointer;font-size:.95rem;font-family:"Source Sans 3"}
+.btn.p{background:var(--brand);color:var(--on-brand)}
+.btn.o{background:transparent;border:1.5px solid var(--on-brand);color:var(--on-brand);height:36px;width:auto;padding:0 12px;font-size:.85rem}
+.tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:18px;flex:none}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 2px;font-size:.72rem;font-weight:600;color:var(--muted);position:relative;min-height:50px}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tab.on{color:var(--text);font-weight:700}
+.tab.on::before{content:"";position:absolute;top:0;width:26px;height:3px;border-radius:0 0 2px 2px;background:var(--brand-ink)}
+.live{background:var(--brand);color:var(--on-brand);font:800 .62rem "Schibsted Grotesk";padding:2px 5px;border-radius:4px}
+.wbar{height:6px;background:var(--raised);border-radius:3px;overflow:hidden}
+.wbar i{display:block;height:100%;width:71%;background:var(--brand)}
+[data-theme=light] .wbar i{background:var(--brand)}
+
+/* desktop */
+.side{width:210px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;gap:2px;flex:none}
+.side .brand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.nav{display:flex;align-items:center;gap:10px;padding:0 10px;height:40px;border-radius:6px;font-weight:600;color:var(--muted)}
+.nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+.nav.on{background:var(--raised);color:var(--text);font-weight:700;box-shadow:inset 3px 0 0 var(--brand-ink)}
+.league{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.82rem}
+.league b{display:block;font-size:.9rem}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:flex;min-height:0}
+.colm{flex:1;overflow:hidden;min-width:0}
+.colr{width:300px;border-left:1px solid var(--line);background:var(--surface);padding:16px;overflow:hidden;flex:none}
+.colr h4{font:800 1.05rem "Schibsted Grotesk"} .colr p{color:var(--muted);font-size:.85rem;margin-top:2px}
+.rng{height:8px;background:var(--raised);border-radius:4px;position:relative;margin:18px 0 6px}
+.rng i{position:absolute;left:22%;right:30%;top:0;bottom:0;background:var(--brand);border-radius:4px}
+.rng b{position:absolute;left:47%;top:-4px;width:2px;height:16px;background:var(--text)}
+.rl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.why{margin-top:14px;font-size:.85rem} .why div{padding:7px 0;border-bottom:1px solid var(--line)}
+.why .u{color:var(--good)} .why .d{color:var(--bad)}
+
+/* A scoreboard strip */
+.strip{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 16px 10px}
+.strip .r{display:flex;align-items:center;gap:8px;font-size:.82rem}
+.strip .sc{font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.strip .r .gap{flex:1}
+.strip .wbar{margin-top:6px}
+.strip .meta{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted);margin-top:3px}
+
+/* B call bar */
+.hdrb{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.picker{margin:0 auto;font:800 .95rem "Schibsted Grotesk";display:flex;align-items:center;gap:6px;height:44px}
+.picker span{color:var(--muted);font-weight:700}
+.dock{background:var(--brand);color:var(--on-brand);display:flex;align-items:center;gap:10px;padding:9px 12px 9px 16px;flex:none}
+.dock .t small{font-weight:700;font-size:.72rem;opacity:.85;display:block}
+.dock .t b{font:800 1.02rem "Schibsted Grotesk"}
+.dock .g{margin-left:auto;font:800 .95rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.dock .sw{height:38px;padding:0 14px;border-radius:6px;background:var(--on-brand);color:var(--brand);font-weight:700;border:0}
+
+/* C big title */
+.ctop{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px 16px 0}
+.me{width:32px;height:32px;border-radius:50%;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font-size:.7rem;font-weight:700;color:var(--muted)}
+.ctitle{padding:2px 16px 6px} .ctitle h3{font:900 2.1rem "Schibsted Grotesk";letter-spacing:-.02em}
+.ctitle p{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:4px}
+.ctitle p b{color:var(--text)}
+.tabs.txt .tab{justify-content:center;font-size:.85rem;padding:14px 0 6px}
+.tabs.txt .tab.on::before{top:auto;bottom:2px}
+
+/* D wristband band */
+.band{background:var(--band);color:var(--band-text);padding:8px 16px 12px}
+.band .h{display:flex;align-items:center;gap:10px}
+.band .h b{font:800 1rem "Schibsted Grotesk"}
+.band .week button{color:var(--band-muted)}
+.band .st{display:flex;gap:18px;margin-top:6px;font-size:.78rem;color:var(--band-muted)}
+.band .st b{color:var(--band-text);font:800 .95rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;display:block}
+.tabs.dk{background:var(--band);border-top:0}
+.tabs.dk .tab{color:var(--band-muted)} .tabs.dk .tab.on{color:var(--band-text)}
+.tabs.dk .tab.on::before{background:var(--brand);width:30px;height:4px}
+.side.dk{background:var(--band);border-right:0;color:var(--band-text)}
+.side.dk .nav{color:var(--band-muted)} .side.dk .nav.on{background:#20241e;color:var(--band-text);box-shadow:inset 3px 0 0 var(--brand)}
+.side.dk .league{border-color:#33382F}
+.calld{margin:12px 16px;background:var(--brand);color:var(--on-brand);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.calld b{font:800 1.05rem "Schibsted Grotesk"} .calld small{display:block;font-weight:700;font-size:.74rem;opacity:.85}
+.calld .btn.o{margin-left:auto}
+
+.wrapP{width:312px;height:675px;flex:none}
+.iphone{width:390px;height:844px;transform:scale(.8);transform-origin:top left;border-radius:56px;border:12px solid #000;overflow:hidden;display:flex;flex-direction:column;position:relative;box-shadow:0 0 0 2px #333}
+.status{height:47px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:6px 30px 0;font:600 .95rem -apple-system,"Segoe UI",sans-serif;background:var(--surface)}
+.island{position:absolute;top:11px;left:50%;transform:translateX(-50%);width:120px;height:34px;border-radius:20px;background:#000}
+.homeind{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--text);opacity:.85}
+.iphone .tabs{padding-bottom:30px}
+.sh{background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 8px}
+.sh .r{display:flex;align-items:center;gap:8px;height:36px}
+.sh .tm{font-size:.82rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:78px}
+.sh .sc{font:900 1.2rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.sh .mid{flex:1;text-align:center;font-size:.76rem;color:var(--muted)}
+.proj{border:1.5px solid var(--muted);color:var(--muted);font:800 .58rem "Schibsted Grotesk";padding:1px 4px;border-radius:4px}
+.sh .wbar{margin-top:4px;height:5px}
+.trow{display:flex;align-items:flex-end;gap:8px;padding:14px 16px 4px}
+.trow h3{font:800 1.5rem "Schibsted Grotesk"} .trow .week{margin-left:auto}
+.sub{padding:0 16px;color:var(--muted);font-size:.86rem}
+.call .lk{display:inline-block;margin-top:8px;font-weight:700;font-size:.85rem;text-decoration:underline;text-underline-offset:2px}
+.cap{font:700 .8rem "Source Sans 3";color:#4a5046;margin-bottom:6px;max-width:312px} [data-theme=dark] .cap{color:#9AA196}
+.cap span{display:block;font-weight:400}
+.sh .r{gap:14px;height:40px}.ts{display:flex;flex-direction:column;line-height:1.05}.ts small{font-size:.7rem;color:var(--muted);max-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:.78rem;color:var(--muted)}.rt b{font:800 1rem "Schibsted Grotesk";color:var(--text);font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body style="padding-bottom:40px">
+<div class="top"><div><h1>No Huddle · V1 with a simple header</h1><p>The phone now uses one slim score strip like the desktop. Real iPhone size (390 × 844 points), shown at 80%.</p></div>
+<div class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></div>
+<div class="stage" style="margin-top:18px;max-width:none">
+<div><div class="cap">Phone · Sunday, games live<span>Score strip shows the live score and win chance.</span></div><div class="wrapP"><div class="app iphone" id="p1"></div></div></div>
+<div><div class="cap">Phone · Tuesday, no games<span>Same strip shows projections instead (PROJ tag).</span></div><div class="wrapP"><div class="app iphone" id="p2"></div></div></div>
+<div><div class="cap">Desktop (unchanged from V1)<span>Sidebar holds the league; strip spans the top.</span></div><div class="app desk" id="d1" style="width:960px"></div></div>
+</div>
+<script>
+const LOGO=`<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="No Huddle"><title>No Huddle</title><rect width="64" height="64" rx="14" fill="#C8F031"/><path d="M13.49 14.00 L28.49 14.00 L40.92 32.00 L19.51 50.00 L4.51 50.00 L25.92 32.00 Z" fill="#12140F"/><path d="M31.59 14.00 L46.59 14.00 L59.02 32.00 L37.61 50.00 L22.61 50.00 L44.02 32.00 Z" fill="#12140F"/></svg>`;
+const LOGO2=`__LOGO__`;
+const PC={QB:"#FB7185",RB:"#34D399",WR:"#60A5FA",TE:"#FBBF24",FLEX:"#A3E635"};
+const P=[["QB","J. Hurts","PHI vs WAS · Sun 1:00","21.4","s","QB"],["RB","J. Warren","PIT @ CLE · Sun 1:00","14.8","s","RB"],["RB","T. Pollard","TEN vs JAX · Sun 1:00","11.2","s","RB"],["WR","K. Shakir","BUF @ NE · Sun 1:00","11.6","c","WR"],["WR","K. Coker","CAR vs NO · Sun 4:25","8.1","x","WR"],["TE","T. Kraft","GB vs CHI · Sun 8:20","9.7","s","TE"],["FLEX","J. Downs","IND vs DEN · Sun 4:05","10.3","s","WR"]];
+const VD={s:"START",x:"SIT",c:"CLOSE"};
+const ini=n=>n.split(" ")[1].slice(0,2).toUpperCase();
+const rows=(slots)=>`<div class="rows">${P.map(([slot,n,g,p,v,pos])=>`<div class="row">${slots?`<span class="slot">${slot}</span>`:''}<div class="av">${ini(n)}<span class="pos" style="background:${PC[pos]}">${pos}</span></div><div class="nm"><b>${n}</b><small>${g}</small></div><span class="pts">${p}</span><span class="vd ${v}">${VD[v]}</span></div>`).join('')}</div>`;
+const IC={home:'<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>',lineup:'<svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></svg>',match:'<svg viewBox="0 0 24 24"><path d="M7 4v16M17 4v16M4 12h16"/></svg>',more:'<svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/></svg>',wav:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',trade:'<svg viewBox="0 0 24 24"><path d="M5 8h13l-3-3M19 16H6l3 3"/></svg>',rank:'<svg viewBox="0 0 24 24"><path d="M6 20V10M12 20V4M18 20v-7"/></svg>',acc:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>'};
+const tabs=(cls="",txt=false)=>`<nav class="tabs ${cls}${txt?' txt':''}">${[["home","Home"],["lineup","Lineup"],["match","Matchup"],["more","More"]].map(([k,l])=>`<div class="tab${k==="lineup"?" on":""}">${txt?'':IC[k]}${l}</div>`).join('')}</nav>`;
+const week=`<div class="week"><button aria-label="Previous week">‹</button>Week 15<button aria-label="Next week">›</button></div>`;
+const side=(cls="")=>`<aside class="side ${cls}"><div class="brand">${LOGO}No Huddle</div>${[["home","Home"],["lineup","Lineup"],["match","Matchup"],["wav","Waivers"],["trade","Trades"],["rank","Rankings"],["acc","Accuracy"]].map(([k,l])=>`<div class="nav${k==="lineup"?" on":""}">${IC[k]}${l}</div>`).join('')}<div class="league"><b>Dynasty Bros</b>Sleeper · synced 3m ago</div></aside>`;
+const sheet=`<aside class="colr"><div style="display:flex;gap:10px;align-items:center"><div class="av" style="width:46px;height:46px">SH<span class="pos" style="background:#60A5FA">WR</span></div><div><h4>Khalil Shakir</h4><p>WR · BUF @ NE · Sun 1:00</p></div></div><div class="rng"><i></i><b></b></div><div class="rl"><span>Bust 6.0</span><b style="color:var(--text)">Proj 11.6</b><span>Boom 17.9</span></div><div class="why"><div><span class="u">▲</span> Targets up: 8.5 a game, last 3</div><div><span class="u">▲</span> NE allows the 6th-most WR points</div><div><span class="d">▼</span> Windy: 18 mph at kickoff</div></div></aside>`;
+const call=`<div class="call"><small>The call</small><div class="c1">Start Shakir, sit <s>Coker</s></div><div class="c2"><span>+3.5 pts</span><span>71% → 76% to win</span></div></div>`;
+const V=[
+ {id:"V1",name:"Scoreboard header",what:"The live score lives in a strip under the header on every tab, so you always see where you stand. The call sits at the top of the content; the main button is in the list.",
+  phone:()=>`<div class="sb"></div><div class="hdr">${LOGO}<div class="lg"><b>Dynasty Bros</b><small>synced 3m ago</small></div>${week}</div>
+   <div class="strip"><div class="r"><span>Brady's Bunch</span><span class="sc">88.4</span><span class="live">LIVE</span><span class="gap"></span><span class="sc">74.1</span><span>Gridiron Gurus</span></div><div class="wbar"><i></i></div><div class="meta"><span>Proj 121.6</span><span>71% to win</span><span>Proj 108.3</span></div></div>
+   <div class="scroll"><div class="title"><h3>Lineup</h3><p>Kickoff in 2h 14m</p></div>${call}<div class="sec">Starters</div>${rows()}</div>${tabs()}`,
+  desk:()=>`${side()}<div class="main"><div class="strip" style="padding:10px 20px"><div class="r"><span>Brady's Bunch</span><span class="sc">88.4</span><span class="live">LIVE</span><span class="gap"></span><span>71% to win · Week 15</span><span class="gap"></span><span class="sc">74.1</span><span>Gridiron Gurus</span></div><div class="wbar"><i></i></div></div><div class="cols"><div class="colm"><div class="title"><h3>Lineup</h3><p>Kickoff in 2h 14m</p></div>${call}${rows()}</div>${sheet}</div></div>`},
+ {id:"V2",name:"Call bar",what:"A quiet header with one league-and-week control. The call is docked in Volt right above the tabs, always in thumb reach, with the swap button on it.",
+  phone:()=>`<div class="sb"></div><div class="hdrb">${LOGO}<div class="picker">Dynasty Bros <span>· Week 15 ⌄</span></div><div style="width:28px"></div></div>
+   <div class="scroll"><div class="title"><h3>Lineup</h3><p>Kickoff in 2h 14m · <b style="color:var(--text)">71% to win</b></p></div><div class="sec">Starters</div>${rows()}</div>
+   <div class="dock"><div class="t"><small>The call</small><b>Start Shakir, sit Coker</b></div><span class="g">+3.5</span><button class="sw">Swap</button></div>${tabs()}`,
+  desk:()=>`${side()}<div class="main"><div class="hdrb" style="padding:8px 20px"><div class="picker" style="margin:0">Dynasty Bros <span>· Week 15 ⌄</span></div><span style="margin-left:auto;color:var(--muted);font-size:.85rem">Kickoff in 2h 14m · 71% to win</span></div><div class="cols"><div class="colm" style="display:flex;flex-direction:column"><div class="title"><h3>Lineup</h3></div><div style="flex:1">${rows()}</div><div class="dock"><div class="t"><small>The call</small><b>Start Shakir, sit Coker</b></div><span class="g">+3.5</span><button class="sw">Swap</button></div></div>${sheet}</div></div>`},
+ {id:"V3",name:"Big title",what:"No header bar. A large page title with league and week in one small line under it; content starts high and feels calm. Text-only tabs.",
+  phone:()=>`<div class="sb"></div><div class="ctop">${LOGO}<div class="me">BL</div></div><div class="ctitle"><h3>Lineup</h3><p><b>Dynasty Bros</b> · ‹ Week 15 › · Kickoff 2h 14m</p></div>
+   <div class="scroll">${call}<div class="sec">Starters</div>${rows()}</div>${tabs("",true)}`,
+  desk:()=>`${side()}<div class="main"><div class="cols"><div class="colm"><div class="ctitle" style="padding:18px 20px 6px"><h3>Lineup</h3><p><b>Dynasty Bros</b> · ‹ Week 15 › · Kickoff 2h 14m · 71% to win</p></div>${call}${rows()}</div>${sheet}</div></div>`},
+ {id:"V4",name:"Wristband band",what:"A graphite band on top (league, week, three key numbers) and matching graphite tabs, even in light mode: the most branded, like a printed play card. Rows are labelled by slot.",
+  phone:()=>`<div class="sb" style="background:var(--band)"></div><div class="band"><div class="h">${LOGO}<b>Dynasty Bros</b>${week}</div><div class="st"><span><b>121.6</b>projected</span><span><b>71%</b>to win</span><span><b>2h 14m</b>to kickoff</span></div></div>
+   <div class="scroll"><div class="calld"><div><small>The call</small><b>Start Shakir, sit Coker</b></div><button class="btn o">Swap +3.5</button></div>${rows(true)}</div>${tabs("dk")}`,
+  desk:()=>`${side("dk")}<div class="main"><div class="band" style="padding:10px 20px 12px"><div class="h"><b>Lineup · Dynasty Bros</b>${week}</div><div class="st"><span><b>121.6</b>projected</span><span><b>71%</b>to win</span><span><b>2h 14m</b>to kickoff</span></div></div><div class="cols"><div class="colm"><div class="calld"><div><small>The call</small><b>Start Shakir, sit Coker</b></div><button class="btn o">Swap +3.5</button></div>${rows(true)}</div>${sheet}</div></div>`},
+];
+
+const strip=(live)=>`<div class="sh"><div class="r">${LOGO}<div class="ts"><small>You</small><span class="sc">${live?"88.4":"121.6"}</span></div><div class="ts"><small>Gridiron Gurus</small><span class="sc">${live?"74.1":"108.3"}</span></div><div class="rt">${live?'<span class="live">LIVE</span>':'<span class="proj">PROJ</span>'}<b>71%</b><small>to win</small></div></div><div class="wbar"><i></i></div></div>`;
+const callP=`<div class="call"><small>The call</small><div class="c1">Start Shakir, sit <s>Coker</s></div><div class="c2"><span>+3.5 pts</span><span>71% → 76% to win</span></div><span class="lk">Swap it in Sleeper ↗</span></div>`;
+const phone=(live)=>`<div class="status"><span>${live?"2:41":"9:41"}</span><span>●●● ▮</span></div><div class="island"></div>${strip(live)}
+<div class="scroll"><div class="trow"><h3>Lineup</h3>${week}</div><div class="sub">Dynasty Bros · ${live?"4 games left":"Kickoff Sun 1:00 pm"}</div>${callP}<div class="sec">Starters</div>${rows()}</div>${tabs()}<div class="homeind"></div>`;
+document.getElementById('p1').innerHTML=phone(true);
+document.getElementById('p2').innerHTML=phone(false);
+document.getElementById('d1').innerHTML=`${side()}<div class="main"><div class="strip" style="padding:10px 20px"><div class="r"><span>Brady's Bunch</span><span class="sc">88.4</span><span class="live">LIVE</span><span class="gap"></span><span>71% to win</span><span class="gap"></span><span class="sc">74.1</span><span>Gridiron Gurus</span></div><div class="wbar"><i></i></div></div><div class="cols"><div class="colm"><div class="trow" style="padding:16px 20px 4px"><h3>Lineup</h3>${week}</div><div class="sub" style="padding:0 20px">Dynasty Bros · 4 games left</div>${callP}${rows()}</div>${sheet}</div></div>`;
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+if(new URLSearchParams(location.search).get('m')==='dark') document.querySelector('.seg [data-t=dark]').click();
+</script>
+</body>
+</html>

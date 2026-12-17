@@ -6,7 +6,7 @@ import { useInstall } from "@/components/install-provider";
 import { Card, SecondaryButton } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
 
-/** Settings: install Sunday War Room to the home screen (the PWA, ADR-010). */
+/** Settings: install No Huddle to the home screen (the PWA, ADR-010). */
 export function InstallCard() {
   const { state, install } = useInstall();
   const toast = useToast();
@@ -19,7 +19,7 @@ export function InstallCard() {
         </span>
         <div>
           <div className="font-semibold">Installed</div>
-          <div className="text-sm text-ink-lo">You&apos;re using Sunday War Room as an app.</div>
+          <div className="text-sm text-ink-lo">You&apos;re using No Huddle as an app.</div>
         </div>
       </Card>
     );
@@ -42,7 +42,7 @@ export function InstallCard() {
         </SecondaryButton>
       )}
       {state === "ios" && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl bg-overlay px-3 py-2.5 text-sm text-ink-mid">
+        <p className="mt-3 flex items-start gap-2 rounded-md bg-overlay px-3 py-2.5 text-sm text-ink-mid">
           <Share className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
           <span>
             In Safari, tap the <b className="text-ink">Share</b> button, then{" "}
@@ -51,7 +51,7 @@ export function InstallCard() {
         </p>
       )}
       {state === "manual" && (
-        <p className="mt-3 rounded-xl bg-overlay px-3 py-2.5 text-sm text-ink-mid">
+        <p className="mt-3 rounded-md bg-overlay px-3 py-2.5 text-sm text-ink-mid">
           Open your browser&apos;s menu and choose <b className="text-ink">Install app</b> or{" "}
           <b className="text-ink">Add to Home Screen</b>.
         </p>

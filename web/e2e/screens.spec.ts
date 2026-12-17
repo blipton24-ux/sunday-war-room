@@ -16,7 +16,8 @@ async function api<T = unknown>(page: Page, path: string): Promise<T> {
 test.describe("Home", () => {
   test("shows the week, the score header and what to do next", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Week 9" })).toBeVisible();
     await expect(page.getByText(/starters? still to play/)).toBeVisible();
     await expect(page.getByText(MY_TEAM, { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/Cruising: up/)).toBeVisible(); // my QB scored 60
@@ -178,7 +179,7 @@ test.describe("Weeks", () => {
     await page.goto("/lineup");
     await expect(page.getByRole("heading", { name: "Lineup" })).toBeVisible();
     await page.getByRole("button", { name: "Next week" }).click();
-    await expect(page.getByText("Wk 10")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Week 10" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Week 10 isn't here yet" })).toBeVisible();
     await page.getByRole("button", { name: "Back to Week 9" }).click();
     await expect(page.getByText("2 swaps to make")).toBeVisible();
@@ -187,8 +188,21 @@ test.describe("Weeks", () => {
   test("a past week shows what happened", async ({ page }) => {
     await page.goto("/matchup");
     await page.getByRole("button", { name: "Previous week" }).click();
-    await expect(page.getByText("Wk 8")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Week 8" })).toBeVisible();
     await expect(page.getByText(/Final|won|Projected to win/).first()).toBeVisible();
     await expect(page.getByText(MY_TEAM, { exact: true }).first()).toBeVisible();
+  });
+});
+
+// ADR-100, ADR-115: losing the connection keeps what's on screen and says why nothing updates.
+test.describe("Offline", () => {
+  test("the offline banner appears and the screen keeps its data", async ({ page, context }) => {
+    await page.goto("/lineup");
+    await expect(page.getByText("2 swaps to make")).toBeVisible();
+    await context.setOffline(true);
+    await expect(page.getByText(/You're offline\. Showing what was last loaded\./)).toBeVisible();
+    await expect(page.getByText("2 swaps to make")).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByText(/You're offline/)).toHaveCount(0);
   });
 });

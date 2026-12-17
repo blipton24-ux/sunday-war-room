@@ -139,7 +139,7 @@ function untilLabel(iso: string): string {
 function WaiverRow({ row, rank }: { row: Row; rank: number }) {
   const p = row.player;
   return (
-    <li className="animate-fade-up rounded-[1.25rem] bg-raised py-2.5 pl-2.5 pr-3.5" style={{ animationDelay: `${Math.min(rank, 12) * 35}ms` }}>
+    <li className="animate-fade-up rounded-[10px] bg-raised py-2.5 pl-2.5 pr-3.5" style={{ animationDelay: `${Math.min(rank, 12) * 35}ms` }}>
       <div className="flex items-center gap-3">
         <PlayerAvatar name={p.name} team={p.nfl_team} position={p.position} imageUrl={p.headshot_url} />
         <div className="min-w-0 flex-1">

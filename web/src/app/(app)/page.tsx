@@ -31,24 +31,30 @@ export default function HomePage() {
   const accuracy = useAccuracy(leagueId);
 
   return (
-    <Gate query={matchup} noRoster={(m) => m.me.starters.length === 0}>
-      {(m) => (
-        <>
-          <TitleRow title={`Week ${m.week}`} note={statusLine(m)} />
-          <ScoreHero matchup={m} />
-          {lineup.data && <HeadsUp lineup={lineup.data} />}
-          <Link
-            href="/lineup"
-            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-accent p-3 font-extrabold text-on-accent hover:brightness-105"
-          >
-            {lineup.data && lineup.data.swaps.length > 0
-              ? `Fix my lineup (${lineup.data.swaps.length}) →`
-              : "Check my lineup →"}
-          </Link>
-          <AccuracyCard accuracy={accuracy.data} />
-        </>
-      )}
-    </Gate>
+    <>
+      <TitleRow
+        title="Home"
+        note={matchup.data ? statusLine(matchup.data) : undefined}
+        week
+      />
+      <Gate query={matchup} noRoster={(m) => m.me.starters.length === 0}>
+        {(m) => (
+          <>
+            <ScoreHero matchup={m} />
+            {lineup.data && <HeadsUp lineup={lineup.data} />}
+            <Link
+              href="/lineup"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-brand p-3 font-extrabold text-on-brand hover:brightness-105"
+            >
+              {lineup.data && lineup.data.swaps.length > 0
+                ? `Fix my lineup (${lineup.data.swaps.length}) →`
+                : "Check my lineup →"}
+            </Link>
+            <AccuracyCard accuracy={accuracy.data} />
+          </>
+        )}
+      </Gate>
+    </>
   );
 }
 
@@ -61,7 +67,7 @@ function HeadsUp({ lineup }: { lineup: Schemas["LineupOut"] }) {
         {alerts.map((a, i) => (
           <div
             key={a.key}
-            className="animate-fade-up flex items-center gap-3 rounded-[1.1rem] bg-raised px-3.5 py-3 shadow-card"
+            className="animate-fade-up flex items-center gap-3 rounded-[10px] bg-raised px-3.5 py-3 shadow-card"
             style={{ animationDelay: `${i * 40}ms` }}
           >
             <PlayerAvatar
@@ -90,7 +96,11 @@ function HeadsUp({ lineup }: { lineup: Schemas["LineupOut"] }) {
   );
 }
 
-function AccuracyCard({ accuracy }: { accuracy: Schemas["AccuracyOut"] | undefined }) {
+function AccuracyCard({
+  accuracy,
+}: {
+  accuracy: Schemas["AccuracyOut"] | undefined;
+}) {
   return (
     <Section title="How we've been doing">
       <Link href="/accuracy" className="block">
@@ -102,20 +112,23 @@ function AccuracyCard({ accuracy }: { accuracy: Schemas["AccuracyOut"] | undefin
                 size={46}
                 stroke={5}
                 label=""
-                tone={Math.abs(accuracy.coverage_80 - 0.8) <= 0.1 ? "good" : "ok"}
+                tone={
+                  Math.abs(accuracy.coverage_80 - 0.8) <= 0.1 ? "good" : "ok"
+                }
               />
               <div>
                 <span className="stat text-[1.6rem]">{f1(accuracy.mae)}</span>{" "}
                 <small className="text-[0.78rem] text-ink-lo">
-                  points off on a typical player · {pct(accuracy.coverage_80)} landed inside our 80% range
-                  ({accuracy.n} graded)
+                  points off on a typical player · {pct(accuracy.coverage_80)}{" "}
+                  landed inside our 80% range ({accuracy.n} graded)
                 </small>
               </div>
             </>
           ) : (
             <p className="text-sm text-ink-lo">
-              No graded weeks yet. After a week&apos;s games are final, we compare the projections we
-              froze at kickoff with what actually happened, and the result shows up here.
+              No graded weeks yet. After a week&apos;s games are final, we
+              compare the projections we froze at kickoff with what actually
+              happened, and the result shows up here.
             </p>
           )}
         </Card>
