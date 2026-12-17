@@ -121,27 +121,32 @@ test.describe("phone layout", () => {
     }
   });
 
-  test("player rows are easy to tap and expand in place", async ({ page }) => {
+  test("player rows are easy to tap and open the sheet without sideways scroll", async ({ page }) => {
     await page.goto("/lineup");
     const row = page.getByRole("button", { name: /Zay Flowers/ });
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
     await row.tap();
-    await expect(page.getByText("Why this number")).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    const close = (await sheet.getByRole("button", { name: "Close" }).boundingBox())!;
+    expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(MIN_TOUCH);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-    await shot(page, "phone-lineup-row-expanded");
+    await shot(page, "phone-lineup-sheet");
+    // Close returns to the lineup; Escape (a keyboard on a tablet) does too (ADR-098).
+    await sheet.getByRole("button", { name: "Close" }).tap();
+    await expect(sheet).toHaveCount(0);
+    await row.tap();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
   });
 
-  test("the Top performers shelf scrolls sideways without moving the page", async ({ page }) => {
+  test("the call's Open Sleeper button is easy to tap", async ({ page }) => {
     await page.goto("/lineup");
-    const shelf = page.locator(".snap-x").first();
-    await expect(shelf).toBeVisible();
-    const { scrollWidth, clientWidth } = await shelf.evaluate((el) => ({
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-    }));
-    expect(scrollWidth).toBeGreaterThan(clientWidth); // there is more to swipe to
-    await shelf.evaluate((el) => el.scrollBy({ left: 200 }));
-    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0); // the page itself stays put
+    const open = page.getByRole("link", { name: /Open Sleeper/ });
+    expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, "phone-lineup-call");
   });
 
   test("the matchup board keeps both teams and scores readable", async ({ page }) => {

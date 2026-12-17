@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, initials, lastName, timeAgo } from "./format";
-import { bestPoints, explanation, headlinePoints, headsUp, injuryLabel, matchupStatus, topPerformers, vibe } from "./insights";
+import { bestPoints, explanation, headlinePoints, headsUp, injuryLabel, matchupStatus, vibe } from "./insights";
 import { tint } from "./teams";
 
 type Line = Schemas["PlayerLine"];
@@ -118,17 +118,6 @@ describe("headsUp", () => {
   it("says nothing about a healthy, upcoming lineup", () => {
     expect(headsUp(lineup([line({ player_id: 1, name: "A" })]))).toEqual([]);
   });
-});
-
-describe("topPerformers", () => {
-  it("ranks by actual points when final, else projection, and skips byes", () => {
-    const players = [
-      line({ player_id: 1, name: "A", projection: { ...line({ player_id: 0, name: "" }).projection!, points: 20 } }),
-      line({ player_id: 2, name: "B", game_status: "final", actual_points: 30 }),
-      line({ player_id: 3, name: "C", game_status: "bye", projection: null }),
-    ];
-    expect(topPerformers(players).map((p) => p.player_id)).toEqual([2, 1]);
-  }); // prettier-ignore
 });
 
 describe("live game day (P2)", () => {

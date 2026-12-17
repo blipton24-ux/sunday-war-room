@@ -137,13 +137,6 @@ export function winTone(p: number): "good" | "ok" | "bad" {
   return p >= 0.6 ? "good" : p >= 0.4 ? "ok" : "bad";
 }
 
-export function topPerformers(lines: readonly Line[], n = 6): Line[] {
-  return lines
-    .filter((p) => p.game_status !== "bye" && (p.actual_points != null || p.projection))
-    .toSorted((a, b) => bestPoints(b) - bestPoints(a))
-    .slice(0, n);
-}
-
 /** Starters whose games aren't final yet. */
 export function stillToPlay(lines: readonly Line[]): number {
   return lines.filter((p) => p.game_status === "upcoming" || p.game_status === "in_progress").length;
