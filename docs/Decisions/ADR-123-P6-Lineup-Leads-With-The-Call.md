@@ -34,4 +34,7 @@ Lineup shows, in order: the title with the week switcher, the call (the Volt cal
 ## Trade-offs accepted
 No hindsight "best possible" score for a finished week (it needs a new calculation; not in the backlog unless the owner asks). Who is having a big day is left to Matchup (step 4).
 
+## Result
+Designed 2026-12-17 ([ADR-128](ADR-128-P6-Lineup-Design.md)): the owner added a slot tag to every line of the call and moved slot moves inside the call card, under the swap they belong to; Questionable advice stays under the card.
+
 Related: [Lineup screen](../Specs/Lineup-Screen.md) · [ADR-124](ADR-124-P6-Lineup-Open-The-Platform-And-Check-Back.md) · [ADR-102](ADR-102-P6-Cards-Only-For-Things-You-Act-On.md) · [ADR-112](ADR-112-P6-App-Shell-Score-Strip.md) · [ADR-121](ADR-121-P6-Home-Design.md) · [Decisions index](INDEX.md)

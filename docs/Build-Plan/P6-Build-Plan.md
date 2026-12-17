@@ -20,7 +20,7 @@ Each step is one loop run. A screen's step includes every button, its phone and 
   - [x] 1c. **Logo**: leaning arrowheads on a Volt tile ([ADR-111](../Decisions/ADR-111-P6-Logo-Leaning-Arrowheads.md), SVG masters in `design/logo/`); with 1d, the app's text switches to No Huddle: wordmark (`web/src/components/shell/logo.tsx`), manifest (`web/src/app/manifest.ts`, `manifest.test.ts`), the `layout.tsx` title, sign-in and onboarding copy, email sender (`web/src/lib/server/email.ts`), `web/public/offline.html`, the install card
   - [x] 1d. **Layout and shared parts** (designed: [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) to [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md); built with the rest of step 1): header, bottom tabs and More, page frame, buttons, inputs, cards, player avatar, and the shared loading, empty and error patterns. Backlog: U-14, U-09, P-22, U-15, U-16, U-05, U-03, U-11
 - [ ] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Next: Build. Backlog: U-04, U-07, U-21, U-23
-- [ ] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Mockups made (`mockups/p6-lineup.html`); next: the owner picks the call card look (V1, V2 or V3). Backlog: U-18, U-04, U-03, U-05
+- [ ] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Designed 2026-12-17 (ADR-128: V1 lines with a slot tag on each, moves inside the call; `mockups/p6-lineup-final.html`). Next: Build. Backlog: U-18, U-04, U-03, U-05
 - [ ] 4. **Matchup**. Backlog: U-08, U-07
 - [ ] 5. **Waivers**
 - [ ] 6. **Trades** (ideas and the analyzer)
@@ -145,7 +145,7 @@ Shape review of the Lineup screen with `/plan-design-review`, 2026-12-17; the re
 
 ### Implementation Tasks (Lineup)
 - [ ] **L1 (P1)**: page order: drop `ScoreHero` and `TopPerformers` from Lineup; title, call, advice, Starters, Bench, unscored line. Files: `web/src/app/(app)/lineup/page.tsx`, `web/src/components/lineup.tsx`.
-- [ ] **L2 (P1)**: Volt call card with one display-type line per swap, win chance change, Open Sleeper / Open ESPN link; "You're set" row; finished-week result line.
+- [ ] **L2 (P1)**: Volt call card with one display-type line per swap, a slot tag on each and the slot moves it needs under it (ADR-128), win chance change, Open Sleeper / Open ESPN link; "You're set" row; finished-week result line.
 - [ ] **L3 (P1)**: hide swaps under 0.5 points (API or one shared helper, so Home's gauge and swap card use the same cutoff).
 - [ ] **L4 (P1)**: refresh on return after Open Sleeper, "Checking Sleeper…" state, failure keeps the call with the shared banner.
 - [ ] **L5 (P1)**: row states: live points with clock and lock, Final, verdict tags only on rows that change.
