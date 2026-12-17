@@ -35,6 +35,14 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-52 | **"Couldn't update" banner**: a refresh that fails while data is on screen keeps the data and offers Retry | Hard to make only the refresh fail in the shared test stack | Stop the API with a screen open, then wait for the next poll or pull to refresh | By hand | Open |
 | V-53 | **The restyled emails** (light laminate card, Volt button) in real inboxes | No Resend key yet (V-13) | With V-13 | By hand | Open |
 
+## Not yet seen working: P6 step 3 Lineup build (2026-12-17)
+| # | Gap | Why it's open | How to check | When | Status |
+|---|---|---|---|---|---|
+| V-54 | **Coming back from Sleeper on a real phone** (ADR-124): tap Open Sleeper, make the swap in the Sleeper app, switch back; the card says "Checking Sleeper…" and then shows "You're set" | The E2E test fires the "page visible again" event by hand; a real app switch (and the installed app) wasn't tried | On an iPhone and an Android phone, with the Sleeper app installed, on a week with a swap | By hand, real phone | Open |
+| V-55 | **Open ESPN goes to the right team page** (`fantasy.espn.com/football/team?leagueId=…&teamId=…&seasonId=…`) | Only the link's text is tested (unit test); no real ESPN page opened | Tap Open ESPN on the owner's league with a swap showing | By hand | Open |
+| V-56 | **The quiet states on screen**: "You're set", the finished week's result line, the Questionable advice row, and the "Couldn't update" banner after a failed check | The E2E league is mid-Sunday with two swaps and no Questionable plan; these are tested as logic only (`weekResult`, `callLines`) | A week with no swaps, a finished past week, and a week with a Questionable starter; stop the API after tapping Open Sleeper | By hand, next game days | Open |
+| V-57 | **Swiping the player sheet down** on real touch | Playwright can't drag touches reliably (as V-50) | Open a player on a phone and swipe the top strip down | By hand, real phone | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
