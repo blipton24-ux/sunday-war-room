@@ -20,13 +20,13 @@ Each step is one loop run. A screen's step includes every button, its phone and 
   - [x] 1c. **Logo**: leaning arrowheads on a Volt tile ([ADR-111](../Decisions/ADR-111-P6-Logo-Leaning-Arrowheads.md), SVG masters in `design/logo/`); with 1d, the app's text switches to No Huddle: wordmark (`web/src/components/shell/logo.tsx`), manifest (`web/src/app/manifest.ts`, `manifest.test.ts`), the `layout.tsx` title, sign-in and onboarding copy, email sender (`web/src/lib/server/email.ts`), `web/public/offline.html`, the install card
   - [x] 1d. **Layout and shared parts** (designed: [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) to [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md); built with the rest of step 1): header, bottom tabs and More, page frame, buttons, inputs, cards, player avatar, and the shared loading, empty and error patterns. Backlog: U-14, U-09, P-22, U-15, U-16, U-05, U-03, U-11
 - [ ] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Next: Build. Backlog: U-04, U-07, U-21, U-23
-- [ ] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Next: Decide (record the ADRs). Backlog: U-18, U-04, U-03, U-05
+- [ ] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Next: Design. Backlog: U-18, U-04, U-03, U-05
 - [ ] 4. **Matchup**. Backlog: U-08, U-07
 - [ ] 5. **Waivers**
 - [ ] 6. **Trades** (ideas and the analyzer)
 - [ ] 7. **Rankings**
 - [ ] 8. **Accuracy**. Backlog: U-02, U-17
-- [ ] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen. Backlog: U-20
+- [ ] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen; built in step 3 with Lineup (ADR-127), added to the other screens here. Backlog: U-20
 - [ ] 10. **Settings** and the league menu. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
 - [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state)
 - [ ] 12. **Chat ready for P5**: Chat is hidden in P6 (four tabs); the tab bar is built so Chat joins as the fourth tab in P5
