@@ -148,7 +148,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 
 ## Layout
 
-- **Phone (≤ 640 px):** one column, 14-16 px side padding. Top: a slim score strip on every screen (logo tile, "You" and opponent scores with small labels, LIVE or PROJ tag, win chance, 5 px Volt win bar). Then the page title with the week switcher on its right and the league name under it; content; bottom tabs Home · Lineup · Matchup · More ([ADR-112](docs/Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-097](docs/Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Designed at 390 × 844 points.
+- **Phone (≤ 640 px):** one column, 14-16 px side padding. Top: a slim score strip on every screen (logo tile, "You" and opponent scores with small labels, LIVE or PROJ tag, win chance, 5 px Volt win bar). Then the page title with the week switcher on its right and the league name under it (Home shows the title alone and always the current week, [ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)); content; bottom tabs Home · Lineup · Matchup · More ([ADR-112](docs/Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-097](docs/Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Designed at 390 × 844 points.
 - **Desktop (≥ 1024 px):** left sidebar (logo, the football screens, and at the bottom the league button, whose menu holds Settings, refresh and sign out, [ADR-117](docs/Decisions/ADR-117-P6-Settings-In-League-Menu.md)), the same score strip across the top of the main area, main column up to 720 px, a right column for the player sheet and secondary context; max width 1280 px ([ADR-104](docs/Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
 - **Density:** compact; 4 px base. Rows are 52-60 px tall with a 1 px `line` divider. Lists are plain rows under section headings; cards only for things you act on ([ADR-102](docs/Decisions/ADR-102-P6-Cards-Only-For-Things-You-Act-On.md)).
 - Every tap target is at least 44 px. Safe-area padding top and bottom.
@@ -176,6 +176,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 - **"What this number means" sheet:** short labelled lines: Projection, Range ("8 times in 10, he lands in this range"), Why, Frozen at kickoff ([ADR-114](docs/Decisions/ADR-114-P6-Number-Sheet-Short-And-Plain.md)).
 - **Banners:** surface fill with a 4 px left edge (SIT red for errors, CLOSE amber for offline, muted for "As of"), the message, and Retry or Reconnect on the right ([ADR-115](docs/Decisions/ADR-115-P6-Shared-Parts-And-States.md)).
 - **Player row:** avatar (headshot or initials) with position tag bottom-left, name, team chip and game, projection, verdict tag. Tap opens the player sheet ([ADR-098](docs/Decisions/ADR-098-P6-Player-Sheet.md)).
+- **Home gauges:** three half-circle dials (Lineup, Strength, Playoffs) on one surface card under a league label; number in score type, name in display 0.82rem, one muted caption; the Lineup arc is `warning` while swaps are due and `success` when set, the others `text`; the Playoffs dial has a `text` tick at the playoff cut ([ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)).
 - **Range bar:** `raised` track, Volt band from bust to boom, a `text`-colored tick at the projection, with the three numbers labelled.
 - **Inputs:** `surface` fill, `line` border, `text` color for typed text, placeholder and autofill set explicitly in both themes (U-14).
 - **States:** loading as content-shaped grey blocks, empty as one sentence and one action, error as what failed with Retry while keeping the last data, stale as "as of 10:42" ([ADR-099](docs/Decisions/ADR-099-P6-Shared-Screen-States.md)).
@@ -207,4 +208,5 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-17 | Team color chips; short number sheet; shared parts approved for now | Owner decisions (ADR-113, ADR-114, ADR-115); sheet in `mockups/p6-shared-parts.html` |
 | 2026-12-17 | Big scoreboard score in proportional figures | Owner decision (ADR-116): tabular figures put a digit-wide gap around the decimal point |
 | 2026-12-17 | Settings moved into the league menu on desktop | Owner decision (ADR-117): account and app options together, like a desktop account menu |
+| 2026-12-17 | Home: gauges, ordered to-do list, no week switcher | Owner decision after three mockup rounds (ADR-118 to ADR-121) |
 | 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · Home R1 refined (P6 step 2)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--track:#E3E6DE}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--track:#2E332B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text);padding-bottom:120px}
+[data-theme=dark] body{background:#050605}
+.top{position:sticky;top:0;z-index:5;background:#0b0c0a;color:#EEF1EA;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font:800 1.1rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem}
+.seg{margin-left:auto;display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:36px}
+.seg button.on{background:#C8F031;color:#12140F}
+.group{padding:28px 28px 0}
+.group>h2{font:800 1.25rem "Schibsted Grotesk";color:#12140F;margin-bottom:4px}
+[data-theme=dark] .group>h2{color:#EEF1EA}
+.group>p.lede{color:#3d423a;max-width:900px;margin-bottom:18px}
+[data-theme=dark] .group>p.lede{color:#9AA196}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.ver{width:390px}
+.ver>h3{font:800 1rem "Schibsted Grotesk";color:#12140F;margin-bottom:2px}
+[data-theme=dark] .ver>h3{color:#EEF1EA}
+.ver>p{font-size:.86rem;color:#3d423a;margin-bottom:10px;min-height:56px}
+[data-theme=dark] .ver>p{color:#9AA196}
+/* phone */
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font:700 .95rem "Source Sans 3";color:var(--text);background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 0}
+.strip .r{display:flex;align-items:center;gap:12px;height:44px}
+.tile{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;line-height:1}
+.sc small{font-size:.68rem;color:var(--muted);font-weight:600}
+.sc b{font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tag{font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid var(--line);color:var(--muted);border-radius:4px;padding:1px 5px}
+.pct{font:900 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--track);margin:6px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.body{flex:1;overflow-y:auto;padding:14px 16px 24px}
+.body::-webkit-scrollbar{width:0}
+.tr{display:flex;align-items:center;justify-content:space-between}
+.title{font:800 1.5rem "Schibsted Grotesk";letter-spacing:-.01em}
+.wk{display:flex;align-items:center;gap:6px;font:800 1rem "Schibsted Grotesk"}
+.wk span{color:var(--muted);font-weight:400;width:22px;text-align:center}
+.note{font-size:.84rem;color:var(--muted);margin:2px 0 14px}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:8px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 .72rem "Source Sans 3";color:var(--muted)}
+.tabs i{width:44px;height:26px;border-radius:13px;display:grid;place-items:center}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand)}
+.tabs svg{width:18px;height:18px}
+/* parts */
+.lbl{font:700 .84rem "Source Sans 3";color:var(--muted);margin:16px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.lbl a{color:var(--brand-ink);font-weight:700;text-decoration:none}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.it{display:flex;gap:11px;padding:11px 12px;align-items:center;min-height:58px}
+.it+.it{border-top:1px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .78rem "Schibsted Grotesk";color:#fff;position:relative}
+.av em{position:absolute;left:-3px;bottom:-3px;font:800 .5rem "Schibsted Grotesk";font-style:normal;padding:1px 3px;border-radius:3px;color:#12140F}
+.ic{width:38px;height:38px;border-radius:8px;flex:none;display:grid;place-items:center;background:var(--raised);color:var(--muted)}
+.ic svg{width:19px;height:19px}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-weight:700;font-size:.95rem;line-height:1.25}
+.tx span{display:block;font-size:.8rem;color:var(--muted);line-height:1.3;margin-top:1px}
+.gain{font:800 .95rem "Source Sans 3";font-variant-numeric:tabular-nums;color:var(--good);white-space:nowrap}
+.vt{font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid currentColor;border-radius:4px;padding:1px 5px;white-space:nowrap}
+.vt.warn{color:var(--close)} .vt.bad{color:var(--bad)} .vt.good{color:var(--good)} .vt.mut{color:var(--muted)}
+.chev{color:var(--muted);font-size:1.1rem;flex:none}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:6px;background:var(--brand);color:var(--on-brand);font:800 .95rem "Source Sans 3";margin-top:12px}
+.btn2{display:flex;align-items:center;justify-content:center;height:44px;border-radius:6px;background:var(--surface);border:1.5px solid var(--line);font:700 .9rem "Source Sans 3";margin-top:10px}
+.lg{font:700 .7rem "Source Sans 3";color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:5px;vertical-align:1px;font-weight:700}
+/* rings */
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 8px 12px}
+.ring{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.ring .c{position:relative;width:86px;height:86px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.ring .v b{font:900 1.35rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ring .v small{font-size:.66rem;color:var(--muted);font-weight:700;margin-top:2px}
+.ring h4{font:800 .82rem "Schibsted Grotesk"}
+.ring p{font-size:.72rem;color:var(--muted);line-height:1.2;margin-top:-3px}
+.mini{display:flex;gap:14px;align-items:center}
+.mini .m{display:flex;align-items:center;gap:6px}
+.mini .m svg{width:30px;height:30px;transform:rotate(-90deg)}
+.mini .m b{font:900 .9rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;display:block;line-height:1}
+.mini .m span{font-size:.68rem;color:var(--muted);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px}
+.call{background:var(--brand);color:var(--on-brand);border-radius:10px;padding:14px}
+.call small{font:700 .78rem "Source Sans 3";opacity:.75}
+.call h3{font:800 1.3rem "Schibsted Grotesk";margin:3px 0 4px;letter-spacing:-.01em;line-height:1.15}
+.call h3 s{opacity:.55;font-weight:700}
+.call p{font-size:.86rem;font-variant-numeric:tabular-nums}
+.call .go{display:inline-flex;margin-top:10px;background:var(--on-brand);color:var(--brand);font:800 .85rem "Source Sans 3";border-radius:6px;padding:0 14px;height:40px;align-items:center}
+.head{font:800 1.3rem "Schibsted Grotesk";letter-spacing:-.01em;line-height:1.2;margin:4px 0 2px}
+.check{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none}
+.set{display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 16px;gap:6px}
+.set .ok{width:52px;height:52px;border-radius:50%;border:2.5px solid var(--good);display:grid;place-items:center;color:var(--good)}
+.set h4{font:800 1.15rem "Schibsted Grotesk"}
+.set p{font-size:.86rem;color:var(--muted)}
+.lgrow{display:flex;align-items:center;gap:10px;padding:12px;min-height:52px}
+.lgrow+.lgrow{border-top:1px solid var(--line)}
+.lgrow b{flex:1;font-weight:700;font-size:.95rem}
+.lgrow span{font-size:.8rem;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none}
+.seclbl{font:800 .95rem "Schibsted Grotesk";margin:18px 0 8px}
+.recap{display:flex;gap:12px;align-items:center}
+.recap .res{font:900 .8rem "Schibsted Grotesk";color:var(--good);border:1.5px solid currentColor;border-radius:4px;padding:2px 6px}
+.hint{font-size:.78rem;color:var(--muted);margin-top:10px;text-align:center}
+.leagueTabs{display:flex;gap:6px;margin-bottom:10px}
+.leagueTabs span{font:700 .82rem "Source Sans 3";padding:7px 12px;border-radius:6px;border:1.5px solid var(--line);color:var(--muted)}
+.leagueTabs span.on{border-color:var(--text);color:var(--text)}
+.leagueTabs span em{font-style:normal;margin-left:5px;color:var(--close);font-weight:800}
+
+.rings{grid-template-columns:repeat(3,1fr);padding:12px 6px 10px}
+.ring .c{width:76px;height:76px}
+.ring .v b{font-size:1.2rem}
+.ring{cursor:pointer;border-radius:8px;padding:2px 0}
+.ring h4 span{color:var(--muted);font-weight:400}
+.swap{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.swap .hd{display:flex;align-items:center;gap:10px;padding:12px 12px 4px}
+.swap .hd b{font:800 1.02rem "Schibsted Grotesk";flex:1}
+.swap .sr{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.swap .sr .nm{flex:1;font-size:.92rem}
+.swap .sr .nm s{color:var(--muted)}
+.up{color:var(--good);font-weight:800}
+.swap .btn{margin:6px 12px 12px}
+.time{font:700 .7rem "Source Sans 3";color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
+.desk{width:1280px;height:800px;background:var(--bg);display:flex;box-shadow:0 18px 40px rgba(0,0,0,.25);border-radius:10px;overflow:hidden}
+.side{width:240px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px}
+.side .wm{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.side a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.side a.on{background:var(--brand);color:var(--on-brand)}
+.side .lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-weight:600}
+.side .lgb small{display:block;color:var(--muted);font-size:.72rem}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 24px 0}
+.dbody{flex:1;overflow:auto;padding:22px 24px;display:grid;grid-template-columns:minmax(0,640px) 320px;gap:24px;align-content:start}
+.dbody .rx{margin-top:0}.wide{display:flex;gap:28px;flex-wrap:wrap}
+
+.rx{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 8px}
+.rx3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.rx3 .c{position:relative;width:80px;height:80px;margin:0 auto}
+.rx3 svg{width:100%;height:100%}
+.rx3 .v{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.rx3 .v b{font:900 1.2rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.rx3 .v small{font-size:.64rem;color:var(--muted);font-weight:700;margin-top:2px}
+.rx3 h4{font:800 .82rem "Schibsted Grotesk";margin-top:6px}
+.rx3 p{font-size:.7rem;color:var(--muted);line-height:1.25}
+.vword{display:inline-block;margin-top:4px;font:800 .6rem "Schibsted Grotesk";letter-spacing:.03em;border:1.5px solid currentColor;border-radius:4px;padding:1px 5px}
+.conc{display:flex;align-items:center;gap:16px;padding:6px 8px}
+.conc svg{width:128px;height:128px;flex:none}
+.leg{flex:1;display:flex;flex-direction:column;gap:10px}
+.leg div{display:flex;align-items:center;gap:8px}
+.leg i{width:10px;height:10px;border-radius:3px;flex:none}
+.leg b{font:900 1.05rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;min-width:44px}
+.leg span{font-size:.8rem;color:var(--muted);line-height:1.2}
+.leg span strong{color:var(--text);font-weight:700}
+.gz .c{height:56px;width:96px}
+.gz .v{justify-content:flex-end;padding-bottom:0}
+.rx3 p{white-space:nowrap}.look{font:800 .78rem "Schibsted Grotesk";color:var(--muted);margin-bottom:6px}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Home · four ring looks</h1><p>Refined R1 with "News on your players" and "Improve your team". Top row: Sunday before kickoff. Bottom row: a quiet Tuesday with "You're set". Scroll inside a phone for the rest.</p></div>
+<div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+<section class="group"><h2>Sunday 11:05 am</h2><p class="lede"></p><div class="row" id="looks"></div></section>
+<section class="group"><h2>Desktop · Sunday 11:05 am</h2><p class="lede"></p><div id="desktop"></div></section>
+<section class="group"><h2>Quiet Tuesday</h2><p class="lede"></p><div class="row" id="tues"></div></section>
+<script>
+const D = {
+  players: {
+    allen:{i:"KA",c:"#002C5F",pos:"FLEX",pc:"#A3E635"}, harris:{i:"TH",c:"#0080C6",pos:"WR",pc:"#60A5FA"},
+    hock:{i:"TH",c:"#4F2683",pos:"TE",pc:"#FBBF24"}, vaki:{i:"SV",c:"#0076B6",pos:"RB",pc:"#34D399"},
+    blue:{i:"JB",c:"#004C54",pos:"RB",pc:"#34D399"}, saquon:{i:"SB",c:"#004C54",pos:"RB",pc:"#34D399"},
+    andrews:{i:"MA",c:"#241773",pos:"TE",pc:"#FBBF24"}, love:{i:"JL",c:"#203731",pos:"QB",pc:"#FB7185"}
+  }
+};
+const svg = {
+  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4m0 16-4-4m4 4 4-4"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trade:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg>',
+  check:'<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  logo:'<svg width="18" height="18" viewBox="0 0 64 64"><path fill="#12140F" d="M14 14h14l14 18-14 18H14l14-18z"/><path fill="#12140F" d="M32 14h10l14 18-14 18H32l14-18z" opacity=".9"/></svg>'
+};
+const av = (k) => { const p = D.players[k]; return `<div class="av" style="background:${p.c}">${p.i}<em style="background:${p.pc}">${p.pos}</em></div>`; };
+const ic = (k) => `<div class="ic">${svg[k]}</div>`;
+
+// The to-do items (Office League items carry a league tag).
+const ITEMS = {
+  fix:   `<div class="it">${av("allen")}<div class="tx"><b>Allen is on bye in your FLEX</b><span>Start Tre' Harris instead</span></div><span class="gain">+28.3</span></div>`,
+  q:     `<div class="it">${av("hock")}<div class="tx"><b>Hockenson is questionable</b><span>Inactives at 11:30 am. Schultz is your backup.</span></div><span class="vt warn">Q</span></div>`,
+  lock:  `<div class="it">${ic("clock")}<div class="tx"><b>Start Vaki over Flowers</b><span>Both play at 1:00 pm: locks in 1h 55m</span></div><span class="gain">+1.1</span></div>`,
+  news:  `<div class="it">${av("saquon")}<div class="tx"><b>Barkley: full practice Friday</b><span>No injury tag · Rotowire, 3h ago</span></div><span class="chev">›</span></div>`,
+  waiver:`<div class="it">${av("blue")}<div class="tx"><b>Jaydon Blue is a free agent</b><span>+9.3 pts/wk to your lineup · bid $26–44</span></div><span class="chev">›</span></div>`,
+  trade: `<div class="it">${ic("trade")}<div class="tx"><b>Give Etienne, get Mayfield</b><span>Team 11 · +1.3 pts/wk for you</span></div><span class="chev">›</span></div>`,
+  office:`<div class="it">${av("andrews")}<div class="tx"><b>Andrews is questionable<span class="lg" style="display:inline">Office</span></b><span>Inactives at 11:30 am. Kincaid is your backup.</span></div><span class="vt warn">Q</span></div>`
+};
+
+function ringSvg(pct, color, size, stroke) {
+  const r = (size - stroke) / 2, c = 2 * Math.PI * r, off = c * (1 - pct);
+  return `<svg viewBox="0 0 ${size} ${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/>` +
+         `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${color}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg>`;
+}
+const RINGS = {
+  busy: [
+    {h:"Lineup", v:"84%", s:"of best", p:"2 swaps to make", pct:.84, col:"var(--close)"},
+    {h:"Strength", v:"2nd", s:"of 12", p:"rest of season", pct:11/12, col:"var(--text)"},
+    {h:"Playoffs", v:"6–3", s:"2nd place", p:"top 6 make it", pct:.75, col:"var(--text)"}
+  ],
+  quiet: [
+    {h:"Lineup", v:"100%", s:"of best", p:"set", pct:1, col:"var(--good)"},
+    {h:"Strength", v:"2nd", s:"of 12", p:"rest of season", pct:11/12, col:"var(--text)"},
+    {h:"Playoffs", v:"7–3", s:"2nd place", p:"top 6 make it", pct:.8, col:"var(--text)"}
+  ]
+};
+const bigRings = (set) => `<div class="rings">` + RINGS[set].map(r =>
+  `<div class="ring"><div class="c">${ringSvg(r.pct, r.col, 86, 9)}<div class="v"><b>${r.v}</b><small>${r.s}</small></div></div><h4>${r.h}</h4><p>${r.p}</p></div>`).join("") + `</div>`;
+const miniRings = (set) => `<div class="mini">` + RINGS[set].map(r =>
+  `<div class="m">${ringSvg(r.pct, r.col, 30, 4.5)}<div><b>${r.v}</b><span>${r.h}</span></div></div>`).join("") + `</div>`;
+
+function phone(content, {quiet=false}={}) {
+  const strip = quiet
+    ? `<div class="r"><div class="tile">${svg.logo}</div><div class="sc"><small>You</small><b>0.0</b></div><div class="sc"><small>Team 7</small><b>0.0</b></div><span style="flex:1"></span><span class="tag">PROJ</span><span class="pct">58%</span></div><div class="bar"><i style="width:58%"></i></div>`
+    : `<div class="r"><div class="tile">${svg.logo}</div><div class="sc"><small>You</small><b>151.4</b></div><div class="sc"><small>Team 4</small><b>81.8</b></div><span style="flex:1"></span><span class="tag">PROJ</span><span class="pct">97%</span></div><div class="bar"><i style="width:97%"></i></div>`;
+  const wk = quiet ? "Week 10" : "Week 9";
+  const note = quiet ? "Fixture League · next game Thu 8:15 pm" : "Fixture League · kickoff 1:00 pm · 9 starters to play";
+  return `<div class="phone"><div class="sb"><span>${quiet ? "9:41" : "11:05"}</span><span>●●● ▮</span></div>
+  <div class="strip">${strip}</div>
+  <div class="body"><div class="tr" style="margin-bottom:14px"><h1 class="title">Home</h1></div>${content}</div>
+  <div class="tabs">
+    <div class="on"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11 12 4l8 7v9H4z"/></svg></i>Home</div>
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/></svg></i>Lineup</div>
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 5 14 14M19 5 5 19"/></svg></i>Matchup</div>
+    <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</div>
+  </div></div>`;
+}
+const list = (...keys) => `<div class="list">${keys.map(k => ITEMS[k]).join("")}</div>`;
+const recap = `<div class="card recap"><span class="res">WON</span><div class="tx"><b>Week 8: 142.6 to 118.0</b><span>Best call: starting Flowers (24.1)</span></div></div>`;
+const otherLeague = `<div class="list"><div class="lgrow"><span class="dot" style="background:var(--close)"></span><b>Office League</b><span>1 thing</span><span class="chev">›</span></div></div>`;
+
+
+const swapCard = (lockTag) => `<div class="swap"><div class="hd"><b>2 swaps</b><span class="gain">+29.4 pts</span></div>
+  <div class="sr">${av("harris")}<div class="nm"><span class="up">▲</span> <b>Tre' Harris</b> for <s>Allen</s><br><span style="font-size:.78rem;color:var(--muted)">Allen is on bye</span></div><span class="gain">+28.3</span></div>
+  <div class="sr">${av("vaki")}<div class="nm"><span class="up">▲</span> <b>Vaki</b> for <s>Flowers</s><br><span style="font-size:.78rem;color:var(--muted)">Both play at 1:00 pm</span></div>${lockTag ? '<span class="time">locks 1:00 pm</span>' : ''}<span class="gain">+1.1</span></div>
+  <a class="btn">Fix my lineup</a></div>`;
+const injury = `<div class="list"><div class="it">${av("hock")}<div class="tx"><b>Hockenson is questionable</b><span>Inactives decide it. Schultz is your backup.</span></div><span class="time">11:30 am</span></div></div>`;
+const weekList = list("news","waiver","trade");
+const otherRow = (txt, col) => `<div class="list"><div class="lgrow"><span class="dot" style="background:${col}"></span><div style="flex:1"><b style="display:block">Office League</b><span>${txt}</span></div><span class="chev">›</span></div></div>`;
+const recapCard = `<div class="card recap"><span class="res">WON</span><div class="tx"><b>Week 8: 142.6 to 118.0</b><span>Best call: starting Flowers (24.1). Now 6–3.</span></div><span class="chev">›</span></div>`;
+
+const C = (v) => `var(--${v})`;
+// segmented ring: segs = array of colors, gap in degrees
+function segRing(segs, size, stroke, gapDeg=6, mark=-1) {
+  const r=(size-stroke)/2, cx=size/2, n=segs.length, step=360/n;
+  const pt=(a)=>[cx+r*Math.cos((a-90)*Math.PI/180), cx+r*Math.sin((a-90)*Math.PI/180)];
+  let out=`<svg viewBox="0 0 ${size} ${size}">`;
+  segs.forEach((col,i)=>{const a0=i*step+gapDeg/2, a1=(i+1)*step-gapDeg/2; const [x0,y0]=pt(a0),[x1,y1]=pt(a1);
+    out+=`<path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="${col}" stroke-width="${i===mark?stroke+4:stroke}" stroke-linecap="butt"/>`;});
+  return out+`</svg>`;
+}
+function arc(pct,size,stroke,col){const r=(size-stroke)/2,c=2*Math.PI*r;return `<circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--track)" stroke-width="${stroke}"/><circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="${col}" stroke-width="${stroke}" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-pct)}" transform="rotate(-90 ${size/2} ${size/2})"/>`;}
+function gauge(pct,col,tick){const w=96,h=56,r=40,cx=48,cy=50,s=9;const p=(t)=>[cx-r*Math.cos(Math.PI*t), cy-r*Math.sin(Math.PI*t)];
+  const [x0,y0]=p(0),[x1,y1]=p(1),[xp,yp]=p(pct);let o=`<svg viewBox="0 0 ${w} ${h}"><path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}" fill="none" stroke="var(--track)" stroke-width="${s}" stroke-linecap="round"/><path d="M${x0} ${y0} A${r} ${r} 0 0 1 ${xp} ${yp}" fill="none" stroke="${col}" stroke-width="${s}" stroke-linecap="round"/>`;
+  if(tick!=null){const[a,b]=[cx-(r+7)*Math.cos(Math.PI*tick),cy-(r+7)*Math.sin(Math.PI*tick)],[c2,d2]=[cx-(r-7)*Math.cos(Math.PI*tick),cy-(r-7)*Math.sin(Math.PI*tick)];o+=`<line x1="${a}" y1="${b}" x2="${c2}" y2="${d2}" stroke="var(--text)" stroke-width="2"/>`;}
+  return o+`</svg>`;}
+const G=C("good"),B=C("bad"),W=C("close"),T=C("text"),K=C("track"),V=C("brand");
+const games = ["W","W","L","W","W","L","W","L","W","-","-","-","-","-"].map(x=>x==="W"?G:x==="L"?B:K);
+const LOOKS = {
+  L1: { name:"L1 · Rings that count something", desc:"Lineup: one segment per starting slot, amber where a swap is due. Strength: 12 segments, one per team, yours in Volt. Playoffs: one segment per game, green wins, red losses, grey to play.",
+    html:(quiet)=> `<div class="rx rx3">
+      <div><div class="c">${segRing(quiet?Array(9).fill(G):[G,G,G,G,G,W,G,W,G],80,9,8)}<div class="v"><b>${quiet?"9/9":"7/9"}</b><small>slots best</small></div></div><h4>Lineup</h4><p>${quiet?"best it can be":"2 swaps to make"}</p></div>
+      <div><div class="c">${segRing(Array.from({length:12},(_,i)=>i===1?V:T),80,9,7,1)}<div class="v"><b>2nd</b><small>of 12</small></div></div><h4>Strength</h4><p>rest of season</p></div>
+      <div><div class="c">${segRing(quiet?[...games.slice(0,9),G,...games.slice(10)]:games,80,9,6)}<div class="v"><b>${quiet?"7–3":"6–3"}</b><small>2nd of 12</small></div></div><h4>Playoffs</h4><p>top 6 make it</p></div></div>` },
+  L2: { name:"L2 · Stacked, like an activity dial", desc:"The three rings nested in one dial (the WHOOP and Apple Watch look), with the numbers in a legend beside it.",
+    html:(quiet)=> `<div class="rx conc"><svg viewBox="0 0 128 128">${arc(quiet?1:.84,128,12,quiet?G:W)}<g transform="translate(15 15)">${arc(11/12,98,12,T)}</g><g transform="translate(30 30)">${arc(quiet?.7:.667,68,12,G)}</g></svg>
+      <div class="leg"><div><i style="background:${quiet?G:W}"></i><b>${quiet?"100%":"84%"}</b><span><strong>Lineup</strong><br>${quiet?"best it can be":"2 swaps to make"}</span></div>
+      <div><i style="background:${T}"></i><b>2nd</b><span><strong>Strength</strong><br>of 12, rest of season</span></div>
+      <div><i style="background:${G}"></i><b>${quiet?"7–3":"6–3"}</b><span><strong>Playoffs</strong><br>2nd of 12, top 6 make it</span></div></div></div>` },
+  L3: { name:"L3 · Rings with a verdict", desc:"Thick rings with a one-word verdict under each, like the START / SIT tags: FIX 2, CONTENDER, IN. The word says what the number means.",
+    html:(quiet)=> `<div class="rx rx3">
+      <div><div class="c"><svg viewBox="0 0 80 80">${arc(quiet?1:.84,80,11,quiet?G:W)}</svg><div class="v"><b>${quiet?"100%":"84%"}</b><small>of max</small></div></div><h4>Lineup</h4><span class="vword" style="color:${quiet?G:W}">${quiet?"SET":"FIX 2"}</span></div>
+      <div><div class="c"><svg viewBox="0 0 80 80">${arc(11/12,80,11,T)}</svg><div class="v"><b>2nd</b><small>of 12</small></div></div><h4>Strength</h4><span class="vword" style="color:${G}">CONTENDER</span></div>
+      <div><div class="c"><svg viewBox="0 0 80 80">${arc(quiet?.7:.667,80,11,T)}</svg><div class="v"><b>${quiet?"7–3":"6–3"}</b><small>2nd of 12</small></div></div><h4>Playoffs</h4><span class="vword" style="color:${G}">IN</span></div></div>` },
+  L4: { name:"L4 · Gauges", desc:"Half-circle dials, like a speedometer. The Playoffs dial has a line at the playoff cut, so you see how far above it you are.",
+    html:(quiet)=> `<div class="rx rx3 gz">
+      <div><div class="c">${gauge(quiet?1:.84,quiet?G:W)}<div class="v"><b>${quiet?"100%":"84%"}</b></div></div><h4>Lineup</h4><p>${quiet?"best it can be":"2 swaps to make"}</p></div>
+      <div><div class="c">${gauge(11/12,T)}<div class="v"><b>2nd</b></div></div><h4>Strength</h4><p>of 12, rest of season</p></div>
+      <div><div class="c">${gauge(quiet?.7:.667,G,.5)}<div class="v"><b>${quiet?"7–3":"6–3"}</b></div></div><h4>Playoffs</h4><p>2nd of 12 · line = cut</p></div></div>` }
+};
+const newsList = `<div class="list"><div class="it">${av("saquon")}<div class="tx"><b>Barkley: full practice Friday</b><span>No injury tag · Rotowire, 3h ago</span></div><span class="chev">›</span></div>
+  <div class="it">${av("vaki")}<div class="tx"><b>Vaki: bigger role with Gibbs out</b><span>Expected 15+ touches · Rotowire, 5h ago</span></div><span class="chev">›</span></div></div>`;
+const improveList = list("waiver","trade");
+const setCard = `<div class="card set"><div class="ok">${svg.check}</div><h4>You're set for Week 10</h4><p>Lineup is the best it can be. First game Thu 8:15 pm.</p></div>`;
+const SUN = (k) => `<div class="lbl" style="margin-top:0">Fixture League</div>` + LOOKS[k].html(false) +
+  `<div class="lbl">Before kickoff</div>` + swapCard(true) + `<div style="height:8px"></div>` + injury +
+  `<div class="lbl">Other leagues</div>` + otherRow("Andrews is questionable · 11:30 am","var(--close)") +
+  `<div class="lbl">Improve your team</div>` + improveList +
+  `<div class="lbl">News on your players</div>` + newsList +
+  `<div class="lbl">Last week</div>` + recapCard;
+const TUE = (k) => `<div class="lbl" style="margin-top:0">Fixture League</div>` + LOOKS[k].html(true) + `<div style="height:12px"></div>` + setCard +
+  `<div class="lbl">Last week</div>` + recapCard.replace("Week 8: 142.6 to 118.0","Week 9: 152.1 to 84.2").replace("starting Flowers (24.1). Now 6–3.","starting Love (60.4). Now 7–3.") +
+  `<div class="lbl">Improve your team · waivers run Wednesday</div>` + improveList +
+  `<div class="lbl">News on your players</div>` + newsList +
+  `<div class="lbl">Other leagues</div>` + otherRow("you're set","var(--good)");
+function phone2(content, day) { let h = phone(content, {quiet: day!=="sun"}); if (day==="tue") h = h.replace("9:41","Tue 9:41"); return h; }
+document.getElementById("looks").innerHTML = ["L1","L2","L3","L4"].map(k =>
+  `<div class="ver"><h3>${LOOKS[k].name}</h3><p>${LOOKS[k].desc}</p>${phone2(SUN(k),"sun")}</div>`).join("");
+document.getElementById("tues").innerHTML = ["L1","L2","L3","L4"].map(k =>
+  `<div class="ver"><h3>${LOOKS[k].name} · quiet Tuesday</h3><p style="min-height:0"></p>${phone2(TUE(k),"tue")}</div>`).join("");
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
+  
+LOOKS.L5 = { name:"Gauges with simple labels", desc:"Half-circle dials (the Playoffs dial marks the playoff cut) with one short label under each.",
+  html:(quiet)=> `<div class="rx rx3 gz">
+    <div><div class="c">${gauge(quiet?1:7/9,quiet?G:W)}<div class="v"><b>${quiet?"9/9":"7/9"}</b></div></div><h4>Lineup</h4><p>${quiet?"all set":"2 swaps to make"}</p></div>
+    <div><div class="c">${gauge(11/12,T)}<div class="v"><b>2nd</b></div></div><h4>Strength</h4><p>rest of season</p></div>
+    <div><div class="c">${gauge(quiet?.7:.667,T,.5)}<div class="v"><b>${quiet?"7–3":"6–3"}</b></div></div><h4>Playoffs</h4><p>top 6 make it</p></div></div>` };
+document.getElementById("looks").innerHTML = `<div class="ver"><h3>${LOOKS.L5.name} · Sunday</h3><p>${LOOKS.L5.desc}</p>${phone2(SUN("L5"),"sun")}</div><div class="ver"><h3>${LOOKS.L5.name} · quiet Tuesday</h3><p>Lineup dial green at 9/9; "You're set" card under the dials.</p>${phone2(TUE("L5"),"tue")}</div>`;
+document.getElementById("tues").closest("section").style.display="none";
+const deskStripF = `<div class="strip" style="border:0;padding:0"><div class="r"><div class="sc"><small>You</small><b>151.4</b></div><div class="sc"><small>Team 4</small><b>81.8</b></div><span style="flex:1"></span><span class="tag">PROJ</span><span class="pct">97%</span><small style="color:var(--muted)">to win</small></div><div class="bar"><i style="width:97%"></i></div></div>`;
+document.getElementById("desktop").innerHTML = `<div class="desk"><aside class="side"><div class="wm"><div class="tile">${svg.logo}</div>No Huddle</div>
+  ${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map((n,i)=>`<a class="${i?'':'on'}">${n}</a>`).join("")}
+  <div class="lgb">Fixture League<small>● synced 2m ago</small></div></aside>
+  <div class="dmain"><div class="dstrip">${deskStripF}</div><div class="dbody">
+   <h1 class="title" style="grid-column:1/-1;margin-bottom:-6px">Home</h1>
+   <div><div class="lbl" style="margin-top:0">Fixture League</div>${LOOKS.L5.html(false)}<div class="lbl">Before kickoff</div>${swapCard(true)}<div style="height:8px"></div>${injury}
+   <div class="lbl">Improve your team</div>${improveList}</div>
+   <div><div class="lbl" style="margin-top:0">Other leagues</div>${otherRow("Andrews is questionable · 11:30 am","var(--close)")}<div class="lbl">News on your players</div>${newsList}<div class="lbl">Last week</div>${recapCard}</div>
+  </div></div></div>`;
+
+document.querySelector(".top h1").textContent="Home · gauges with simple labels";
+document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b));
+});
+const t = new URLSearchParams(location.search).get("theme"); if (t) document.querySelector(`#theme button[data-t=${t}]`).click();
+</script>
+</body></html>

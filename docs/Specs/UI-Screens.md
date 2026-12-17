@@ -19,7 +19,7 @@ Every screen of the app and the design system they share, as built through P4. S
 
 **Onboarding:** choose a platform → **Sleeper** (username) or **ESPN** (a pasted league link; a private league adds a guided copy-and-paste of two cookies, with a "finish on a computer" screen and an emailed link on phones, [ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md)) → list of leagues → pick your team in each (ESPN's own team preselected) → syncing progress → Home. While a user's ESPN cookies are refused, a banner on every screen and a "Reconnect ESPN" state replace league data.
 
-**Home:** title is the **current week** ("Week 10") with a status line ("2 games left"). Then:
+**Home:** *(replaced in P6 by the [Home screen spec](Home-Screen.md): an attention list with three rings, ADR-118 to ADR-120; the P1 description below is kept as history.)* Title is the **current week** ("Week 10") with a status line ("2 games left"). Then:
 - the matchup score header (both teams, live scores, Live pill, projected final, status chip like "😎 Cruising")
 - **Heads up** alerts with player photos (on bye in lineup, questionable, booming)
 - a **Fix my lineup** button

@@ -119,6 +119,10 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-115 Shared parts and screen states](ADR-115-P6-Shared-Parts-And-States.md): buttons, inputs, loading, empty, error, stale, offline, unscored rules, league switcher
 - [ADR-116 Big scores use proportional figures](ADR-116-P6-Big-Scores-Proportional-Figures.md): the big scoreboard number reads "106.3"; every other number stays tabular
 - [ADR-117 Settings lives in the league menu on desktop](ADR-117-P6-Settings-In-League-Menu.md): the sidebar list holds the football screens; Settings sits with refresh and sign out
+- [ADR-118 Home answers "do I need to do anything?"](ADR-118-P6-Home-Is-An-Attention-List.md): a ranked to-do list; the score card and accuracy card leave Home
+- [ADR-119 What Home shows](ADR-119-P6-Home-Contents.md): lineup fixes, injuries, waiver tip, trade idea, news, locks soon; every league; last week's recap
+- [ADR-120 Three rings at the top of Home](ADR-120-P6-Home-Rings.md): Lineup, Strength, Playoffs (the playoff simulation is its own step)
+- [ADR-121 Home design: gauges, ordered list, no week switcher](ADR-121-P6-Home-Design.md): gauges with plain labels, one swap card, order by day and urgency, two-column desktop
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in
