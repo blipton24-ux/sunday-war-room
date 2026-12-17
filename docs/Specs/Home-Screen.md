@@ -51,6 +51,6 @@ Other screenshots: [Sunday dark](../screenshots/p6-home-phone-sunday-dark.png), 
 - Before week 1 and after the season: no lineup ring; the recap shows the final standing.
 
 ## Status
-Shaped, decided and designed 2026-12-17 (ADR-118 to ADR-121). Built 2026-12-17 (ADR-122): `GET /api/v1/home` (`api/app/services/home.py`), the page in `web/src/app/(app)/page.tsx` with parts in `web/src/components/home.tsx` and rules in `web/src/lib/home.ts`; backend, unit and end-to-end tests pass. Next: step 5 Review (the Playoffs simulation after Home, as its own step).
+Shaped, decided and designed 2026-12-17 (ADR-118 to ADR-121). Built 2026-12-17 (ADR-122): `GET /api/v1/home` (`api/app/services/home.py`), the page in `web/src/app/(app)/page.tsx` with parts in `web/src/components/home.tsx` and rules in `web/src/lib/home.ts`; backend, unit and end-to-end tests pass. Reviewed and tested 2026-12-17 (/qa: 0 issues). Next: step 7 Ship (the Playoffs simulation after Home, as its own step).
 
 Related: [UI Screens](UI-Screens.md) · [Design System](Design-System.md) · [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
