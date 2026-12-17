@@ -5,6 +5,7 @@ import {
   Ellipsis,
   House,
   ListOrdered,
+  LogOut,
   type LucideIcon,
   RefreshCw,
   Settings,
@@ -164,7 +165,12 @@ function MoreMenu({ children }: { children: React.ReactNode }) {
             {busy ? "Syncing…" : "Refresh league"}
           </span>
         </MenuItem>
-        <MenuItem onSelect={signOut}>Sign out</MenuItem>
+        <MenuItem onSelect={signOut}>
+          <span className="flex items-center gap-2.5">
+            <LogOut className="size-[18px]" />
+            Sign out
+          </span>
+        </MenuItem>
       </MenuContent>
     </Menu>
   );
@@ -240,7 +246,8 @@ export function Sidebar() {
         <Wordmark />
       </Link>
       <nav aria-label="Main" className="flex flex-col gap-0.5">
-        {[...MAIN, ...MORE].map(({ href, label, icon: Icon }) => {
+        {/* ADR-117: on desktop, Settings lives in the league menu, like an account menu. */}
+        {[...MAIN, ...MORE].filter((t) => t.href !== "/settings").map(({ href, label, icon: Icon }) => {
           const on = isActive(path, href);
           return (
             <Link
@@ -257,13 +264,19 @@ export function Sidebar() {
       </nav>
       <span className="flex-1" />
       <Menu>
-        <MenuTrigger className="flex min-h-12 w-full items-center gap-2 rounded-md border border-line px-3 text-left hover:bg-overlay">
+        <MenuTrigger
+          className={cn(
+            "flex min-h-12 w-full items-center gap-2 rounded-md border border-line px-3 text-left hover:bg-overlay",
+            isActive(path, "/settings") && "bg-overlay",
+          )}
+        >
           {league ? (
             <LeagueLabel league={league} />
           ) : (
             <b className="min-w-0 flex-1 text-sm">No league</b>
           )}
           {league && needsSignIn(league) && <SignInTag />}
+          <Settings aria-hidden className="size-4 shrink-0 text-ink-lo" />
         </MenuTrigger>
         <MenuContent side="top">
           {leagues.map((l) => (
@@ -284,10 +297,24 @@ export function Sidebar() {
             + Connect a league
           </MenuItem>
           <MenuSeparator />
-          <MenuItem disabled={busy} onSelect={refresh}>
-            {busy ? "Syncing…" : "Refresh league"}
+          <MenuItem onSelect={() => router.push("/settings")}>
+            <span className="flex items-center gap-2.5">
+              <Settings className="size-[18px]" />
+              Settings
+            </span>
           </MenuItem>
-          <MenuItem onSelect={signOut}>Sign out</MenuItem>
+          <MenuItem disabled={busy} onSelect={refresh}>
+            <span className="flex items-center gap-2.5">
+              <RefreshCw className={cn("size-[18px]", busy && "animate-spin")} />
+              {busy ? "Syncing…" : "Refresh league"}
+            </span>
+          </MenuItem>
+          <MenuItem onSelect={signOut}>
+          <span className="flex items-center gap-2.5">
+            <LogOut className="size-[18px]" />
+            Sign out
+          </span>
+        </MenuItem>
         </MenuContent>
       </Menu>
     </aside>

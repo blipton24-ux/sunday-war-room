@@ -31,12 +31,23 @@ test("the league menu lists leagues, refresh and sign out, and can connect anoth
   await newConnectedUser(page, "menu");
   await page.goto("/");
   await page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }).click();
-  for (const name of [FIXTURE_LEAGUE, "+ Connect a league", "Refresh league", "Sign out"]) {
+  for (const name of [FIXTURE_LEAGUE, "+ Connect a league", "Settings", "Refresh league", "Sign out"]) {
     await expect(page.getByRole("menuitem", { name: new RegExp(name.replace("+", "\\+")) })).toBeVisible();
   }
   await page.getByRole("menuitem", { name: "+ Connect a league" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: "Where do you play?" })).toBeVisible();
+});
+
+test("Settings is in the league menu, not the sidebar list (ADR-117)", async ({ page }) => {
+  await newConnectedUser(page, "menu-settings");
+  await page.goto("/");
+  // ADR-117: the sidebar list holds the football screens only.
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 });
 
 // ADR-101: the theme follows the phone; Settings can override it.
