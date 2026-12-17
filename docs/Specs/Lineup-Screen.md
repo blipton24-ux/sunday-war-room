@@ -26,7 +26,11 @@ A manager on Sunday morning before kickoff, arriving from Home's "Fix my lineup"
 - **Screen readers**: each swap reads "Start Tre' Harris, sit Josh Allen, gains 28.3 points"; live points are not announced on every change, only when the row is focused.
 
 ## Design
-Not designed yet (loop step 3). Agreed in the shape review, 2026-12-17:
+Mockups for the owner's pick, 2026-12-17: `mockups/p6-lineup.html` (light and dark switch). Three looks for the call card on the same Sunday page (V1 lines, V2 lines with faces, V3 a Slot / Start / Sit / Gain wristband grid), then in the chosen look: "Checking Sleeper…", You're set, 2:40 pm live, a finished week, the player sheet, and desktop. Not approved yet; screenshots are added here once the owner picks.
+
+**Design check** (`apple-design`, measured in the browser, 2026-12-17): every text pair on the Volt card passes (reason line 6.5:1, struck name 4.7:1, button 14.1:1); fixed in the mockup: week arrows widened from 32 to 44 px, the dimmed lines while checking raised from 2.9:1 to 4.7:1, the range band given a `brand-ink` edge (Volt on the light track was 1.2:1, under the 3:1 for graphics), and a Close button on the player sheet besides swipe-down (VoiceOver). Left for the owner: the avatar position tag (8 px) and team chip (9.9 px) are under the 11 pt minimum (backlog U-24).
+
+Agreed in the shape review, 2026-12-17:
 
 ```
 PHONE (390 px)                         DESKTOP (≥ 1024 px)
@@ -61,6 +65,6 @@ PHONE (390 px)                         DESKTOP (≥ 1024 px)
 - IR and taxi players: listed after Bench as today, never in swaps.
 
 ## Status
-Shaped and decided 2026-12-17 (`/plan-design-review`, 15 owner decisions; ADR-123 to ADR-127). Not designed, not built. Next: step 3 Design. Home's Lineup gauge and swap card use the same 0.5-point cutoff (follow-up for the Home build).
+Shaped and decided 2026-12-17 (`/plan-design-review`, 15 owner decisions; ADR-123 to ADR-127). Mockups made (`mockups/p6-lineup.html`), waiting for the owner's pick of the call card look. Not built. Home's Lineup gauge and swap card use the same 0.5-point cutoff (follow-up for the Home build).
 
 Related: [ADR-123](../Decisions/ADR-123-P6-Lineup-Leads-With-The-Call.md) · [ADR-124](../Decisions/ADR-124-P6-Lineup-Open-The-Platform-And-Check-Back.md) · [ADR-125](../Decisions/ADR-125-P6-Lineup-Rows-Live-Points-And-Tags.md) · [ADR-126](../Decisions/ADR-126-P6-Swaps-Under-Half-A-Point-Hidden.md) · [ADR-127](../Decisions/ADR-127-P6-Player-Sheet-Built-With-Lineup.md) · [Home screen](Home-Screen.md) · [UI Screens](UI-Screens.md) · [Design System](Design-System.md) · [ADR-082](../Decisions/ADR-082-P4-Start-Sit-With-Chance-And-Lock-Timing.md) · [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md) · [ADR-114](../Decisions/ADR-114-P6-Number-Sheet-Short-And-Plain.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
