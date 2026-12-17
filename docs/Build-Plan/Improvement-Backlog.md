@@ -56,6 +56,7 @@ The web app isn't built yet (P1 step 11), so this list starts with what the API 
 | U-19 | **Tell the manager when a Questionable starter's status is known** (owner's idea, 2026-12-01): "active", or "out: swap in X now" with the fallback the lineup advice already names ([ADR-082](../Decisions/ADR-082-P4-Start-Sit-With-Chance-And-Lock-Timing.md)). | Start/sit plans and game-day statuses exist (P4 steps 10d, 10e) | Med | Push notifications (P8) | Planned: P8 |
 | U-20 | **Points over the last starter on a Player screen.** | ADR-077 shows it on the trade, waiver and Player screens; the app has no Player screen yet, so step 13d put it on waivers and trade rosters only (2026-12-16) | Low | A Player screen (P6) | Open |
 | U-21 | **The old score card repeats the score strip** on Home and Lineup: the strip (ADR-112) now shows both scores and the win chance on every screen. | Step 1 build screenshots, 2026-12-17 | Med | The Home and Lineup loops | Open |
+| U-23 | **Buttons that don't match DESIGN.md yet**: a disabled primary button ("Evaluate trade" on Trades) is Volt at half opacity, a muddy olive, where DESIGN.md puts disabled buttons on the raised color; Settings' "Sign out" uses a grey fill instead of the secondary style (surface with a 1.5 px line). Also the Accuracy card number on Home reads "4 . 2" like U-22. | QA run 2026-12-17 (ISSUE-002..004) | Low | The Trades, Settings and Home loops | Open |
 
 ## Platform and tooling
 | ID | Item | Evidence | Priority | Needs | Status |
