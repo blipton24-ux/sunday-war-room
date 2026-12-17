@@ -2844,6 +2844,17 @@
             "type": "boolean",
             "title": "Preview Model",
             "default": false
+          },
+          "preview_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Version"
           }
         },
         "type": "object",

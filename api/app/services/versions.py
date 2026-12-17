@@ -37,6 +37,14 @@ CURRENT_VERSION = METHOD_VERSION
 SHADOW: dict[str, datetime | None] = {"2.0.0": datetime(2026, 12, 16, 20, 21, tzinfo=UTC)}
 
 
+def unshipped_version(shadow: dict[str, datetime | None] | None = None) -> str | None:
+    """The version computing in shadow and not shipped yet, the one an owner can preview
+    (ADR-081); None when every shadow version has shipped, as after 2.0.0 (2026-12-16)."""
+    table = SHADOW if shadow is None else shadow
+    waiting = [version for version, live_from in table.items() if live_from is None]
+    return max(waiting) if waiting else None
+
+
 def is_shadow(row: Projection) -> bool:
     """A row users never saw: its version was still in shadow when it was computed."""
     if row.model_version not in SHADOW:

@@ -7,11 +7,13 @@ import { useMe } from "@/lib/api/queries";
 
 /**
  * Shown on every signed-in screen while the owner previews the unshipped model (ADR-081): his
- * Matchup, Lineup and player screens show model 2.0.0; nobody else sees it.
+ * Matchup, Lineup and player screens show it; nobody else sees it. Hidden while no version is
+ * in shadow (`preview_version` null), since the switch then changes nothing.
  */
 export function PreviewBanner() {
   const me = useMe();
-  if (!me.data?.preview_model) return null;
+  const version = me.data?.preview_version;
+  if (!me.data?.preview_model || !version) return null;
   return (
     <div
       role="status"
@@ -19,8 +21,8 @@ export function PreviewBanner() {
     >
       <FlaskConical className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">
-        Previewing model 2.0.0 — only you see this. Waivers and Trades still use
-        1.0.0.
+        Previewing model {version} — only you see this. Waivers and Trades stay
+        on the shipped model.
       </span>
       <Link href="/settings" className="shrink-0 font-extrabold underline">
         Turn off

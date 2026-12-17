@@ -83,3 +83,14 @@ def test_a_backtest_row_is_never_shown_on_a_screen() -> None:
     live = row(1, "1.0.0", True, points=10.0)
     assert choose_projections([live, backfilled], "2.0.0")[1].points == 10.0
     assert choose_projections([backfilled], "2.0.0") == {}
+
+
+def test_the_unshipped_version_is_the_one_still_waiting_to_go_live() -> None:
+    from datetime import UTC, datetime
+
+    from app.services.versions import unshipped_version
+
+    shipped = datetime(2026, 12, 16, tzinfo=UTC)
+    assert unshipped_version({"2.0.0": shipped}) is None
+    assert unshipped_version({"2.0.0": shipped, "2.2.0": None}) == "2.2.0"
+    assert unshipped_version() is None  # today: 2.0.0 and 2.1.0 both live

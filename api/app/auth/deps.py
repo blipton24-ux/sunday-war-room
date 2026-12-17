@@ -52,8 +52,11 @@ def is_owner(user: User, settings: Settings | None = None) -> bool:
 
 
 async def model_preview(user: CurrentUser) -> bool:
-    """Show the unshipped model on this request's screens: an owner who switched preview on."""
-    return user.preview_model and is_owner(user)
+    """Show the unshipped model on this request's screens: an owner who switched preview on, while
+    a version is still unshipped (with none, the switch changes nothing)."""
+    from app.services.versions import unshipped_version
+
+    return user.preview_model and is_owner(user) and unshipped_version() is not None
 
 
 Preview = Annotated[bool, Depends(model_preview)]

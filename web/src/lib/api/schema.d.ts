@@ -733,6 +733,8 @@ export interface components {
              * @default false
              */
             preview_model: boolean;
+            /** Preview Version */
+            preview_version?: string | null;
         };
         /** MembershipOut */
         MembershipOut: {

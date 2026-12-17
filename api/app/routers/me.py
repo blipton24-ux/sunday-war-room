@@ -5,6 +5,7 @@ from app.auth.deps import DB, CurrentUser, is_owner
 from app.db.models import League, LeagueMembership, PlatformAccount, User
 from app.errors import ApiError, error_responses
 from app.schemas import MembershipOut, MeOut, PlatformOut, PreviewIn
+from app.services.versions import unshipped_version
 
 router = APIRouter(prefix="/api/v1/me", tags=["me"], responses=error_responses())
 
@@ -37,6 +38,7 @@ async def get_me(user: CurrentUser, db: DB) -> MeOut:
         sleeper_username=sleeper,
         is_owner=is_owner(user),
         preview_model=user.preview_model and is_owner(user),
+        preview_version=unshipped_version() if is_owner(user) else None,
         # status only: the stored credentials never leave the database
         platforms=[
             PlatformOut(platform=a.platform, display_name=a.display_name, status=a.status)

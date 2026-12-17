@@ -79,7 +79,14 @@ export default function SettingsPage() {
 
       {me.data?.is_owner && (
         <Section title="Model preview">
-          <PreviewSwitch on={me.data.preview_model} />
+          {me.data.preview_version ? (
+            <PreviewSwitch on={me.data.preview_model} version={me.data.preview_version} />
+          ) : (
+            <Card className="text-sm text-ink-lo">
+              No model is in preview right now. The next one appears here while it runs in
+              shadow.
+            </Card>
+          )}
         </Section>
       )}
 
@@ -278,14 +285,15 @@ function ThemePicker() {
 
 
 /** Owner only (ADR-081): his Matchup, Lineup and player screens show the unshipped model. */
-function PreviewSwitch({ on }: { on: boolean }) {
+function PreviewSwitch({ on, version }: { on: boolean; version: string }) {
   const setPreview = useSetPreview();
   return (
     <Card className="flex items-center gap-3">
       <span className="min-w-0 flex-1 text-sm">
-        <span className="block font-semibold">Show model 2.0.0 on my screens</span>
+        <span className="block font-semibold">Show model {version} on my screens</span>
         <span className="text-ink-lo">
-          Only you see it. Matchup, Lineup and player details; Waivers and Trades stay on 1.0.0.
+          Only you see it. Matchup, Lineup and player details; Waivers and Trades stay on the
+          shipped model.
         </span>
       </span>
       <button

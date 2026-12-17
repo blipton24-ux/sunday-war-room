@@ -551,6 +551,7 @@ async def test_only_an_owner_can_preview_and_then_the_screens_show_2_0_0(
     monkeypatch.setattr(get_settings(), "owner_emails", "ANA@example.com, someone@else.com")
     on = (await client.patch("/api/v1/me/preview", json={"on": True}, headers=h)).json()
     assert on["is_owner"] is True and on["preview_model"] is True
+    assert on["preview_version"] == METHOD_VERSION
     lineup = (await client.get(f"/api/v1/leagues/{league.id}/lineup?week=9", headers=h)).json()
     assert lineup["model_version"] == METHOD_VERSION
     assert any(s["projection"] and s["projection"]["p_play"] == 0.8 for s in lineup["starters"])
@@ -561,6 +562,21 @@ async def test_only_an_owner_can_preview_and_then_the_screens_show_2_0_0(
     monkeypatch.setattr(get_settings(), "owner_emails", "")
     back = (await client.get(f"/api/v1/leagues/{league.id}/lineup?week=9", headers=h)).json()
     assert back["model_version"] == MODEL_VERSION
+
+
+async def test_with_nothing_in_shadow_the_preview_switch_changes_nothing(
+    client: httpx.AsyncClient, world: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After a version ships the owner's stored switch stays on but shows nothing different, and
+    /me names no version, so the banner and the switch are hidden."""
+    from app.config import get_settings
+    from app.services import versions
+
+    monkeypatch.setattr(versions, "SHADOW", {"2.0.0": BEFORE})  # every version shipped
+    monkeypatch.setattr(get_settings(), "owner_emails", "ana@example.com")
+    h = auth_headers(world["user"].id)
+    on = (await client.patch("/api/v1/me/preview", json={"on": True}, headers=h)).json()
+    assert on["preview_model"] is True and on["preview_version"] is None
 
 
 async def test_last_practice_comes_from_this_weeks_report_or_last_weeks(

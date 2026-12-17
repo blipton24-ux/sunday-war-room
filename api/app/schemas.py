@@ -47,6 +47,8 @@ class MeOut(Schema):
     # P4 step 10g (ADR-081): an owner may preview the unshipped model on his screens.
     is_owner: bool = False
     preview_model: bool = False
+    # the unshipped version an owner can preview; None when nothing is in shadow
+    preview_version: str | None = None
 
 
 class PreviewIn(Schema):
