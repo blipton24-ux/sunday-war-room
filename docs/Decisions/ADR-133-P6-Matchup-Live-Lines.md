@@ -10,7 +10,7 @@ status: accepted
 During the games Matchup showed the scores and the win chance, but the most nervous moment of a week, one game left to decide it, still needed the user's own subtraction. Lineup had also passed its Top performers shelf to Matchup (ADR-123), and the screen had a two-sentence note for when the game clocks are estimated from kickoff (`clock_source: kickoff_estimate`).
 
 ## Options considered
-| Question | Options, on the same example (Monday 9 pm: you 118.4, Tamarack 126.0; you have Kelce left, they have nobody) | Chosen |
+| Question | Options, on the same example (Monday 9 pm: you 118.4, Riverside 126.0; you have Kelce left, they have nobody) | Chosen |
 |---|---|---|
 | The deciding game | **A** a line in the grown strip, "Kelce needs 7.7 to win"; **B** nothing, the score and win chance tell it | A |
 | Players left | **A** "5 left" under each score; **B** nothing, the rows show live, Final or kickoff | B |

@@ -10,7 +10,7 @@ status: accepted
 The score strip on top of every screen (ADR-112) already shows both scores, LIVE or PROJ and the win chance at about 19 px. Matchup then drew its own scoreboard card under it: both teams, the scores at about 42 px, "proj" under each, a blue and pink split bar and a "Projected to win" ring. The same two scores appeared twice on one screen (backlog U-21), and on a 390 px phone the first player row sat below the middle.
 
 ## Options considered
-| Option | What happens, on the same example (Week 14, 2:40 pm, you 84.2 vs Tamarack 71.0, 61%) | Upside | Downside |
+| Option | What happens, on the same example (Week 14, 2:40 pm, you 84.2 vs Riverside 71.0, 61%) | Upside | Downside |
 |---|---|---|---|
 | **A Drop the card** | Rows start under the title; team names as column headings; scores only in the slim strip | Shortest page | The score is never big |
 | **B Slim header with a Home-style gauge** | Teams, records, "proj" lines and a 61% gauge in one band; scores only in the strip | Who vs who and the chance at a glance | Still a second scoreboard-like block |

@@ -16,7 +16,7 @@ The score strip is on top of every screen (ADR-112), but tapping it did nothing;
 | **B As before** | Nothing happens; Matchup is one tab away | No shell change | A tap on the score that does nothing feels broken |
 
 ## Decision
-**A.** Tapping the scores in the strip opens Matchup from any screen. On Matchup, tapping the slim strip scrolls to the top and grows it again. The logo still goes Home. The strip is announced as one button: "Matchup: you 84.2, Tamarack 71.0, 61% to win".
+**A.** Tapping the scores in the strip opens Matchup from any screen. On Matchup, tapping the slim strip scrolls to the top and grows it again. The logo still goes Home. The strip is announced as one button: "Matchup: you 84.2, Riverside 71.0, 61% to win".
 
 ## Why
 - The owner's call (2026-12-17); clickable things should act clickable, and the strip and Matchup's scoreboard are now the same part.
