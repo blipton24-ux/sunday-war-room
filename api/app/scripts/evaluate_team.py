@@ -31,6 +31,16 @@ from app.model.ml.team import TEAM_POSITIONS, team_training_table
 from app.model.ml.walk_forward import team_walk_forward
 from app.model.scoring import scoring_key
 from app.scripts import backtest
+from app.scripts.report_shape import shape_report
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = (
+    "Do the kicker and defense models beat 1.0.0 under the ship rule, each position on its own?"
+)
+USED_FOR = (
+    "The ship call for kickers and defenses: "
+    "[ADR-088](../Decisions/ADR-088-P4-Kickers-And-Defenses-2-1-0.md)."
+)
 
 SEASON = 2026
 TEST_SEASONS = (2022, 2023, 2024, 2025)
@@ -150,7 +160,7 @@ def render(results: Results, weeks: list[int]) -> str:
             lines.append("")
     lines += ["Related: [P4 Build Plan](P4-Build-Plan.md), "
               "[Ship Report 2026](Ship-Report-2026.md)", ""]  # fmt: skip
-    return "\n".join(lines)
+    return shape_report("\n".join(lines), QUESTION, USED_FOR)
 
 
 def main() -> None:

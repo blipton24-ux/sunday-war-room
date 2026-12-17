@@ -10,7 +10,6 @@ status: accepted
 The machine-learning model ([ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Score.md)) reads a player's depth-chart tier each week and his background (age, years in the league, draft round and pick). Until P4 these were loaded from nflverse only inside the backtest, so the live weekly compute could not read them (backlog M-22). Step 3 of the [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) stores them in PostgreSQL ([ADR-030](ADR-030-Stats-In-PostgreSQL.md)) for seasons from 2016 ([ADR-062](ADR-062-P4-Training-History-From-2016.md)).
 
 ## Options considered
-
 **The same example through each option:** Puka Nacua, Week 11 of 2023.
 
 | | **A: two new tables** | B: columns on existing tables |

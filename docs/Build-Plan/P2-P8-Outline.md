@@ -5,12 +5,13 @@ tags: [build-plan]
 ---
 # Phases 2–8 — outline
 
+## Purpose
 Each phase gets its own detailed plan, owner decisions and build after the previous phase is done ([ADR-026](../Decisions/ADR-026-Execution-Order.md)). Order after P2: [ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), amended by [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md). (The file keeps its old name so existing links still work.)
 
 ## P2 — Waivers, trades, live game day
 Built 2026-11-10: [P2 Build Plan](P2-Build-Plan.md). Push alerts moved to P8 and model upgrades to P4.
 
-## P3 — ESPN (next)
+## P3 — ESPN
 Decided and planned: [P3 Build Plan](P3-Build-Plan.md) ([ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md) access, [ADR-052](../Decisions/ADR-052-Credential-Encryption.md) encryption, [ADR-053](../Decisions/ADR-053-ESPN-Client-Own-Code.md) client). Yahoo moved to P7 ([ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)). Every P2 feature (waivers, trades, live) must work on the owner's ESPN league.
 
 ## P4 — Improved model projections

@@ -17,7 +17,7 @@ After P4 (93 ADRs, 18 build-plan notes) the vault had drifted. ADR sections came
 | Adopt one tool's full workflow (gstack or pstack) | That tool's own planning, review and ship commands | Ready-made | Its routing and defaults compete with the owner-decides rule ([ADR-003](ADR-003-Documentation-Standard.md)) and with the vault as the record |
 
 ## Decision
-Every piece of work follows the loop in [The loop](../Process.md): Shape, Decide, Design (screens only), Build, Review, Test, Ship, Learn, with one named tool per step and a "done means" checklist that includes updating the notes. Every new note starts from a template in [Templates](../Templates/INDEX.md) (ADR, spec, phase plan, report, concept) and keeps its sections in order. Tools kept: Frontend Design, Apple design, web-agent-testers, dataviz, gstack (core and design pack), Matt Pocock's skills, the Karpathy guidelines, obsidian-notes and the learning skills. pstack and the egm reviewers are switched off; gstack's own ship and review commands are not used, so each step has one way to do it.
+Every piece of work follows the loop in [The loop](../Process.md): Shape, Decide, Design (screens only), Build, Review, Test, Ship, Learn, with one named tool per step and a "done means" checklist that includes updating the notes. Every note follows a template in [Templates](../Templates/INDEX.md) (ADR, spec, reference, phase plan, report, concept) and keeps its sections in order. Generated reports get the report shape from the scripts that write them (`app/scripts/report_shape.py`). Tools kept: Frontend Design, Apple design, web-agent-testers, dataviz, gstack (core and design pack), Matt Pocock's skills, the Karpathy guidelines, obsidian-notes and the learning skills. pstack and the egm reviewers are switched off; gstack's own ship and review commands are not used, so each step has one way to do it.
 
 ## Why
 - One path means each step happens every time, including the easy-to-skip ones (browser checks, note updates).
@@ -25,6 +25,9 @@ Every piece of work follows the loop in [The loop](../Process.md): Shape, Decide
 - Choosing one tool per step removes the overlap the new tools brought (three reviewers, two test-first skills).
 
 ## Trade-offs accepted
-Older notes keep their content; the cleanup on 2026-12-17 brought the stale specs and home page up to date and put ADR-082 to ADR-085 in template order, but older reports and plans are converted only when next touched. Some installed gstack skills go unused.
+Some installed gstack skills go unused.
+
+## Result
+On 2026-12-17 the whole vault was converted: all 89 ADRs, 18 concepts, 9 specs, the four phase plans, the phase outline, the backlog, verification gaps, CI and the nine generated reports. Text was only moved and re-headed, checked note by note for lost words; an old note keeps a section it never had out rather than having one written after the fact. The stale specs and the home page were brought up to date.
 
 Related: [The loop](../Process.md) · [Templates](../Templates/INDEX.md) · [ADR-003](ADR-003-Documentation-Standard.md) · [ADR-095](ADR-095-P6-UI-Before-P5.md) · [Decisions index](INDEX.md)

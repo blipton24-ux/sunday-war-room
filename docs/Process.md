@@ -58,7 +58,7 @@ Tools used in the loop are above. The rest, and when they are worth it:
 
 ## How notes are written
 
-- Start from the [template](Templates/INDEX.md) for the note type, and keep its sections in its order. Leave a section out only when the template says it is optional.
+- Start from the [template](Templates/INDEX.md) for the note type (ADR, spec, reference, phase plan, report, concept), and keep its sections in its order. Leave a section out only when the template says it is optional. Reports written by scripts get their shape from the script.
 - Plain words first, then the detail. Real numbers over adjectives ("290 of 293 games", not "almost all").
 - Absolute dates (2026-12-17), never "yesterday" or "next week".
 - Relative markdown links, no spaces in file names, frontmatter (`title`, `date`, `tags`), and a `Related:` line at the end.

@@ -5,9 +5,10 @@ tags: [build-plan, backlog, model, ui]
 ---
 # Improvement Backlog
 
+## Purpose
 Known gaps and upgrades we have chosen to defer, with the evidence for each. It is a list of **things to improve**, not decisions: anything that needs a choice follows [ADR-003](../Decisions/ADR-003-Documentation-Standard.md) and becomes an ADR when picked up. Questions that block a build step live in [Open Questions](../Specs/Open-Questions.md) instead.
 
-**How to use it**
+## How to use it
 - Add an item the moment we notice one (with the measurement or incident behind it), even if we won't act soon.
 - IDs are permanent (`M-` model, `U-` UI, `P-` platform/ops). Reference them in commits and ADRs.
 - When an item is picked up, link the ADR or PR in the Status column; when it ships, move the row to **Done** at the bottom.
@@ -16,7 +17,6 @@ Known gaps and upgrades we have chosen to defer, with the evidence for each. It 
 Priority: **High** = fix before it can mislead a user or lose data · **Med** = clear user-visible gain · **Low** = polish or later phase.
 
 ## Projection model
-
 Baseline to beat (four test seasons 2022-2025, walk-forward, half PPR, startable players, injury games left out, average miss in points; [ML Evaluation Report](ML-Evaluation-Report.md)): the machine-learning model (2.0.0 candidate) **5.47**, model 1.0.0 5.72, a plain season average 5.98. On the player-games Sleeper also projected: ML 5.476, Sleeper 5.477. Rank accuracy there: ML 0.351, 1.0.0 0.294, Sleeper 0.370.
 
 | ID | Item | Evidence | Priority | Needs | Status |
@@ -37,7 +37,6 @@ Baseline to beat (four test seasons 2022-2025, walk-forward, half PPR, startable
 | U-17 | **Accuracy page version picker.** The API now takes `?model_version=` and lists `available_versions`, but the page still shows only the current version, so right after a model version bump it looks empty until its first graded week. Add a version switch (or a "since 1.1.0" note). | M-01 (P4 Stage 1) | Med (before the first version bump) | Design (P6) | Moved to P6 (owner, 2026-12-16): the backfill gave every 2026 week numbers for 2.0.0 and 2.1.0, so the page no longer looks empty after a version bump; a picker now would only compare versions, which the Ship Reports already do. Design it with the P6 Accuracy screen |
 
 ## UI
-
 The web app isn't built yet (P1 step 11), so this list starts with what the API and mockup already tell us and grows as screens are built.
 
 | ID | Item | Evidence | Priority | Needs | Status |
@@ -60,7 +59,6 @@ The web app isn't built yet (P1 step 11), so this list starts with what the API 
 | U-20 | **Points over the last starter on a Player screen.** | ADR-077 shows it on the trade, waiver and Player screens; the app has no Player screen yet, so step 13d put it on waivers and trade rosters only (2026-12-16) | Low | A Player screen (P6) | Open |
 
 ## Platform and tooling
-
 | ID | Item | Evidence | Priority | Needs | Status |
 |---|---|---|---|---|---|
 | P-02 | **Windows Smart App Control blocks unsigned native files.** Rollup's native file was refused in step 10; since then Vitest 5 (Rolldown), Next.js 16 and its image library all load fine, and the Rollup workaround was removed. Playwright works using the installed Edge (`PW_CHANNEL=msedge`), so no fallback is needed. | `Application Control policy has blocked this file`; `VerifiedAndReputablePolicyState = 1` | Low | Nothing unless a tool has no fallback | Open |
@@ -88,7 +86,6 @@ The web app isn't built yet (P1 step 11), so this list starts with what the API 
 | M-41 | **Wind and temperature for kickers.** Left out of the step 12 kicker model (owner, 2026-12-16): dome or not carries the biggest part. Test as one experiment: train on nflverse's recorded game weather, but grade honestly (live would use a forecast, e.g. Open-Meteo, so recorded weather flatters the test); kept only if it beats noise. | P4 step 12b | Low | The step 12 kicker model shipped or rejected first; a forecast source for live | Open |
 
 ## Done
-
 | ID | Item | Where |
 |---|---|---|
 | M-29 | Availability fitted, not hand-set ([ADR-068](../Decisions/ADR-068-P4-Questionable-Players-Projected-If-Playing.md)): `injury_reports.played` from snap counts; chance he plays per position, status and starter; trim for playing hurt per position, fitted out of sample and shrunk toward no trim. Questionable and Doubtful are shown as if they play (trimmed), with `p_play` and the chance-weighted `expected` beside it. Four seasons, half PPR startable: 5.489 to 5.472 (every format, position and season better); now even with Sleeper (5.476 against 5.477) | `api/app/model/ml/project.py`, `api/app/services/ingest.py` (`mark_played`), [ML Evaluation Report](ML-Evaluation-Report.md) |

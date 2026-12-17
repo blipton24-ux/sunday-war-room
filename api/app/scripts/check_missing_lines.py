@@ -23,7 +23,19 @@ from app.model.ml.data import ModelData, load_model_data
 from app.model.ml.features import SKILL, TARGET_COLUMNS, _team_sides, build_features
 from app.model.ml.project import project
 from app.scripts import backtest
+from app.scripts.report_shape import shape_report
 from app.services.trainings import live_training, models_of
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = (
+    "What does a missing betting line do to the model's projections, and how close does "
+    "an estimated line land?"
+)
+USED_FOR = (
+    "Games with no line get an estimated one: "
+    "[ADR-085](../Decisions/ADR-085-P4-Missing-Lines-Estimated-From-Team-Scoring.md) "
+    "(backlog M-38)."
+)
 
 ADR = "../Decisions/ADR-085-P4-Missing-Lines-Estimated-From-Team-Scoring.md"
 
@@ -92,7 +104,11 @@ async def run(season: int) -> str:
                        ("total", "Total")):  # fmt: skip
         err = both[f"{col}_est"] - both[col]
         lines.append(f"| {label} | {err.abs().mean():.2f} | {err.mean():+.2f} |")
-    return "\n".join(lines) + "\n\nRelated: [Improvement Backlog](Improvement-Backlog.md)\n"
+    return shape_report(
+        "\n".join(lines) + "\n\nRelated: [Improvement Backlog](Improvement-Backlog.md)\n",
+        QUESTION,
+        USED_FOR,
+    )
 
 
 def main() -> None:

@@ -22,7 +22,6 @@ M-35 said practice status was not in the live feed; it is, through the daily nfl
 A model input has to be gradable on 2022-2025 ([ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)). Practice status is stored for those seasons; news text is not, so its effect on accuracy cannot be measured.
 
 ## Options considered
-
 **The same example:** Puka Nacua is Questionable (hamstring), limited Friday; 15.0 half PPR if he plays.
 
 | | **A: practice in the model, news shown** | B: practice only | C: news text in the model too |
@@ -40,6 +39,11 @@ A model input has to be gradable on 2022-2025 ([ADR-061](ADR-061-P4-How-The-ML-M
 ## Why
 Practice status is official, already loaded and measurable, and it is the strongest signal found for whether a Questionable player plays. News helps a person decide but cannot be graded, so it informs without moving the numbers.
 
+## Trade-offs accepted
+The ESPN endpoint is undocumented, like the ESPN scoreboard already used for live scores ([ADR-045](ADR-045-Live-Delivery-Polling.md)); it can change without notice, so the news line is optional. nflverse's practice report lags the teams' release by up to a day; a status that changes after the last refresh is caught by the live status work in step 10.
+
+**News line built in step 10f (2026-12-01), extended by [ADR-083](ADR-083-P4-Player-News-For-Every-Player-Archived.md):** every player gets this week's Rotowire note (not only injured ones), long injuries show the note since the injury began, and every note is archived so notes can be tested as a model input after a season.
+
 ## Result
 The four-season points evaluation cannot see this change: it grades the "if he plays" number, which practice status does not move (2026-11-20 run identical to ADR-068's). The chance he plays was graded directly instead: 1,925 Questionable and Doubtful player-games in 2022-2025, each predicted from earlier seasons only, against whether he took a snap.
 
@@ -50,10 +54,5 @@ The four-season points evaluation cannot see this change: it grades the "if he p
 | Seasons better | | 2022, 2023, 2024 (2025 slightly worse) |
 
 95% interval for the Brier change (paired bootstrap over weeks): -0.0091 to +0.0008, so the average gain falls just short of "beyond chance". Questionable players by last practice, played against predicted: did not practice 45% (with practice 40%, without 65%); limited 62% (65%, 64%); full 69% (76%, 61%). **Kept by the owner (2026-11-20)** as an explicit exception to the beats-noise rule: better in three of four seasons and on both scores, and the error for players who did not practice drops from 20 points to 5. Full-practice players are predicted a little high (backlog M-36).
-
-## Trade-offs accepted
-The ESPN endpoint is undocumented, like the ESPN scoreboard already used for live scores ([ADR-045](ADR-045-Live-Delivery-Polling.md)); it can change without notice, so the news line is optional. nflverse's practice report lags the teams' release by up to a day; a status that changes after the last refresh is caught by the live status work in step 10.
-
-**News line built in step 10f (2026-12-01), extended by [ADR-083](ADR-083-P4-Player-News-For-Every-Player-Archived.md):** every player gets this week's Rotowire note (not only injured ones), long injuries show the note since the injury began, and every note is archived so notes can be tested as a model input after a season.
 
 Related: [ADR-068](ADR-068-P4-Questionable-Players-Projected-If-Playing.md) · [ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md)

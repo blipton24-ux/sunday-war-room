@@ -5,6 +5,9 @@ tags: [spec, architecture]
 ---
 # Architecture
 
+## Purpose
+How Sunday War Room's services fit together, what each one is responsible for, and where the backend code lives.
+
 ## System diagram
 ```
                          ┌──────────────────────────────┐

@@ -9,7 +9,9 @@ status: accepted
 ## Context
 Live win chance needs two things: each team's current fantasy points, and how much of each player's game is left. Sleeper's public API gives the points (already scored with the league's rules) but no game clock. Closes Open Question #8.
 
-## Options considered (Sunday 1:20 pm, Matchup open)
+## Options considered
+On the same example: Sunday 1:20 pm, Matchup open.
+
 | | Sleeper only | Scoreboard only, scored by us | **Sleeper + scoreboard** |
 |---|---|---|---|
 | Fantasy points | Sleeper's, with the league's rules | Ours, re-scored from play stats | Sleeper's |

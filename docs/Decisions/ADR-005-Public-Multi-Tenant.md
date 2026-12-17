@@ -19,7 +19,7 @@ Who is Sunday War Room for? This decides whether it needs accounts, data isolati
 ## Decision
 Public product. Anyone can sign up and connect their own leagues.
 
-## Consequences
+## Trade-offs accepted
 - **Multi-tenancy**: every user's data is isolated. Every row is owned by a `user_id`, and the API checks ownership on every request. See [Multi-Tenancy](../Concepts/Multi-Tenancy.md).
 - Needs real auth ([ADR-017](ADR-017-Auth-AuthJS.md)), hosting ([ADR-022](ADR-022-Hosting-Container-Platform.md)) and cost controls (rate limits, the AI daily message cap in [ADR-018](ADR-018-AI-Agent-With-RAG.md)).
 - Needs a privacy policy and terms page before public launch (tracked in [Open Questions](../Specs/Open-Questions.md)).

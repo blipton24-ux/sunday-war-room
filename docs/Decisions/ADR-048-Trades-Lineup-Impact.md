@@ -6,7 +6,9 @@ status: accepted
 ---
 # ADR-048: Trade analyzer
 
-## Options considered: you give one star WR for two good RBs
+## Options considered
+On the same example: you give one star WR for two good RBs.
+
 | | Sum of player values | **Lineup impact** |
 |---|---|---|
 | How | Add up each side's player values | Each team's best rest-of-season starting lineup, before vs after |

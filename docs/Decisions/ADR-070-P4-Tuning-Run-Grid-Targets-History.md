@@ -32,12 +32,12 @@ Owner, 2026-11-20:
 ## Why
 The wider grid costs only unattended computer time. Keeping one method for every target keeps the pipeline simple, and the weak targets are tied rather than clearly worse except QB rushing touchdowns, which are a small share of points. A longer history may help rare events or may teach an older style of play, so it is measured, not assumed.
 
+## Trade-offs accepted
+QB rushing touchdown rate stays slightly worse than the season-to-date value until play-by-play (or another signal) improves it; the backlog keeps M-27 open for that. Each evaluation run grows to about 100 minutes.
+
 ## Result
 **Grid (2026-11-27):** the grid of 24 against the grid of 12, the same four test seasons and games, paired bootstrap (`app.scripts.compare_ml_runs`): half PPR 5.472 to 5.471 (change -0.001, interval -0.014 to +0.012), full +0.001, standard -0.002; better in 2 of 4 seasons; rank accuracy 0.361 to 0.356. Not better beyond chance, so **not kept** under the keep rule ([ADR-067](ADR-067-P4-Scope-For-The-Best-Model-Now.md)): the grid stays at 12, and training time stays the same. The models are insensitive to these settings; accuracy has to come from new inputs (M-24, M-33).
 
 **History (2026-11-27):** training from 2013 against 2016, grid of 12, same games: half PPR 5.472 to 5.467 (change -0.005, interval -0.024 to +0.013), full -0.007, standard -0.002; better in 2 of 4 seasons (2023, 2025; worse in 2022, 2024); rank accuracy 0.361 to 0.358. Not better beyond chance, so **not kept**: training stays from 2016 and [ADR-062](ADR-062-P4-Training-History-From-2016.md) stands. Seasons 2012-2015 stay loaded in the database, unused by training.
-
-## Trade-offs accepted
-QB rushing touchdown rate stays slightly worse than the season-to-date value until play-by-play (or another signal) improves it; the backlog keeps M-27 open for that. Each evaluation run grows to about 100 minutes.
 
 Related: [ADR-062](ADR-062-P4-Training-History-From-2016.md) · [ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) · [ADR-067](ADR-067-P4-Scope-For-The-Best-Model-Now.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md)

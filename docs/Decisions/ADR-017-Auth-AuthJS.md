@@ -12,7 +12,9 @@ status: superseded
 ## Context
 A public product needs sign-up/login (**authentication**: who are you?) and per-user data isolation (**authorization**: what may you see?). Authorization is the same whichever option is picked: every row has a `user_id` checked on every request. Full explanation: [Auth, OAuth and Tokens](../Concepts/Auth-OAuth-Tokens.md).
 
-## Options considered — a new user signs up with Google
+## Options considered
+On the same example: a new user signs up with Google.
+
 ```
 1 Clerk:   Clerk's sign-in box → Google → user stored in Clerk → Clerk token → FastAPI verifies with Clerk's key
 2 Auth.js: "Sign in with Google" → Google → user stored in YOUR Postgres → signed token cookie → FastAPI verifies with shared secret

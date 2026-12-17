@@ -5,9 +5,8 @@ tags: [spec, product, planning]
 ---
 # Features by Phase
 
+## Purpose
 Phasing: [ADR-009](../Decisions/ADR-009-Phasing.md). Each phase ships working and passing CI. Order after P2 ([ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md), [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)): P3 ESPN, P4 improved model, **P6 UI/UX overhaul (next)**, P5 AI assistant + strategy tendencies, P7 Yahoo, P8 deploy + push alerts. P6 runs before P5; the numbers stay.
-
-**Status (2026-12-17):** P1-P4 built and merged into `main`. P6 is next.
 
 ## P1 — Sleeper MVP
 - **Accounts:** sign in with Google or an email magic link; profile; sign out; delete account.
@@ -54,5 +53,8 @@ Push alerts (starter ruled OUT, close matchup late, big swing; needs a real HTTP
 
 ## Later / optional
 Accuracy scoreboard vs external projections · paid tier (Stripe) ([ADR-011](../Decisions/ADR-011-Monetization.md)) · AWS + Terraform migration ([ADR-022](../Decisions/ADR-022-Hosting-Container-Platform.md)) · playoff odds simulation.
+
+## Status
+**Status (2026-12-17):** P1-P4 built and merged into `main`. P6 is next.
 
 Related: [Product Vision](Product-Vision.md) · [P1 Build Plan](../Build-Plan/P1-Build-Plan.md) · [Later Phases Outline](../Build-Plan/P2-P8-Outline.md)

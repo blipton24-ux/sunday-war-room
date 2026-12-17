@@ -5,8 +5,10 @@ tags: [spec, api]
 ---
 # API — initial `/api/v1` endpoints (P1)
 
+## Purpose
 REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). Every endpoint except `/health` requires a valid token. Every league-scoped endpoint checks membership and returns **404** if the user doesn't belong ([Multi-Tenancy](../Concepts/Multi-Tenancy.md)).
 
+## Endpoints
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness (no auth) |

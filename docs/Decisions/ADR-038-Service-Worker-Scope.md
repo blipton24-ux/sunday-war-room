@@ -11,7 +11,9 @@ status: accepted
 
 **This is a conservative default chosen while building P1, not an owner decision.** The offline-data option below is queued as [U-11 in the Improvement Backlog](../Build-Plan/Improvement-Backlog.md) for the owner to decide.
 
-## Options considered — Jordan opens the Week 10 lineup on a train with no signal
+## Options considered
+On the same example: Jordan opens the Week 10 lineup on a train with no signal.
+
 ```
 A Static files + offline page:  phone shows "You're offline. Try again."
                                 (app code is cached, so it opens fast; no league data is stored)

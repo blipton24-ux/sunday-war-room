@@ -29,4 +29,7 @@ What this costs or leaves out, and where that is tracked (a backlog item, a veri
 ## Result
 Optional until known: what happened once it was built or measured.
 
+## Open questions
+Optional: anything this decision leaves to a later one.
+
 Related: the plan, spec or ADRs this connects to · Decisions index

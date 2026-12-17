@@ -36,6 +36,15 @@ from app.model.projection import MODEL_VERSION
 from app.scripts.backtest import SCORING
 from app.scripts.compare_ml_runs import load_run
 from app.scripts.evaluate_ml import paired_frames
+from app.scripts.report_shape import shape_report
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = "Do the 80% ranges hold about 80% of actual scores, by scoring family and position?"
+USED_FOR = (
+    "Ranges per scoring family: "
+    "[ADR-079](../Decisions/ADR-079-P4-Ranges-Per-Scoring-Family.md); spreads per "
+    "projection band: [ADR-092](../Decisions/ADR-092-P4-Ranges-Per-Projection-Band.md)."
+)
 
 RANGES_VERSION = METHOD_VERSION
 KEEP_FROM_1_0_0 = ("K", "DEF")  # 1.0.0's method and ranges until step 12
@@ -146,7 +155,7 @@ def render(
     out += ["", "Related: [ML Evaluation Report](ML-Evaluation-Report.md) · "
             "[P4 Build Plan](P4-Build-Plan.md) · "
             "[ADR-079](../Decisions/ADR-079-P4-Ranges-Per-Scoring-Family.md)"]  # fmt: skip
-    return "\n".join(out) + "\n"
+    return shape_report("\n".join(out) + "\n", QUESTION, USED_FOR)
 
 
 def main() -> None:

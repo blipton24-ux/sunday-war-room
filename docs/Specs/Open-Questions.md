@@ -5,8 +5,10 @@ tags: [spec, planning]
 ---
 # Open Questions
 
+## Purpose
 Not blocking Step 1. Each is decided by the owner (explain → side-by-side → recommend → ask) and becomes a new ADR.
 
+## Questions
 | # | Question | Needed by | Notes |
 |---|---|---|---|
 | 1 | Which container platform: Railway, Render or Fly.io? | P8 deploy ([ADR-042](../Decisions/ADR-042-Deploy-As-Phase-5.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)) | Verify current pricing, managed Postgres **pgvector** support, Redis, deploy-from-GitHub flow |
