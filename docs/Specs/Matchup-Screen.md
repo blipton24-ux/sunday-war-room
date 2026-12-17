@@ -1,0 +1,73 @@
+---
+title: "Matchup screen"
+date: 2026-12-17
+tags: [spec, p6, matchup]
+---
+# Matchup screen
+
+## Purpose
+Matchup answers "am I winning this week, and who is doing it?" for one league: the user's team against this week's opponent, player against player, before kickoff (projected) and during the games (live). It is the screen for glancing at on Sunday afternoon; lineup changes stay on Lineup.
+
+## Users
+A manager on Sunday between 1 pm and 8 pm, at a bar or a stadium on a phone with weak signal, glancing at who is winning and which players are still to play; the same manager on Monday night when one game decides the week; and on a weekday, looking ahead at next week's opponent or back at a finished week with the week switcher.
+
+## Behaviour
+
+- **The strip grows into the scoreboard** (owner, shape review 2026-12-17; amends ADR-112 for Matchup only): on Matchup the shell's score strip opens into the full scoreboard: each team's avatar, name and record, both scores large, "proj 124.6" under each, and the Volt split bar with the win chance ("61%"). Scrolling into the rows shrinks it back to the normal slim strip, pinned at the top, so the live score never leaves the screen and never shows twice. The page's own scoreboard card (`MatchupBoard`) and its "Projected to win" ring go (backlog U-21). Colors (owner, shape review 2026-12-17): the split bar is Volt for the user's share and `line` grey for the opponent's, as in the slim strip; a team with no picture shows initials in `text` on `raised`; the old blue and pink team colors (`MY_COLOR`, `OPP_COLOR`) go. The owner's first idea, a Home-style win gauge, was weighed against this and not used: the win chance lives in the strip.
+- **Order**: the grown strip, then the title with the week switcher and league name, then the starters head to head, then Benches (folded), then the unscored-rules line, then Around the league.
+- **Head to head** (owner, shape review 2026-12-17): mirrored plain rows, one per starting slot, a 1 px `line` under each, no boxes (ADR-102). Left: the user's player ("J. Chase · CIN") and his number; centre: the slot tag; right: the opponent's number and player ("G. Wilson · NYJ"). Small avatars from about 420 px wide; on a phone, initial and last name. A player in a game shows points so far with the clock ("8.2 · 3rd 4:12"); Final shows "31.4 Final"; upcoming shows the projection and kickoff; bye shows BYE. The higher number in each row is in bold `text`, the lower in `text-muted`; no color (owner, shape review 2026-12-17; replaces the old bronze).
+- **Benches** (owner, shape review 2026-12-17): a folded section under the head to head, closed by default, "Benches · You 22.0 · Them 14.5" (points so far, or projected before kickoff); tapping opens both benches as mirrored rows like the starters. Bench points never count toward the score or the win chance. IR and taxi players are not listed. Needs both benches in the matchup response (today `TeamSide` carries starters only).
+- **Projected final while games are live** (backlog U-07): already counts live points plus the projection for the time left in each game (`views.projected_points`, P2 live). To confirm on a live Sunday; if it holds, U-07 moves to Done.
+- **Tapping the strip opens Matchup** (owner, shape review 2026-12-17; a shell change on every screen): tapping the scores in the strip on any screen opens Matchup; on Matchup, tapping the slim strip scrolls to the top and grows it again. The logo still goes Home. Screen readers hear "Matchup: you 84.2, Tamarack 71.0, 61% to win".
+- **What it comes down to** (owner, shape review 2026-12-17): when at most two starters are left to play across both teams, the grown strip shows one line under the split bar: "Kelce needs 7.7 to win" (only the user's player left), "Pacheco needs 7.7 to beat you" (only theirs), "Kelce vs Pacheco: you need 4.1 more than him" (one each), "Kelce and Rice need 7.7 together" (two on one side), and once it's settled, "Kelce did it: up 2.3". The number is the points gap against the live scores and updates with them.
+- **No players-left count** (owner, shape review 2026-12-17): the strip shows no "5 left" count; each row's live, Final or kickoff label tells it.
+- **No big-days part** (owner, shape review 2026-12-17): no Top performers shelf or line; the head-to-head rows already show who is scoring. The `TopPerformers` poster shelf is removed from the app.
+- **Around the league** (owner, shape review 2026-12-17; backlog U-08): under the user's rows, one plain row per other matchup of the week: "Office Guy 102.3 – 98.1 Pat's Team · LIVE · 58%". Tapping a row opens that matchup in the same layout (the strip grows to their scoreboard, their starters head to head) with a "Back to my matchup" link. Needs an endpoint listing the week's matchups and the matchup view for any pair (today it is built around the user's team, `views.matchup_view`).
+- **Tapping a player** (owner, shape review 2026-12-17): every player on Matchup, the user's, the opponent's and those in other matchups, opens the shared player sheet (ADR-098, built in the Lineup step); the sheet has no START/SIT advice, so it reads the same for anyone's player.
+- **Unscored rules** (backlog U-03): the same muted line as Lineup, "Not counted: 2 of your league's scoring rules", tapping it lists them; hidden when every rule is scored.
+- **A finished week** (owner, shape review 2026-12-17): the result sits in the grown strip: FINAL tag, both scores, "proj 141.0" under each, and "Won by 68.4" (or "Lost by 12.1", "Tied") where the win chance was; no separate result line; rows show final points.
+
+## Design
+To be designed in loop step 3, after the decisions. Agreed in the shape review, 2026-12-17:
+
+```
+PHONE (390 px), 2:40 pm                DESKTOP (≥ 1024 px)
+┌─────────────────────────┐            ┌──────┬─────────────────────────────────────┐
+│ GROWN STRIP             │            │ side │ GROWN STRIP (shrinks on scroll)     │
+│ (You)  LIVE   (Tamarack)│            │ bar  ├──────────────────────┬──────────────┤
+│ 84.2           71.0     │            │      │ Matchup  ‹ Wk 14 ›   │ Around the   │
+│ proj 124.6  proj 118.2  │            │      │ head-to-head rows    │ league       │
+│ ████████Volt░░░░ 61%    │            │      │ benches (folded)     │ (player      │
+│ (Kelce needs 7.7 to win)│            │      │ unscored line        │  sheet when  │
+├─────────────────────────┤            │      │                      │  a player is │
+│ Matchup     ‹ Wk 14 ›   │            │      │                      │  clicked)    │
+│ league name             │            └──────┴──────────────────────┴──────────────┘
+│ [clock banner if down]  │
+│ Chase 31.4 WR 8.2 Wilson│
+│ … one row per slot      │
+│ Benches · 22.0 · 14.5 › │
+│ Not counted: 2 rules ›  │
+│ Around the league       │
+│ Office Guy 102.3–98.1 … │
+│ tabs                    │
+└─────────────────────────┘
+```
+
+- **Desktop** (owner, shape review 2026-12-17): the strip grows and shrinks as on the phone; the main column holds the head to head; the right column (ADR-104) shows Around the league, always in view. Clicking a player opens his sheet in the right column, with Close bringing the league list back.
+- **Accessibility**: each row reads as one sentence ("WR: Ja'Marr Chase 31.4, final, against Garrett Wilson 8.2, 3rd quarter 4:12"); each half of a row is its own tap target of at least 44 px and opens that player's sheet; live points are not announced on every change, only when a row is focused (as on Lineup); under reduced motion the strip changes size without animating (ADR-105).
+- **States**: loading, error, offline and "isn't here yet" from the shared parts (ADR-099, ADR-115); before kickoff the grown strip shows projected totals with PROJ (ADR-112); Around the league is hidden when there are no other matchups.
+
+## Edge cases
+- No opponent this week (a playoff bye, knocked out, preseason) (owner, shape review 2026-12-17): one plain line, "No game for you this week: first-round bye", then Around the league leads the page; the strip stays slim with the user's projected total (ADR-112); no rows of the user's own players.
+- A starter on bye or Out: his line shows BYE or OUT and 0.
+- Game clocks unavailable (`clock_source: kickoff_estimate`) (owner, shape review 2026-12-17): the shared muted banner (ADR-115) once above the rows, "Game clocks are down: time left is estimated. Scores are live."
+- Uneven slots (one side has an empty slot): an empty cell on that side.
+- Benches of different sizes: paired by position order; the longer side's extra players sit opposite an empty cell.
+- Viewing another matchup: the strip grows to that pair's scoreboard; "Back to my matchup" returns, and changing the week returns to the user's own matchup.
+- A league needing reconnect (expired ESPN cookies): the shared Reconnect state.
+- Offline at the stadium: last data kept with "as of" (ADR-100).
+
+## Status
+Shaped 2026-12-17 (`/plan-design-review`, all seven passes, 15 owner decisions). Not yet recorded as ADRs (loop step 2), not designed, not built. To confirm on a live Sunday: the projected final no longer reads below the live score (backlog U-07).
+
+Related: [Lineup screen](Lineup-Screen.md) · [Home screen](Home-Screen.md) · [UI Screens](UI-Screens.md) · [Design System](Design-System.md) · [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) · [ADR-121](../Decisions/ADR-121-P6-Home-Design.md) · [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-100](../Decisions/ADR-100-P6-Offline-Keeps-Data-While-Open.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
