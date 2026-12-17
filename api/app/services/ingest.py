@@ -27,7 +27,8 @@ from app.db.models import (
     TeamWeekUsage,
 )
 from app.logging import get_logger
-from app.nfl_teams import defense_key
+from app.nfl_teams import canonical_team, defense_key
+from app.services.player_ids import normalize_name
 from app.sources import nflverse
 
 log = get_logger("ingest")
@@ -48,6 +49,7 @@ class NflverseFrames:
     depth: pl.DataFrame | None = None
     background: pl.DataFrame | None = None
     usage: tuple[pl.DataFrame, pl.DataFrame] | None = None  # (players, teams), ADR-071
+    player_list: pl.DataFrame | None = None  # every player with an NFL id (M-13)
 
 
 def fetch_frames(seasons: Sequence[int]) -> NflverseFrames:
@@ -55,6 +57,7 @@ def fetch_frames(seasons: Sequence[int]) -> NflverseFrames:
     ids = nflverse.load_id_crosswalk()
     schedule = nflverse.load_schedule(seasons)
     players, teams, defense = nflverse.load_play_usage(seasons)
+    everyone = nflverse.download_players()  # one download for background and the player list
     return NflverseFrames(
         schedule=schedule,
         player_stats=nflverse.load_player_stats(seasons),
@@ -66,8 +69,9 @@ def fetch_frames(seasons: Sequence[int]) -> NflverseFrames:
         ids=ids,
         injuries=nflverse.load_injury_reports(seasons),
         depth=nflverse.load_depth_tiers(seasons),
-        background=nflverse.load_player_background(),
+        background=nflverse.load_player_background(everyone),
         usage=(players, teams),
+        player_list=nflverse.load_player_list(everyone),
     )
 
 
@@ -225,6 +229,44 @@ async def apply_crosswalk(db: AsyncSession, ids: pl.DataFrame) -> int:
     return len(changes)
 
 
+async def link_from_player_list(db: AsyncSession, everyone: pl.DataFrame) -> int:
+    """Link players the crosswalk missed (rookies, backlog M-13) from nflverse's player list.
+
+    By ESPN id first, else by name + position + team when exactly one nflverse player fits; never
+    a guess. A gsis id another player already holds is left alone. Fills a missing ESPN id too.
+    """
+    taken = set((await db.scalars(select(Player.gsis_id).where(Player.gsis_id.is_not(None)))).all())
+    free = everyone.filter(~pl.col("gsis_id").is_in(list(taken)))
+    by_espn = {r["espn_id"]: r for r in free.iter_rows(named=True) if r["espn_id"]}
+    by_name: dict[tuple[str, str | None, str | None], list[dict[str, Any]]] = {}
+    for r in free.iter_rows(named=True):
+        key = (normalize_name(r["name"] or ""), r["position"], canonical_team(r["team"]))
+        by_name.setdefault(key, []).append(r)
+
+    unlinked = await db.scalars(
+        select(Player).where(Player.gsis_id.is_(None), Player.position != "DEF")
+    )
+    claimed: set[str] = set()
+    updates: list[dict[str, Any]] = []
+    for p in unlinked:
+        hit = by_espn.get(p.espn_id) if p.espn_id else None
+        if hit is None:
+            fits = by_name.get((normalize_name(p.name), p.position, canonical_team(p.nfl_team)), [])
+            hit = fits[0] if len(fits) == 1 else None
+        if hit is None or hit["gsis_id"] in claimed:
+            continue
+        claimed.add(hit["gsis_id"])
+        row: dict[str, Any] = {"id": p.id, "gsis_id": hit["gsis_id"]}
+        if p.espn_id is None and hit["espn_id"]:
+            row["espn_id"] = hit["espn_id"]
+        updates.append(row)
+    for row in updates:  # rows differ in keys, so one statement each (a handful a week)
+        await db.execute(update(Player).where(Player.id == row.pop("id")).values(**row))
+    if updates:
+        log.info("players_linked_from_list", count=len(updates))
+    return len(updates)
+
+
 async def fill_espn_ids(db: AsyncSession, ids: pl.DataFrame) -> int:
     """ESPN ids (used for headshots, ADR-032) where Sleeper didn't provide one."""
     mapping = {
@@ -260,6 +302,8 @@ async def ingest_nflverse(db: AsyncSession, seasons: Sequence[int]) -> dict[str,
         else 0
     )
     linked = await apply_crosswalk(db, frames.ids)
+    if frames.player_list is not None:
+        linked += await link_from_player_list(db, frames.player_list)
     espn = await fill_espn_ids(db, frames.ids)
     await db.commit()
     result = {

@@ -150,3 +150,47 @@ async def test_crosswalk_moves_an_id_without_tripping_uniqueness(db: AsyncSessio
     assert changed == 1
     links = dict((await db.execute(select(Player.sleeper_id, Player.gsis_id))).all())
     assert links == {"1": None, "2": "00-9"}
+
+
+def _everyone(rows: list[tuple[str, str, str, str, str | None]]) -> pl.DataFrame:
+    return pl.DataFrame(
+        rows, schema=["gsis_id", "name", "position", "team", "espn_id"], orient="row"
+    )
+
+
+async def test_rookies_link_from_the_player_list(db: AsyncSession) -> None:
+    """M-13: ESPN id first, else one exact name + position + team fit; never a guess."""
+    db.add_all(
+        [
+            Player(sleeper_id="1", name="Drew Stevens", position="K", nfl_team="WAS",
+                   espn_id="5081335"),
+            Player(sleeper_id="2", name="Trey Smack", position="K", nfl_team="GB"),
+            Player(sleeper_id="3", name="Sam Twin", position="WR", nfl_team="LA"),
+            Player(sleeper_id="4", name="Linked Already", position="WR", gsis_id="00-9"),
+            Player(sleeper_id="5", name="Wants Taken", position="WR", nfl_team="NE"),
+        ]
+    )  # fmt: skip
+    await db.commit()
+    everyone = _everyone(
+        [
+            ("00-1", "Drew Stevens (renamed)", "K", "WAS", "5081335"),  # by ESPN id
+            ("00-2", "Trey Smack", "K", "GB", "4869461"),  # by name; ESPN id filled
+            ("00-3", "Sam Twin", "WR", "LA", None),
+            ("00-4", "Sam Twin", "WR", "LA", None),  # two fit: no link
+            ("00-9", "Wants Taken", "WR", "NE", None),  # id already held by another player
+        ]
+    )
+    assert await ingest.link_from_player_list(db, everyone) == 2
+    await db.commit()
+    rows = {
+        r.sleeper_id: (r.gsis_id, r.espn_id)
+        for r in await db.scalars(select(Player).order_by(Player.id))
+    }
+    assert rows == {
+        "1": ("00-1", "5081335"),
+        "2": ("00-2", "4869461"),
+        "3": (None, None),
+        "4": ("00-9", None),
+        "5": (None, None),
+    }
+    assert await ingest.link_from_player_list(db, everyone) == 0  # nothing left to do

@@ -136,6 +136,27 @@ def test_player_background_needs_its_columns(monkeypatch: pytest.MonkeyPatch) ->
         nflverse.load_player_background()
 
 
+def test_player_list_blanks_a_shared_espn_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    raw = fake.players(
+        [
+            {"gsis_id": "00-1", "display_name": "Trey Smack", "position": "K",
+             "latest_team": "GB", "espn_id": "4869461"},
+            {"gsis_id": "00-2", "display_name": "A", "position": "WR", "latest_team": "LA",
+             "espn_id": "7"},
+            {"gsis_id": "00-3", "display_name": "B", "position": "WR", "latest_team": "LA",
+             "espn_id": "7"},  # the same ESPN id twice: neither keeps it
+            {"gsis_id": None, "display_name": "No id", "position": "K", "latest_team": "GB",
+             "espn_id": "9"},
+        ]
+    )  # fmt: skip
+    monkeypatch.setattr(nflreadpy, "load_players", lambda: raw)
+    out = {r["gsis_id"]: r for r in nflverse.load_player_list().to_dicts()}
+    assert set(out) == {"00-1", "00-2", "00-3"}
+    assert out["00-1"] == {"gsis_id": "00-1", "name": "Trey Smack", "position": "K",
+                           "team": "GB", "espn_id": "4869461"}  # fmt: skip
+    assert out["00-2"]["espn_id"] is None and out["00-3"]["espn_id"] is None
+
+
 # --------------------------------------------------------------------------- injury formats
 def test_injury_reports_from_2016_with_decimal_seasons(monkeypatch: pytest.MonkeyPatch) -> None:
     """Up to 2020 nflverse stores season and week as decimals; they must still join the rosters."""

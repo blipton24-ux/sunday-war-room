@@ -345,7 +345,7 @@ class RankedPlayer(Schema):
     position_rank: int  # 1 = best at his position, in this list's order
     points_per_week: float  # rest of season: averaged over the horizon; this week: the week
     over_last_starter: float | None  # points per week over the last starter (ADR-077)
-    value: int | None  # rest of season only: 0-100, log curve, best player 100 (ADR-090)
+    value: int | None  # rest of season only: 0-100, S-curve, best player 100 (ADR-091)
     team_name: str | None  # the fantasy team that has him; None = free agent
     is_mine: bool
 

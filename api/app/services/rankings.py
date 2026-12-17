@@ -5,9 +5,10 @@ Rest of season: by points per week over the last starter league-wide at his posi
 player carries his rank within his position and the fantasy team that has him (None: free
 agent). Positions are filtered on the screen.
 
-Rest of season also gets a 0-100 value (owner, 2026-12-16, ADR-090): the best edge over the last
-starter is 100 and a player at or below it is 0, on a log curve, log(1 + edge) / log(1 + best
-edge), so each extra point per week counts a little less and the top does not run far ahead.
+Rest of season also gets a 0-100 value (owner, 2026-12-16, ADR-090, curve changed by ADR-091):
+the best edge over the last starter is 100, on an S-curve whose middle sits a quarter of the best
+edge above the last starter. The good players fall on its steep part and stay spread out; players
+below the last starter fall gradually toward 0 instead of all being 0.
 """
 
 from __future__ import annotations
@@ -90,8 +91,20 @@ async def rankings_view(
     )
 
 
+# The S-curve's middle and width as shares of the best edge, so each league's curve fits its own
+# scoring: in a half-PPR league with a best edge of 11.7 points a week, the middle is 2.9 points
+# above the last starter (who lands near 35) and the width 3.9 points (ADR-091).
+MIDDLE_SHARE = 0.25
+WIDTH_SHARE = 1 / 3
+
+
 def value(edge: float | None, best: float | None) -> int | None:
-    """0-100 on a log curve: the best edge over the last starter is 100, none is 0."""
+    """0-100 on an S-curve: the best edge over the last starter is 100 (ADR-091)."""
     if edge is None or best is None or best <= 0:
         return None
-    return round(100 * math.log1p(max(edge, 0.0)) / math.log1p(best))
+    middle, width = MIDDLE_SHARE * best, WIDTH_SHARE * best
+
+    def s_curve(x: float) -> float:
+        return 1 / (1 + math.exp(-(x - middle) / width))
+
+    return round(100 * s_curve(edge) / s_curve(best))

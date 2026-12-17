@@ -35,10 +35,13 @@ async def test_rest_of_season_ranks_by_value_over_the_last_starter(
     players = body["players"]
     overs = [p["over_last_starter"] for p in players]
     assert overs == sorted(overs, reverse=True)
-    # 0-100 value: the best is 100, at or below the last starter 0, never rising down the list
+    # 0-100 value: the best is 100, never rising down the list; below the last starter it falls
+    # toward 0 on the S-curve (ADR-091), under the value of anyone above him
     values = [p["value"] for p in players]
     assert values[0] == 100 and values == sorted(values, reverse=True)
-    assert all(v == 0 for p, v in zip(players, values, strict=True) if p["over_last_starter"] <= 0)
+    above = [v for p, v in zip(players, values, strict=True) if p["over_last_starter"] > 0]
+    below = [v for p, v in zip(players, values, strict=True) if p["over_last_starter"] <= 0]
+    assert below and all(0 <= v < 40 for v in below) and min(above) >= max(below)
     # position ranks count 1, 2, 3 ... within each position, in list order
     seen: dict[str, int] = {}
     for p in players:

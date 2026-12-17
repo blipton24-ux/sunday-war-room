@@ -85,12 +85,14 @@ def depth_charts_snapshots(rows: list[dict[str, Any]]) -> pl.DataFrame:
 
 def players(rows: list[dict[str, Any]]) -> pl.DataFrame:
     base = {"birth_date": None, "rookie_season": None, "draft_year": None, "draft_round": None,
-            "draft_pick": None, "display_name": "X"}  # fmt: skip
+            "draft_pick": None, "display_name": "X", "position": "WR", "latest_team": None,
+            "espn_id": None}  # fmt: skip
     return pl.DataFrame(
         [base | r for r in rows],
         schema_overrides={"birth_date": pl.String, "rookie_season": pl.Int32,
                           "draft_year": pl.Int32, "draft_round": pl.Int32,
-                          "draft_pick": pl.Int32},
+                          "draft_pick": pl.Int32, "latest_team": pl.String,
+                          "espn_id": pl.String},
     )  # fmt: skip
 
 

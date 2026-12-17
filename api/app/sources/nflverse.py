@@ -60,6 +60,7 @@ INJURY_COLUMNS = ("season", "game_type", "week", "gsis_id", "report_status", "pr
 # it has one row per player-week and no `date_modified` column.
 INJURY_ORDER_COLUMN = "date_modified"
 ID_COLUMNS = ("gsis_id", "sleeper_id", "espn_id", "yahoo_id", "pfr_id", "name", "position")
+PLAYER_LIST_COLUMNS = ("gsis_id", "display_name", "position", "latest_team", "espn_id")
 
 
 class NflverseSchemaError(RuntimeError):
@@ -175,10 +176,16 @@ def load_schedule(seasons: Sequence[int]) -> pl.DataFrame:
     )
 
 
-def load_player_background() -> pl.DataFrame:
+def download_players() -> pl.DataFrame:
+    """nflverse's full player list, raw (one download feeds background and the player list)."""
+    return nfl.load_players()
+
+
+def load_player_background(raw: pl.DataFrame | None = None) -> pl.DataFrame:
     """Birth date, rookie season and draft year, round and pick for every player nflverse knows
-    (retired ones included), one row per gsis_id. Empty draft columns mean undrafted."""
-    raw = nfl.load_players()
+    (retired ones included), one row per gsis_id. Empty draft columns mean undrafted.
+    `raw` is nflverse's player list when the caller already downloaded it."""
+    raw = nfl.load_players() if raw is None else raw
     check_columns(raw, BACKGROUND_COLUMNS, "players")
     return (
         raw.filter(pl.col("gsis_id").is_not_null())
@@ -188,6 +195,36 @@ def load_player_background() -> pl.DataFrame:
             *(pl.col(c).cast(pl.Int64) for c in BACKGROUND_COLUMNS[2:]),
         )
         .unique(subset=["gsis_id"], keep="first")
+    )
+
+
+def load_player_list(raw: pl.DataFrame | None = None) -> pl.DataFrame:
+    """Every player nflverse knows with an NFL id: gsis_id, name, position, team, espn_id.
+
+    Rookies reach this list weeks before the id crosswalk (`load_id_crosswalk`) lists their
+    Sleeper id, so it is the second way to link a player (backlog M-13). An espn_id on more than
+    one row is blanked, never guessed.
+    """
+    raw = nfl.load_players() if raw is None else raw
+    check_columns(raw, PLAYER_LIST_COLUMNS, "players")
+    df = (
+        raw.filter(pl.col("gsis_id").is_not_null())
+        .select(
+            pl.col("gsis_id").cast(pl.String),
+            pl.col("display_name").cast(pl.String).alias("name"),
+            pl.col("position").cast(pl.String),
+            pl.col("latest_team").cast(pl.String).alias("team"),
+            pl.col("espn_id").cast(pl.String),
+        )
+        .unique(subset=["gsis_id"], keep="first")
+    )
+    shared = df.filter(pl.col("espn_id").is_not_null()).group_by("espn_id").len()
+    shared = shared.filter(pl.col("len") > 1)["espn_id"]
+    return df.with_columns(
+        pl.when(pl.col("espn_id").is_in(shared.implode()))
+        .then(None)
+        .otherwise(pl.col("espn_id"))
+        .alias("espn_id")
     )
 
 
