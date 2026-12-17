@@ -149,7 +149,7 @@ Shape review of the Lineup screen with `/plan-design-review`, 2026-12-17; the re
 - [ ] **L3 (P1)**: hide swaps under 0.5 points (API or one shared helper, so Home's gauge and swap card use the same cutoff).
 - [ ] **L4 (P1)**: refresh on return after Open Sleeper, "Checking Sleeper…" state, failure keeps the call with the shared banner.
 - [ ] **L5 (P1)**: row states: live points with clock and lock, Final, verdict tags only on rows that change.
-- [ ] **L6 (P1)**: the player sheet and number sheet (ADR-098, ADR-114), on desktop in the right column opening on the top swap's player.
+- [ ] **L6 (P1)**: the player sheet and number sheet (ADR-098, ADR-114), with the last 5 games chart (ADR-128; `recent_games` limit 4 → 5, then export OpenAPI and regenerate the client), on desktop in the right column opening on the top swap's player.
 - [ ] **L7 (P2)**: unscored-rules line with its list; screen-reader labels for swaps; no live announcements.
 - Verify: unit tests per state, E2E at 390/360/320 px and 1280 px, axe in both themes.
 

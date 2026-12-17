@@ -169,6 +169,14 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .call .mv{display:flex;align-items:center;gap:6px;font:700 .92rem "Source Sans 3";margin-top:0;padding:6px 8px;border-radius:6px;background:rgba(18,20,15,.08)}
 .call .mv b{font-weight:800}
 .vt.mut{color:var(--muted)}
+.g5{position:relative;display:flex;gap:8px;align-items:flex-end;height:118px;padding-top:18px;border-bottom:1px solid var(--line)}
+.g5 .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.g5 .c b{font:700 .84rem "Source Sans 3";font-variant-numeric:tabular-nums;margin-bottom:3px}
+.g5 .c i{display:block;width:100%;max-width:40px;background:var(--muted);opacity:.8;border-radius:4px 4px 0 0}
+.g5 .pl{position:absolute;left:0;right:0;border-top:2px dashed var(--text);pointer-events:none}
+.g5 .pl span{position:absolute;right:0;top:-20px;font:700 .72rem "Source Sans 3";color:var(--text);background:var(--surface);padding:0 3px}
+.g5x{display:flex;gap:8px;margin-top:4px}
+.g5x span{flex:1;text-align:center;font-size:.72rem;color:var(--muted);line-height:1.25}
 </style>
 </head>
 <body>
@@ -291,6 +299,8 @@ const SHEET = (panel) => `<div class="sheet${panel?" panel":""}">${panel?"":'<di
   <div class="rs"><i class="u">▲</i><div>Gibbs is out<small>Vaki took 14 of 19 carries when Gibbs missed week 11</small></div></div>
   <div class="rs"><i class="u">▲</i><div>Detroit favored by 6.5<small>more running late in the game</small></div></div>
   <div class="rs"><i class="d">▼</i><div>Few targets<small>2 a game this season</small></div></div>
+  <div class="sh-s" style="display:flex;justify-content:space-between;align-items:baseline">Last 5 games<span style="font:600 .8rem 'Source Sans 3';color:var(--muted)">avg 7.9 · week 10 was a bye</span></div>
+  <div role="img" aria-label="Last 5 games: Wk 8 vs TB 4.2 points; Wk 9 @MIN 6.8 points; Wk 11 vs JAX 18.4 points; Wk 12 @NYG 7.1 points; Wk 13 vs CHI 3.0 points. This week projected 13.3."><div class="g5"><div class="c" title="Wk 8 vs TB: 4.2 pts"><b>4.2</b><i style="height:19px"></i></div><div class="c" title="Wk 9 @MIN: 6.8 pts"><b>6.8</b><i style="height:31px"></i></div><div class="c" title="Wk 11 vs JAX: 18.4 pts"><b>18.4</b><i style="height:85px"></i></div><div class="c" title="Wk 12 @NYG: 7.1 pts"><b>7.1</b><i style="height:33px"></i></div><div class="c" title="Wk 13 vs CHI: 3.0 pts"><b>3.0</b><i style="height:14px"></i></div><div class="pl" style="bottom:61px"><span>this week 13.3</span></div></div><div class="g5x"><span>Wk 8<br>vs TB</span><span>Wk 9<br>@MIN</span><span>Wk 11<br>vs JAX</span><span>Wk 12<br>@NYG</span><span>Wk 13<br>vs CHI</span></div></div>
   <div class="sh-s">News</div>
   <div class="rs"><div>Expected to start with Gibbs out<small>Rotowire · 2h ago</small></div></div>
   <a class="more">What these numbers mean <span>›</span></a></div>`;
@@ -304,7 +314,7 @@ document.getElementById("path").innerHTML =
   `<div class="ver"><h3>2:40 pm, early games live</h3><p>Points so far, the clock and a lock; the projection goes small and grey.</p>${phone(LIVE(),{strip:strip("45.5","38.2","LIVE",66),time:"2:40"})}</div>`;
 document.getElementById("other").innerHTML =
   `<div class="ver"><h3>Week 13, final</h3><p>One plain result line; final points with the projection grey.</p>${phone(FIN(),{wk:"Week 13",strip:strip("152.4","84.2","FINAL",100),time:"Tue 9:41"})}</div>` +
-  `<div class="ver"><h3>Tap a player: the sheet</h3><p>Slides up over Lineup; swipe down or Close to return.</p>${phone(SUNDAY(),{strip:STRIP_SUN,over:'<div class="scrim"></div>'+SHEET(false)})}</div>`;
+  `<div class="ver"><h3>Tap a player: the sheet</h3><p>Slides up over Lineup; swipe down or Close to return. Scroll it for his last 5 games and news.</p>${phone(SUNDAY(),{strip:STRIP_SUN,over:'<div class="scrim"></div>'+SHEET(false)})}</div>`;
 document.getElementById("desktop").innerHTML = `<div class="desk"><aside class="side"><div class="wm"><div class="tile">${svg.logo}</div>No Huddle</div>
   ${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map((n,i)=>`<a class="${i===1?'on':''}">${n}</a>`).join("")}
   <div class="lgb">Fixture League<small>● synced 2m ago</small></div></aside>
