@@ -123,6 +123,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-119 What Home shows](ADR-119-P6-Home-Contents.md): lineup fixes, injuries, waiver tip, trade idea, news, locks soon; every league; last week's recap
 - [ADR-120 Three rings at the top of Home](ADR-120-P6-Home-Rings.md): Lineup, Strength, Playoffs (the playoff simulation is its own step)
 - [ADR-121 Home design: gauges, ordered list, no week switcher](ADR-121-P6-Home-Design.md): gauges with plain labels, one swap card, order by day and urgency, two-column desktop
+- [ADR-122 How Home is built](ADR-122-P6-Home-Build-Choices.md): one `/home` endpoint, best call in the recap, strength from best lineup rest of season, trade idea at +1 pt/wk
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

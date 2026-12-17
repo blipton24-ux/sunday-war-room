@@ -24,8 +24,9 @@ A manager opening the app: Sunday morning before kickoff (fix the lineup), a wee
   - player news ("Hockenson: limited Friday · Rotowire, 2h ago"), new notes on the user's players;
   - waiver tip ("Jaydon Blue: free agent, +9.3 pts/wk, bid $26-44"), mainly Tuesday and Wednesday;
   - best trade idea ("Give Etienne, get Mayfield: +1.3 pts/wk"), only above a set gain.
-- **Every league**: each league the user follows shows its items; a league with nothing to do says so in one line ("Tamarack Way: you're set").
+- **Every league**: each league the user follows shows its items; a league with nothing to do says so in one line ("Office League: you're set").
 - **Last week's recap** after a week is final: result and the best call ("Won 152-84. Best call: starting Love, 60.4").
+- **How it is built** ([ADR-122](../Decisions/ADR-122-P6-Home-Build-Choices.md)): one request, `GET /api/v1/home`, gathers every league from the same services as Lineup, Waivers and Trades, so Home never disagrees with them. Strength ranks each team's best lineup by rest-of-season points per week. The waiver add and the trade idea show only when they add at least 1 point a week. Last week's best call is the start that outscored its best bench alternative by the most (the league's own points per player), else the top scorer.
 - **Not on Home**: the big score card (the score strip shows the scores, U-21) and the accuracy card (the Accuracy screen).
 
 ## Design
@@ -50,6 +51,6 @@ Other screenshots: [Sunday dark](../screenshots/p6-home-phone-sunday-dark.png), 
 - Before week 1 and after the season: no lineup ring; the recap shows the final standing.
 
 ## Status
-Shaped, decided and designed 2026-12-17 (ADR-118 to ADR-121). Not built. Next: step 4 Build (the Playoffs simulation after Home, as its own step).
+Shaped, decided and designed 2026-12-17 (ADR-118 to ADR-121). Built 2026-12-17 (ADR-122): `GET /api/v1/home` (`api/app/services/home.py`), the page in `web/src/app/(app)/page.tsx` with parts in `web/src/components/home.tsx` and rules in `web/src/lib/home.ts`; backend, unit and end-to-end tests pass. Next: step 5 Review (the Playoffs simulation after Home, as its own step).
 
 Related: [UI Screens](UI-Screens.md) · [Design System](Design-System.md) · [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

@@ -57,8 +57,8 @@ export function Gate<T>({
   noRoster,
   children,
 }: {
-  query: Pick<UseQueryResult<T>, "data" | "error" | "isLoading" | "refetch"> &
-    Partial<Pick<UseQueryResult<T>, "dataUpdatedAt">>;
+  query: Pick<UseQueryResult<T>, "data" | "error" | "isLoading"> &
+    Partial<Pick<UseQueryResult<T>, "dataUpdatedAt">> & { refetch: () => unknown };
   /** True when the data exists but no roster is stored for this week (a future week). */
   noRoster?: (data: T) => boolean;
   children: (data: T) => React.ReactNode;

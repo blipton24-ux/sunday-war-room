@@ -1,0 +1,115 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  gauges,
+  locksToday,
+  ordinal,
+  otherLeagueLine,
+  phoneOrder,
+  recapLine,
+  swapReason,
+} from "./home";
+
+const g = {
+  lineup_best: 7,
+  lineup_slots: 9,
+  strength_rank: 2,
+  teams: 12,
+  wins: 6,
+  losses: 3,
+  ties: 0,
+  place: 2,
+  playoff_teams: 6,
+};
+
+describe("phoneOrder (ADR-121)", () => {
+  it("Sunday: lineup first, urgent other leagues next, recap last", () => {
+    expect(phoneOrder({ recapDay: false, otherUrgent: true })).toEqual([
+      "gauges", "now", "others", "improve", "news", "recap",
+    ]);
+    expect(phoneOrder({ recapDay: false, otherUrgent: false })).toEqual([
+      "gauges", "now", "improve", "news", "recap", "others",
+    ]);
+  });
+  it("Monday and Tuesday: last week and improving the team come first", () => {
+    expect(phoneOrder({ recapDay: true, otherUrgent: false })).toEqual([
+      "gauges", "now", "recap", "improve", "news", "others",
+    ]);
+  });
+});
+
+describe("gauges", () => {
+  it("counts lineup slots, ranks strength and marks the playoff cut", () => {
+    const [lineup, strength, playoffs] = gauges(g);
+    expect(lineup).toMatchObject({ value: "7/9", caption: "2 swaps to make", tone: "warn" });
+    expect(lineup.fill).toBeCloseTo(7 / 9);
+    expect(strength).toMatchObject({ value: "2nd", caption: "rest of season" });
+    expect(strength.fill).toBeCloseTo(11 / 12);
+    expect(playoffs).toMatchObject({ value: "6–3", caption: "top 6 make it" });
+    expect(playoffs.fill).toBeCloseTo(11 / 12);
+    expect(playoffs.tick).toBeCloseTo(6.5 / 12); // between 6th and 7th place
+    expect(playoffs.label).toBe("Playoffs: 6–3, 2nd of 12, top 6 make it");
+  });
+  it("a set lineup is green, one swap is singular, and unknowns show a dash", () => {
+    expect(gauges({ ...g, lineup_best: 9 })[0]).toMatchObject({ value: "9/9", caption: "all set", tone: "good" });
+    expect(gauges({ ...g, lineup_best: 8 })[0].caption).toBe("1 swap to make");
+    const [lineup, strength, playoffs] = gauges({
+      ...g, lineup_best: null, strength_rank: null, playoff_teams: null, ties: 1,
+    });
+    expect(lineup).toMatchObject({ value: "–", fill: 0 });
+    expect(strength).toMatchObject({ value: "–", fill: 0 });
+    expect(playoffs).toMatchObject({ value: "6–3–1", caption: "2nd of 12", tick: null });
+  });
+});
+
+describe("words", () => {
+  it("ordinals", () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual([
+      "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd",
+    ]);
+  });
+  it("why a swap helps", () => {
+    expect(swapReason({ name: "Keenan Allen", game_status: "bye", injury_status: null })).toBe("Allen is on bye");
+    expect(swapReason({ name: "Keenan Allen", game_status: "upcoming", injury_status: "Out" })).toBe("Allen is out");
+    expect(swapReason({ name: "Keenan Allen", game_status: "upcoming", injury_status: null })).toBeNull();
+    expect(swapReason(null)).toBe("Fills an empty spot");
+  });
+  it("a swap locks today only when a game in it starts later today", () => {
+    const now = new Date(2026, 11, 13, 11, 5);
+    const at = (h: number, d = 13) => new Date(2026, 11, d, h, 0).toISOString();
+    expect(locksToday([at(13), at(16)], now)).toBe(at(13));
+    expect(locksToday([at(10), null], now)).toBeNull(); // already started
+    expect(locksToday([at(20, 14)], now)).toBeNull(); // tomorrow
+  });
+  it("last week's recap line", () => {
+    const base = {
+      week: 8, my_score: 142.6, opponent_score: 118, opponent_name: "Team 4", result: "won" as const,
+      call_started: null, call_over: null, call_gain: null, top_player: null, top_points: null,
+    };
+    const ref = (name: string) => ({
+      player_id: 1, name, position: "QB", nfl_team: "GB", headshot_url: null, injury_status: null,
+    });
+    expect(recapLine({ ...base, call_started: ref("Tucker Flowers"), call_over: ref("Jaylen Vaki"), call_gain: 9.2 }))
+      .toBe("Best call: starting Flowers over Vaki (+9.2)");
+    expect(recapLine({ ...base, top_player: ref("Jordan Love"), top_points: 60.4 })).toBe("Top scorer: Love (60.4)");
+    expect(recapLine(base)).toBeNull();
+  });
+});
+
+describe("otherLeagueLine", () => {
+  const base = {
+    league_id: 2, name: "Office League", week: 9, problem: null, gauges: null, swaps: [],
+    swaps_gain: 0, questionable: [], waiver: null, trade: null, news: [], recap: null,
+    due_today: false, to_do: 0,
+  };
+  it("says what is waiting, with a status color", () => {
+    expect(otherLeagueLine(base)).toEqual({ text: "you're set", tone: "good" });
+    expect(otherLeagueLine({ ...base, problem: "credentials_expired" })).toEqual({
+      text: "reconnect ESPN", tone: "bad",
+    });
+    expect(otherLeagueLine({ ...base, to_do: 2, swaps: [{}, {}] as never })).toEqual({
+      text: "2 swaps to make", tone: "warn",
+    });
+    expect(otherLeagueLine({ ...base, to_do: 1 })).toEqual({ text: "1 thing to look at", tone: "warn" });
+  });
+});

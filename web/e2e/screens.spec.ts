@@ -13,41 +13,42 @@ async function api<T = unknown>(page: Page, path: string): Promise<T> {
   return res.json();
 }
 
-test.describe("Home", () => {
-  test("shows the week, the score header and what to do next", async ({ page }) => {
+test.describe("Home (ADR-118 to ADR-122)", () => {
+  test("answers 'do I need to do anything?': gauges, then the swaps to make", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Week 9" })).toBeVisible();
-    await expect(page.getByText(/starters? still to play/)).toBeVisible();
-    await expect(page.getByText(MY_TEAM, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(/Cruising: up/)).toBeVisible(); // my QB scored 60
-    await expect(page.getByText(/Projected final/)).toBeVisible();
-  });
+    await expect(page.getByRole("heading", { name: "Home", level: 1 })).toBeVisible();
+    // Always the current week: no week switcher on Home.
+    await expect(page.getByRole("button", { name: /^Week \d+$/ })).toHaveCount(0);
+    await expect(page.getByRole("img", { name: /^Lineup: \d+\/\d+ slots at their best, 2 swaps to make$/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Strength: \d+(st|nd|rd|th) of \d+ for the rest of the season$/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /^Playoffs: \d+–\d+(–\d+)?, \d+(st|nd|rd|th) of \d+/ })).toBeVisible();
 
-  test("Heads up lists the problems first, then the good news", async ({ page }) => {
-    await page.goto("/");
-    const alerts = page.locator("section", { has: page.getByRole("heading", { name: "Heads up" }) }).locator("p");
-    await expect(alerts).toHaveText([
-      "Keenan Allen is on bye in your FLEX",
-      "T.J. Hockenson is questionable",
-      "Love boomed",
-    ]);
-    // The bye alert names the best fix from the bench.
-    await expect(page.getByText(/Tre' Harris \(\d+\.\d proj\) is your best bench option/)).toBeVisible();
-  });
-
-  test("'Fix my lineup' counts the swaps and opens the lineup", async ({ page }) => {
-    await page.goto("/");
-    await page.getByRole("link", { name: "Fix my lineup (2) →" }).click();
+    const now = page.locator("section", { has: page.getByRole("heading", { name: "Before kickoff" }) });
+    await expect(now.getByText("2 swaps")).toBeVisible();
+    await expect(now.getByText("Harris", { exact: true })).toBeVisible();
+    await expect(now.getByText("Allen is on bye")).toBeVisible();
+    await now.getByRole("link", { name: "Fix my lineup" }).click();
     await expect(page).toHaveURL(/\/lineup$/);
   });
 
-  test("the accuracy card reports real graded results and opens the Accuracy screen", async ({ page }) => {
+  test("suggests the top waiver add and recaps last week", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByText(/points off on a typical player/)).toBeVisible();
-    await expect(page.getByText(/landed inside our 80% range/)).toBeVisible();
-    await page.getByText("How we've been doing").locator("..").getByRole("link").click();
-    await expect(page).toHaveURL(/\/accuracy$/);
+    const improve = page.locator("section", { has: page.getByRole("heading", { name: "Improve your team" }) });
+    await expect(improve.getByText(/Jaydon Blue is (a free agent|on waivers)/)).toBeVisible();
+    await expect(improve.getByText(/pts\/wk to your lineup/)).toBeVisible();
+    const recap = page.locator("section", { has: page.getByRole("heading", { name: "Last week" }) });
+    await expect(recap.getByText(/^Week 8: [\d.]+ to [\d.]+$/)).toBeVisible();
+    await expect(recap.getByText(/Now \d+–\d+/)).toBeVisible();
+    await improve.getByRole("link", { name: /Jaydon Blue/ }).click();
+    await expect(page).toHaveURL(/\/waivers$/);
+  });
+
+  test("the score and accuracy cards are gone from Home (ADR-118)", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Before kickoff" })).toBeVisible();
+    await expect(page.getByText("How we've been doing")).toHaveCount(0);
+    await expect(page.getByText("Heads up")).toHaveCount(0);
+    await expect(page.getByText(/Projected final/)).toHaveCount(0);
   });
 });
 

@@ -13,6 +13,7 @@ export const browserApi = createApiClient({ baseUrl: "" });
 
 export const keys = {
   me: ["me"] as const,
+  home: ["home"] as const,
   leagues: ["leagues"] as const,
   teams: (leagueId: number) => ["teams", leagueId] as const,
   matchup: (leagueId: number, week: number) => ["matchup", leagueId, week] as const,
@@ -78,6 +79,14 @@ export function useWaivers(leagueId: number | null, horizon: WaiverHorizon) {
           params: { path: { league_id: leagueId! }, query: { horizon } },
         }),
       ),
+  });
+}
+
+/** Home across every league the user follows (ADR-118 to ADR-122). */
+export function useHome() {
+  return useQuery({
+    queryKey: keys.home,
+    queryFn: () => unwrap(browserApi.GET("/api/v1/home")),
   });
 }
 
