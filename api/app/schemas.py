@@ -467,7 +467,6 @@ class HomeRecap(Schema):
     week: int
     my_score: float
     opponent_score: float
-    opponent_name: str
     result: Literal["won", "lost", "tied"]
     call_started: PlayerRef | None  # started over `call_over` and outscored him by `call_gain`
     call_over: PlayerRef | None
@@ -482,16 +481,15 @@ class HomeLeague(Schema):
     week: int | None
     # Why the league shows nothing: credentials_expired, not_synced or team_not_chosen.
     problem: str | None = None
+    problem_detail: str | None = None  # the readable message for `problem`
     gauges: HomeGauges | None = None
     swaps: list[SwapOut] = []
-    swaps_gain: float = 0.0
     questionable: list[QuestionablePlanOut] = []
     waiver: WaiverPlayer | None = None  # only when it adds at least 1 point a week
     trade: TradeIdeaOut | None = None  # only when it adds at least 1 point a week (ADR-122)
     news: list[HomeNewsItem] = []  # this week's notes on the manager's players, newest first
     recap: HomeRecap | None = None
     due_today: bool = False  # a swap or a questionable player's call is due later today
-    to_do: int = 0  # swaps (as one) + questionable players + waiver + trade
 
 
 class HomeOut(Schema):

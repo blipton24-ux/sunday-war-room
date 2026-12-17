@@ -629,17 +629,14 @@ export interface components {
             week: number | null;
             /** Problem */
             problem?: string | null;
+            /** Problem Detail */
+            problem_detail?: string | null;
             gauges?: components["schemas"]["HomeGauges"] | null;
             /**
              * Swaps
              * @default []
              */
             swaps: components["schemas"]["SwapOut"][];
-            /**
-             * Swaps Gain
-             * @default 0
-             */
-            swaps_gain: number;
             /**
              * Questionable
              * @default []
@@ -658,11 +655,6 @@ export interface components {
              * @default false
              */
             due_today: boolean;
-            /**
-             * To Do
-             * @default 0
-             */
-            to_do: number;
         };
         /** HomeNewsItem */
         HomeNewsItem: {
@@ -696,8 +688,6 @@ export interface components {
             my_score: number;
             /** Opponent Score */
             opponent_score: number;
-            /** Opponent Name */
-            opponent_name: string;
             /**
              * Result
              * @enum {string}

@@ -26,7 +26,7 @@ A manager opening the app: Sunday morning before kickoff (fix the lineup), a wee
   - best trade idea ("Give Etienne, get Mayfield: +1.3 pts/wk"), only above a set gain.
 - **Every league**: each league the user follows shows its items; a league with nothing to do says so in one line ("Office League: you're set").
 - **Last week's recap** after a week is final: result and the best call ("Won 152-84. Best call: starting Love, 60.4").
-- **How it is built** ([ADR-122](../Decisions/ADR-122-P6-Home-Build-Choices.md)): one request, `GET /api/v1/home`, gathers every league from the same services as Lineup, Waivers and Trades, so Home never disagrees with them. Strength ranks each team's best lineup by rest-of-season points per week. The waiver add and the trade idea show only when they add at least 1 point a week. Last week's best call is the start that outscored its best bench alternative by the most (the league's own points per player), else the top scorer.
+- **How it is built** ([ADR-122](../Decisions/ADR-122-P6-Home-Build-Choices.md)): one request, `GET /api/v1/home`, gathers every league from the same services as Lineup, Waivers and Trades, so Home never disagrees with them. Strength ranks each team's best lineup by rest-of-season points per week. The waiver add and the trade idea show only when they add at least 1 point a week. Last week's best call is the close call that paid off most: a start whose best bench alternative was projected within 3 points of it, or higher, beaten by the most points (the league's own points per player); else the top scorer (ADR-122, amended in review).
 - **Not on Home**: the big score card (the score strip shows the scores, U-21) and the accuracy card (the Accuracy screen).
 
 ## Design

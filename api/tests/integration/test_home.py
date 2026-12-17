@@ -39,14 +39,10 @@ async def test_home_gathers_the_league_with_gauges_and_items(
     assert [s["player_in"]["player_id"] for s in home["swaps"]] == [
         s["player_in"]["player_id"] for s in lineup["swaps"]
     ]
-    assert home["swaps_gain"] == pytest.approx(sum(s["gain"] for s in lineup["swaps"]), abs=0.1)
     if home["waiver"] is not None:
         assert home["waiver"]["gain_per_week"] >= 1.0
     if home["trade"] is not None:
         assert home["trade"]["my_change_per_week"] >= 1.0
-    expected = (1 if home["swaps"] else 0) + len(home["questionable"])
-    expected += (home["waiver"] is not None) + (home["trade"] is not None)
-    assert home["to_do"] == expected
 
 
 async def test_home_recaps_last_week_with_the_top_scorer(
@@ -74,7 +70,7 @@ async def test_home_recaps_last_week_with_the_top_scorer(
     body = (await client.get("/api/v1/home", headers=auth_headers(projected["user"].id))).json()
     recap = body["leagues"][0]["recap"]
     assert recap is not None
-    assert (recap["week"], recap["result"], recap["opponent_name"]) == (8, "won", other.name)
+    assert (recap["week"], recap["result"]) == (8, "won")
     assert (recap["my_score"], recap["opponent_score"]) == (120.0, 100.0)
     # The platform's own points per player decide the top scorer.
     assert (recap["top_player"]["player_id"], recap["top_points"]) == (starters[0], 31.5)

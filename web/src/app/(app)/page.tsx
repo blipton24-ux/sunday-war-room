@@ -17,51 +17,49 @@ import {
 } from "@/components/home";
 import { useLeague } from "@/components/league-context";
 import { Gate } from "@/components/screen";
-import { ScreenSkeleton } from "@/components/ui/primitives";
+import { Section } from "@/components/ui/primitives";
 import { ApiError, type Schemas } from "@/lib/api/client";
 import { useHome } from "@/lib/api/queries";
-import { phoneOrder, type SectionKey } from "@/lib/home";
+import { phoneOrder, record, type SectionKey } from "@/lib/home";
 
 export default function HomePage() {
   const { leagueId, setLeagueId } = useLeague();
   const home = useHome();
   const mine = home.data?.leagues.find((l) => l.league_id === leagueId);
-  // A league that can't be shown (expired ESPN login, no team chosen, first sync) gets the same
-  // designed state every other screen shows for it.
+  // A league the last fetch didn't include (followed since) asks for a retry; one that can't be
+  // shown gets the same designed state every other screen shows for it.
+  const missing = home.data != null && leagueId != null && !mine && !home.isFetching;
+  const error = mine?.problem
+    ? new ApiError(409, mine.problem, mine.problem_detail ?? "This league can't be shown right now.")
+    : missing
+      ? new ApiError(404, "home_missing", "This league isn't on Home yet.")
+      : home.error;
   const query = {
     isLoading: home.isLoading,
     dataUpdatedAt: home.dataUpdatedAt,
     refetch: home.refetch,
     data: mine?.problem ? undefined : mine,
-    error: mine?.problem ? new ApiError(409, mine.problem, "") : home.error,
+    error,
   };
 
   return (
     <>
       <h1 className="page-title mt-1 min-h-8">Home</h1>
-      {home.data && !mine && !home.isFetching ? (
-        <ScreenSkeleton />
-      ) : (
-        <Gate query={query}>
-          {(l) => (
-            <HomeSections
-              league={l}
-              others={home.data!.leagues.filter((o) => o.league_id !== l.league_id)}
-              recapDay={home.data!.recap_day}
-              onOpen={(id) => {
-                setLeagueId(id);
-                window.scrollTo({ top: 0 });
-              }}
-            />
-          )}
-        </Gate>
-      )}
+      <Gate query={query}>
+        {(l) => (
+          <HomeSections
+            league={l}
+            others={home.data!.leagues.filter((o) => o.league_id !== l.league_id)}
+            recapDay={home.data!.recap_day}
+            onOpen={(id) => {
+              setLeagueId(id);
+              window.scrollTo({ top: 0 });
+            }}
+          />
+        )}
+      </Gate>
     </>
   );
-}
-
-function Label({ children }: { children: React.ReactNode }) {
-  return <h2 className="eyebrow mt-2">{children}</h2>;
 }
 
 function HomeSections({
@@ -76,49 +74,42 @@ function HomeSections({
   onOpen: (id: number) => void;
 }) {
   const g = l.gauges;
-  const record = g ? `${g.wins}–${g.losses}${g.ties ? `–${g.ties}` : ""}` : null;
   const order = phoneOrder({ recapDay, otherUrgent: others.some((o) => o.due_today) });
 
   const sections: Record<SectionKey, React.ReactNode> = {
     gauges: g && (
-      <section aria-label={`${l.name} at a glance`}>
-        <Label>{l.name}</Label>
+      <Section title={l.name}>
         <HomeGauges data={g} />
-      </section>
+      </Section>
     ),
     now:
       l.swaps.length || l.questionable.length ? (
-        <section className="flex flex-col gap-2">
-          <Label>Before kickoff</Label>
-          {l.swaps.length > 0 && <SwapCard swaps={l.swaps} total={l.swaps_gain} />}
+        <Section title="Before kickoff" className="flex flex-col gap-2">
+          {l.swaps.length > 0 && <SwapCard swaps={l.swaps} />}
           {l.questionable.length > 0 && <QuestionableRows plans={l.questionable} />}
-        </section>
+        </Section>
       ) : g?.lineup_best != null ? (
         <SetCard week={l.week} />
       ) : null,
     improve: (l.waiver || l.trade) && (
-      <section>
-        <Label>Improve your team</Label>
+      <Section title="Improve your team">
         <ImproveRows waiver={l.waiver} trade={l.trade} />
-      </section>
+      </Section>
     ),
     news: l.news.length > 0 && (
-      <section>
-        <Label>News on your players</Label>
+      <Section title="News on your players">
         <NewsRows news={l.news} />
-      </section>
+      </Section>
     ),
     recap: l.recap && (
-      <section>
-        <Label>Last week</Label>
-        <RecapCard recap={l.recap} record={record} />
-      </section>
+      <Section title="Last week">
+        <RecapCard recap={l.recap} record={g ? record(g) : null} />
+      </Section>
     ),
     others: others.length > 0 && (
-      <section>
-        <Label>Other leagues</Label>
+      <Section title="Other leagues">
         <OtherLeagues leagues={others} onOpen={onOpen} />
-      </section>
+      </Section>
     ),
   };
 

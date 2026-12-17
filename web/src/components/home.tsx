@@ -8,20 +8,23 @@ import { ArrowLeftRight, Check, ChevronRight, type LucideIcon } from "lucide-rea
 import Link from "next/link";
 
 import { PlayerAvatar } from "@/components/player/avatar";
+import { Card, Chip } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
-import { f1, kickoffLabel, lastName, timeAgo } from "@/lib/format";
-import { gauges, locksToday, otherLeagueLine, recapLine, swapReason, type Gauge } from "@/lib/home";
+import { f1, lastName, timeAgo } from "@/lib/format";
+import {
+  gauges,
+  locksToday,
+  otherLeagueLine,
+  plural,
+  questionableTitle,
+  recapLine,
+  swapReason,
+  timeLabel,
+  type Gauge,
+} from "@/lib/home";
 
 type Ref = Pick<Schemas["PlayerRef"], "name" | "nfl_team" | "position" | "headshot_url">;
-
-/** "1:00 pm" today, else "Sun 1:00 pm". */
-export function timeLabel(iso: string, now: Date = new Date()): string {
-  const t = new Date(iso);
-  return t.toDateString() === now.toDateString()
-    ? t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
-    : kickoffLabel(iso);
-}
 
 const TONE: Record<Gauge["tone"], string> = {
   good: "var(--good)",
@@ -70,7 +73,7 @@ function Dial({ g }: { g: Gauge }) {
 
 export function HomeGauges({ data }: { data: Schemas["HomeGauges"] }) {
   return (
-    <div className="grid grid-cols-3 gap-1.5 rounded-[10px] bg-raised px-2 py-3 text-center shadow-card">
+    <Card className="grid grid-cols-3 gap-1.5 px-2 py-3 text-center">
       {gauges(data).map((g) => (
         <div key={g.title} role="img" aria-label={g.label}>
           <div className="relative mx-auto h-14 w-24">
@@ -81,7 +84,7 @@ export function HomeGauges({ data }: { data: Schemas["HomeGauges"] }) {
           <p className="whitespace-nowrap text-[0.7rem] leading-tight text-ink-lo">{g.caption}</p>
         </div>
       ))}
-    </div>
+    </Card>
   );
 }
 
@@ -98,13 +101,11 @@ function Avatar({ p, size = 38 }: { p: Ref; size?: number }) {
 }
 
 /** A small outlined time tag ("locks 1:00 pm", "11:30 am"). */
-function TimeTag({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="whitespace-nowrap rounded border border-line px-1.5 text-[0.7rem] font-bold text-ink-lo">
-      {children}
-    </span>
-  );
-}
+const TimeTag = ({ children }: { children: React.ReactNode }) => (
+  <Chip tone="final" className="text-[0.7rem]">
+    {children}
+  </Chip>
+);
 
 const Gain = ({ n, unit = "" }: { n: number; unit?: string }) => (
   <span className="nums whitespace-nowrap font-extrabold text-good">
@@ -113,12 +114,13 @@ const Gain = ({ n, unit = "" }: { n: number; unit?: string }) => (
   </span>
 );
 
-export function SwapCard({ swaps, total }: { swaps: Schemas["SwapOut"][]; total: number }) {
+export function SwapCard({ swaps }: { swaps: Schemas["SwapOut"][] }) {
+  const total = swaps.reduce((sum, s) => sum + s.gain, 0);
   return (
-    <div className="overflow-hidden rounded-[10px] bg-raised shadow-card">
+    <Card className="overflow-hidden p-0">
       <div className="flex items-center gap-2.5 px-3 pb-1 pt-3">
         <b className="flex-1 font-display text-[1.02rem] font-extrabold">
-          {swaps.length} swap{swaps.length > 1 ? "s" : ""}
+          {plural(swaps.length, "swap")}
         </b>
         <Gain n={total} unit=" pts" />
       </div>
@@ -153,7 +155,7 @@ export function SwapCard({ swaps, total }: { swaps: Schemas["SwapOut"][]; total:
       >
         Fix my lineup
       </Link>
-    </div>
+    </Card>
   );
 }
 
@@ -195,8 +197,12 @@ function Row({
   );
 }
 
-export function List({ children }: { children: React.ReactNode }) {
-  return <ul className="overflow-hidden rounded-[10px] bg-raised shadow-card">{children}</ul>;
+function List({ children }: { children: React.ReactNode }) {
+  return (
+    <Card className="overflow-hidden p-0">
+      <ul>{children}</ul>
+    </Card>
+  );
 }
 
 function Icon({ icon: I }: { icon: LucideIcon }) {
@@ -214,7 +220,7 @@ export function QuestionableRows({ plans }: { plans: Schemas["QuestionablePlanOu
         <Row
           key={q.player.player_id}
           lead={<Avatar p={q.player} />}
-          title={`${lastName(q.player.name)} is ${(q.player.injury_status ?? "questionable").toLowerCase()}`}
+          title={questionableTitle(q)}
           sub={q.advice}
           end={q.status_due ? <TimeTag>{timeLabel(q.status_due)}</TimeTag> : undefined}
           href="/lineup"
@@ -277,7 +283,7 @@ export function NewsRows({ news }: { news: Schemas["HomeNewsItem"][] }) {
 
 export function SetCard({ week }: { week: number | null }) {
   return (
-    <div className="flex flex-col items-center gap-1.5 rounded-[10px] bg-raised px-4 py-6 text-center shadow-card">
+    <Card className="flex flex-col items-center gap-1.5 px-4 py-6 text-center">
       <span className="grid size-[52px] place-items-center rounded-full border-[2.5px] border-good text-good">
         <Check className="size-[26px]" strokeWidth={2.6} aria-hidden />
       </span>
@@ -285,24 +291,19 @@ export function SetCard({ week }: { week: number | null }) {
         You&apos;re set{week ? ` for Week ${week}` : ""}
       </h4>
       <p className="text-[0.86rem] text-ink-lo">Your lineup is the best it can be.</p>
-    </div>
+    </Card>
   );
 }
 
-const RESULT = { won: "text-good", lost: "text-bad", tied: "text-ink-lo" } as const;
+const RESULT = { won: "good", lost: "bad", tied: "final" } as const;
 
 export function RecapCard({ recap, record }: { recap: Schemas["HomeRecap"]; record: string | null }) {
   const line = recapLine(recap);
   return (
-    <div className="flex items-center gap-3 rounded-[10px] bg-raised p-3 shadow-card">
-      <span
-        className={cn(
-          "rounded border-[1.5px] border-current px-1.5 py-0.5 font-display text-[0.8rem] font-black uppercase",
-          RESULT[recap.result],
-        )}
-      >
+    <Card className="flex items-center gap-3 p-3">
+      <Chip tone={RESULT[recap.result]} className="py-0.5 font-display text-[0.8rem] font-black uppercase">
         {recap.result}
-      </span>
+      </Chip>
       <div className="min-w-0 flex-1">
         <b className="nums block text-[0.95rem] font-bold">
           Week {recap.week}: {f1(recap.my_score)} to {f1(recap.opponent_score)}
@@ -312,7 +313,7 @@ export function RecapCard({ recap, record }: { recap: Schemas["HomeRecap"]; reco
           {(line || record) && "."}
         </span>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -328,7 +329,7 @@ export function OtherLeagues({
   return (
     <List>
       {leagues.map((l) => {
-        const { text, tone } = otherLeagueLine(l, (iso) => timeLabel(iso));
+        const { text, tone } = otherLeagueLine(l);
         return (
           <li key={l.league_id} className="border-line [&+&]:border-t">
             <button

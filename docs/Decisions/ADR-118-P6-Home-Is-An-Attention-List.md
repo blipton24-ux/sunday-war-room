@@ -1,5 +1,5 @@
 ---
-title: "ADR-118: Home answers "do I need to do anything?""
+title: 'ADR-118: Home answers "do I need to do anything?"'
 date: 2026-12-17
 tags: [adr, design, p6, home]
 status: accepted

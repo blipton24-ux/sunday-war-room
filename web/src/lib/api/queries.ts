@@ -86,6 +86,7 @@ export function useWaivers(leagueId: number | null, horizon: WaiverHorizon) {
 export function useHome() {
   return useQuery({
     queryKey: keys.home,
+    staleTime: 2 * 60_000, // one request covers every league; changes invalidate it
     queryFn: () => unwrap(browserApi.GET("/api/v1/home")),
   });
 }
@@ -255,7 +256,7 @@ export function useFollowLeague() {
           body: { platform, external_id: externalId },
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.leagues }),
+    onSuccess: () => qc.invalidateQueries(), // a new league reaches every screen, Home too
   });
 }
 

@@ -12,13 +12,13 @@ from dataclasses import dataclass
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import League, LeagueMembership, Matchup, RosterEntry, Team, User
+from app.db.models import League, LeagueMembership, Matchup, RosterEntry, User
 from app.errors import ApiError
 from app.model.lineup import ELIGIBLE
-from app.model.value import starting_slots
+from app.model.value import best_lineup_points, starting_slots
 from app.schemas import (
     HomeGauges,
     HomeLeague,
@@ -31,14 +31,20 @@ from app.schemas import (
     TradeIdeaOut,
     WaiverPlayer,
 )
-from app.services.credentials import has_working_access
-from app.services.trades import _lineup, _season_flags, load_league_trades, trade_suggestions_view
+from app.services.credentials import require_working_access
+from app.services.trades import (
+    LeagueTrades,
+    _season_flags,
+    load_league_trades,
+    trade_suggestions_view,
+)
 from app.services.views import lineup_view, load_week, player_line
 from app.services.waivers import waivers_view
 
 EASTERN = ZoneInfo("America/New_York")  # the NFL's clock: game days and "today"
 MIN_GAIN_PER_WEEK = 1.0  # a waiver add or trade idea worth showing on Home (ADR-122)
 NEWS_SHOWN = 3
+CLOSE_CALL = 3.0  # a start is a call when the bench option was projected within this (ADR-122)
 
 
 # --------------------------------------------------------------------------- pure rules
@@ -105,15 +111,18 @@ class Call:
 
 
 def best_call(starters: Sequence[StarterResult], bench: Sequence[BenchedOption]) -> Call | None:
-    """The start that beat its alternative by the most (ADR-122). A starter's alternative is
-    the bench player who was projected highest among those eligible for his slot. None when no
-    start beat its alternative."""
+    """The close call that paid off most (ADR-122). A starter's alternative is the bench player
+    projected highest among those eligible for his slot; it was a call only when that player was
+    projected within CLOSE_CALL points of the starter, or higher (frozen projections). None when
+    no close call paid off."""
     best: Call | None = None
     for s in starters:
         options = [b for b in bench if b.position in ELIGIBLE.get(s.slot, frozenset())]
         if not options:
             continue
         alt = max(options, key=lambda b: b.projected)
+        if alt.projected < s.projected - CLOSE_CALL:
+            continue  # an obvious start, not a call
         gain = round(s.actual - alt.actual, 1)
         if gain > 0 and (best is None or gain > best.gain):
             best = Call(s.player_id, alt.player_id, gain)
@@ -130,51 +139,54 @@ def _ref(ln: PlayerLine) -> PlayerRef:
 async def home_view(
     db: AsyncSession, user: User, now: datetime, *, preview: bool = False
 ) -> HomeOut:
-    memberships = (
-        await db.scalars(
-            select(LeagueMembership)
-            .where(LeagueMembership.user_id == user.id)
-            .order_by(LeagueMembership.id)
-        )
-    ).all()
+    rows = await db.execute(
+        select(LeagueMembership, League)
+        .join(League, League.id == LeagueMembership.league_id)
+        .where(LeagueMembership.user_id == user.id)
+        .order_by(LeagueMembership.id)
+    )
     leagues = []
-    for m in memberships:
-        league = await db.get(League, m.league_id)
-        assert league is not None
-        leagues.append(await _league_home(db, league, m, now, preview))
+    for m, league in rows.tuples():
+        try:
+            leagues.append(await _league_home(db, league, m, now, preview))
+        except ApiError as e:  # this league can't be shown; the others still are
+            leagues.append(
+                HomeLeague(league_id=league.id, name=league.name, week=league.current_week,
+                           problem=e.code, problem_detail=e.detail)
+            )  # fmt: skip
     return HomeOut(recap_day=is_recap_day(now), leagues=leagues)
 
 
 async def _league_home(
     db: AsyncSession, league: League, m: LeagueMembership, now: datetime, preview: bool
 ) -> HomeLeague:
-    out = HomeLeague(league_id=league.id, name=league.name, week=league.current_week)
-    if not await has_working_access(db, m):
-        out.problem = "credentials_expired"
-        return out
-    try:
-        lineup = await lineup_view(db, league, m, None, preview=preview)
-    except ApiError as e:  # not synced yet, or no team chosen
-        out.problem = e.code
-        return out
+    await require_working_access(db, m)
+    lineup = await lineup_view(db, league, m, None, preview=preview, with_outlook=False)
     assert m.my_team_id is not None
+    ctx = await load_league_trades(db, league)
+    results = (
+        await db.scalars(
+            select(Matchup).where(Matchup.league_id == league.id, Matchup.week < lineup.week)
+        )
+    ).all()
 
-    out.swaps = lineup.swaps
-    out.swaps_gain = round(sum(s.gain for s in lineup.swaps), 1)
-    out.questionable = lineup.questionable
-    out.news = _news(lineup)
-    out.gauges = await _gauges(db, league, m.my_team_id, lineup)
-    out.waiver = await _waiver(db, league, m, now)
-    out.trade = await _trade(db, league, m, lineup.week)
-    out.recap = await _recap(db, league, m.my_team_id, lineup.week)
     times: list[datetime | None] = []
     for s in lineup.swaps:
         times += [s.player_in.kickoff_at, s.player_out.kickoff_at if s.player_out else None]
     times += [q.status_due for q in lineup.questionable]
-    out.due_today = due_today(times, now)
-    out.to_do = (1 if lineup.swaps else 0) + len(lineup.questionable) + (out.waiver is not None)
-    out.to_do += out.trade is not None
-    return out
+    return HomeLeague(
+        league_id=league.id,
+        name=league.name,
+        week=lineup.week,
+        gauges=_gauges(league, ctx, m.my_team_id, lineup, results),
+        swaps=lineup.swaps,
+        questionable=lineup.questionable,
+        waiver=await _waiver(db, league, m, now),
+        trade=await _trade(db, league, m, ctx),
+        news=_news(lineup),
+        recap=await _recap(db, league, m.my_team_id, lineup.week, results),
+        due_today=due_today(times, now),
+    )
 
 
 def _news(lineup: LineupOut) -> list[HomeNewsItem]:
@@ -189,31 +201,36 @@ def _news(lineup: LineupOut) -> list[HomeNewsItem]:
     return sorted(items, key=lambda n: n.published, reverse=True)[:NEWS_SHOWN]
 
 
-async def _gauges(db: AsyncSession, league: League, my_id: int, lineup: LineupOut) -> HomeGauges:
-    slots = len(starting_slots(league.roster_slots))
-    teams = {t.id: t for t in await db.scalars(select(Team).where(Team.league_id == league.id))}
-    points_for = {tid: 0.0 for tid in teams}
-    for r in await db.scalars(
-        select(Matchup).where(Matchup.league_id == league.id, Matchup.week < lineup.week)
-    ):
+def _gauges(
+    league: League,
+    ctx: LeagueTrades,
+    my_id: int,
+    lineup: LineupOut,
+    results: Sequence[Matchup],
+) -> HomeGauges:
+    slots = starting_slots(league.roster_slots)
+    points_for = {tid: 0.0 for tid in ctx.teams}
+    for r in results:
         if r.home_team_id in points_for and r.home_score is not None:
             points_for[r.home_team_id] += r.home_score
         if r.away_team_id in points_for and r.away_score is not None:
             points_for[r.away_team_id] += r.away_score
-    record = {tid: (t.wins, t.losses, t.ties, points_for[tid]) for tid, t in teams.items()}
+    record = {tid: (t.wins, t.losses, t.ties, points_for[tid]) for tid, t in ctx.teams.items()}
 
-    ctx = await load_league_trades(db, league)
-    per_week = (
-        {tid: sum(s.points_per_week for s in _lineup(ctx, ctx.roster(tid))) for tid in teams}
-        if ctx.points
-        else {}
-    )
-    me = teams[my_id]
+    # Strength (ADR-122): each team's best lineup, rest-of-season points per week.
+    def best_per_week(tid: int) -> float:
+        roster = ctx.roster(tid)
+        return best_lineup_points(
+            slots, ((p.position, ctx.own_per_week(p.player_id)) for p in roster if p.can_start)
+        )
+
+    per_week = {tid: best_per_week(tid) for tid in ctx.teams} if ctx.points else {}
+    me = ctx.teams[my_id]
     return HomeGauges(
-        lineup_best=lineup_slots_best(slots, len(lineup.swaps)) if lineup.starters else None,
-        lineup_slots=slots,
+        lineup_best=lineup_slots_best(len(slots), len(lineup.swaps)) if lineup.starters else None,
+        lineup_slots=len(slots),
         strength_rank=strength_rank(my_id, per_week),
-        teams=len(teams),
+        teams=len(ctx.teams),
         wins=me.wins,
         losses=me.losses,
         ties=me.ties,
@@ -231,31 +248,27 @@ async def _waiver(
 
 
 async def _trade(
-    db: AsyncSession, league: League, m: LeagueMembership, week: int
+    db: AsyncSession, league: League, m: LeagueMembership, ctx: LeagueTrades
 ) -> TradeIdeaOut | None:
-    allowed, _deadline, passed = _season_flags(league, week)
+    allowed, _deadline, passed = _season_flags(league, ctx.week)
     if not allowed or passed:
         return None
-    ideas = await trade_suggestions_view(db, league, m, MIN_GAIN_PER_WEEK)
+    ideas = await trade_suggestions_view(db, league, m, MIN_GAIN_PER_WEEK, ctx=ctx)
     return next((i for i in ideas.ideas if worth_showing(i.my_change_per_week)), None)
 
 
-async def _recap(db: AsyncSession, league: League, my_id: int, week: int) -> HomeRecap | None:
+async def _recap(
+    db: AsyncSession, league: League, my_id: int, week: int, results: Sequence[Matchup]
+) -> HomeRecap | None:
     last = week - 1
-    if last < 1:
-        return None
-    row = await db.scalar(
-        select(Matchup).where(
-            Matchup.league_id == league.id,
-            Matchup.week == last,
-            or_(Matchup.home_team_id == my_id, Matchup.away_team_id == my_id),
-        )
+    row = next(
+        (r for r in results if r.week == last and my_id in (r.home_team_id, r.away_team_id)),
+        None,
     )
     if row is None or row.away_team_id is None or row.home_score is None or row.away_score is None:
         return None
     home = row.home_team_id == my_id
     mine, theirs = (row.home_score, row.away_score) if home else (row.away_score, row.home_score)
-    opp = await db.get(Team, row.away_team_id if home else row.home_team_id)
 
     entries = (
         await db.scalars(
@@ -292,7 +305,6 @@ async def _recap(db: AsyncSession, league: League, my_id: int, week: int) -> Hom
         week=last,
         my_score=mine,
         opponent_score=theirs,
-        opponent_name=opp.name if opp else "Opponent",
         result="won" if mine > theirs else "lost" if mine < theirs else "tied",
         call_started=_ref(lines[call.started]) if call else None,
         call_over=_ref(lines[call.over]) if call else None,

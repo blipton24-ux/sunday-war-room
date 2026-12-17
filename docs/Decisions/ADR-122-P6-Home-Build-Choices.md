@@ -28,6 +28,9 @@ A, B, A, A as in the table.
 - The owner's calls (2026-12-17).
 
 ## Trade-offs accepted
-`/home` repeats some work the per-screen endpoints also do; "best call" needs last week's suggested swaps, recomputed from the frozen projections.
+`/home` repeats some work the per-screen endpoints also do.
+
+## Amended in review (2026-12-17)
+The app keeps no record of what it suggested during a week, only the final lineup, so "the suggested swap the manager made" can't be checked. The owner chose **close calls only**: a start counts as a call when the best eligible bench player was projected (frozen before kickoff) within 3 points of the starter, or higher; the best call is the close call that beat its bench alternative by the most, in the league's own points per player. With no close call that paid off, the card shows the top scorer. Rejected: any start that outscored its bench option (it praised obvious starts, a QB projected 20 over a WR projected 5), and dropping the best call (loses the "your choice paid off" moment).
 
 Related: [Home screen spec](../Specs/Home-Screen.md) · [ADR-121](ADR-121-P6-Home-Design.md) · [ADR-119](ADR-119-P6-Home-Contents.md) · [API](../Specs/API.md) · [Decisions index](INDEX.md)

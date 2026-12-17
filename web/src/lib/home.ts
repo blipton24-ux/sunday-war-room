@@ -3,7 +3,7 @@
  * only lays them out.
  */
 import type { Schemas } from "@/lib/api/client";
-import { f1, lastName } from "@/lib/format";
+import { f1, kickoffLabel, lastName } from "@/lib/format";
 
 type Gauges = Schemas["HomeGauges"];
 type League = Schemas["HomeLeague"];
@@ -29,6 +29,29 @@ export function phoneOrder({
     : ["gauges", "now", ...rest, "others"];
 }
 
+/** "1 swap", "2 swaps". */
+export function plural(n: number, word: string): string {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+/** "6–3", "6–3–1". */
+export function record(g: Pick<Gauges, "wins" | "losses" | "ties">): string {
+  return `${g.wins}–${g.losses}${g.ties ? `–${g.ties}` : ""}`;
+}
+
+/** "1:00 pm" today, else "Sun 1:00 pm". */
+export function timeLabel(iso: string, now: Date = new Date()): string {
+  const t = new Date(iso);
+  return t.toDateString() === now.toDateString()
+    ? t.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    : kickoffLabel(iso);
+}
+
+/** "Hockenson is questionable". */
+export function questionableTitle(q: Pick<Schemas["QuestionablePlanOut"], "player">): string {
+  return `${lastName(q.player.name)} is ${(q.player.injury_status ?? "questionable").toLowerCase()}`;
+}
+
 export function ordinal(n: number): string {
   const tens = n % 100;
   const suffix =
@@ -48,19 +71,20 @@ export interface Gauge {
 
 export function gauges(g: Gauges): [Gauge, Gauge, Gauge] {
   const swaps = g.lineup_best == null ? 0 : g.lineup_slots - g.lineup_best;
+  const caption = swaps === 0 ? "all set" : `${plural(swaps, "swap")} to make`;
   const lineup: Gauge =
     g.lineup_best == null
-      ? { title: "Lineup", value: "–", caption: "no lineup yet", fill: 0, tone: "ink", tick: null, label: "" }
+      ? { title: "Lineup", value: "–", caption: "no lineup yet", fill: 0, tone: "ink", tick: null,
+          label: "Lineup: no lineup yet" }
       : {
           title: "Lineup",
           value: `${g.lineup_best}/${g.lineup_slots}`,
-          caption: swaps === 0 ? "all set" : `${swaps} swap${swaps > 1 ? "s" : ""} to make`,
+          caption,
           fill: g.lineup_slots ? g.lineup_best / g.lineup_slots : 0,
           tone: swaps === 0 ? "good" : "warn",
           tick: null,
-          label: "",
-        };
-  lineup.label = `Lineup: ${lineup.value === "–" ? "no lineup yet" : `${lineup.value} slots at their best, ${lineup.caption}`}`;
+          label: `Lineup: ${g.lineup_best}/${g.lineup_slots} slots at their best, ${caption}`,
+        }; // prettier-ignore
 
   const rankFill = (rank: number) => (g.teams ? (g.teams - rank + 1) / g.teams : 0);
   const strength: Gauge = {
@@ -76,18 +100,18 @@ export function gauges(g: Gauges): [Gauge, Gauge, Gauge] {
         : `Strength: ${ordinal(g.strength_rank)} of ${g.teams} for the rest of the season`,
   };
 
-  const record = `${g.wins}–${g.losses}${g.ties ? `–${g.ties}` : ""}`;
+  const wl = record(g);
   const standing = `${ordinal(g.place)} of ${g.teams}`;
   const cut = g.playoff_teams ? `top ${g.playoff_teams} make it` : null;
   const playoffs: Gauge = {
     title: "Playoffs",
-    value: record,
+    value: wl,
     caption: cut ?? standing,
     fill: rankFill(g.place),
     tone: "ink",
     // between the last team in and the first team out
     tick: g.playoff_teams && g.teams ? (g.teams - g.playoff_teams + 0.5) / g.teams : null,
-    label: `Playoffs: ${record}, ${standing}${cut ? `, ${cut}` : ""}`,
+    label: `Playoffs: ${wl}, ${standing}${cut ? `, ${cut}` : ""}`,
   };
   return [lineup, strength, playoffs];
 }
@@ -136,17 +160,16 @@ const PROBLEM: Record<string, string> = {
 /** One line for a league under "Other leagues": what is waiting, and its status color. */
 export function otherLeagueLine(
   l: League,
-  timeLabel: (iso: string) => string = (iso) => iso,
+  now: Date = new Date(),
 ): { text: string; tone: "good" | "warn" | "bad" } {
   if (l.problem) return { text: PROBLEM[l.problem] ?? "needs attention", tone: "bad" };
-  if (l.swaps.length)
-    return { text: `${l.swaps.length} swap${l.swaps.length > 1 ? "s" : ""} to make`, tone: "warn" };
+  if (l.swaps.length) return { text: `${plural(l.swaps.length, "swap")} to make`, tone: "warn" };
   const q = l.questionable[0];
   if (q) {
-    const status = (q.player.injury_status ?? "questionable").toLowerCase();
-    const due = q.status_due ? ` · ${timeLabel(q.status_due)}` : "";
-    return { text: `${lastName(q.player.name)} is ${status}${due}`, tone: "warn" };
+    const due = q.status_due ? ` · ${timeLabel(q.status_due, now)}` : "";
+    return { text: `${questionableTitle(q)}${due}`, tone: "warn" };
   }
-  if (l.to_do) return { text: `${l.to_do} thing${l.to_do > 1 ? "s" : ""} to look at`, tone: "warn" };
+  const ideas = +!!l.waiver + +!!l.trade;
+  if (ideas) return { text: `${plural(ideas, "thing")} to look at`, tone: "warn" };
   return { text: "you're set", tone: "good" };
 }

@@ -95,3 +95,14 @@ def test_best_call_ignores_slots_without_an_alternative_and_losing_calls() -> No
     assert best_call([S(1, "QB", "QB", 20.0, 25.0)], [B(10, "RB", 9.0, 3.0)]) is None
     assert best_call([S(1, "RB", "RB", 12.0, 5.0)], [B(10, "RB", 10.0, 9.0)]) is None
     assert best_call([], []) is None
+
+
+def test_best_call_counts_only_close_calls() -> None:
+    # ADR-122 (amended): an obvious start (20 projected over 5) is not a call, however big the gap.
+    assert best_call([S(1, "QB", "QB", 20.0, 40.0)], [B(10, "QB", 5.0, 3.0)]) is None
+    # Bench projected within 3 points, or higher: a real choice that paid off.
+    call = best_call(
+        [S(1, "WR", "WR", 11.0, 20.0), S(2, "RB", "RB", 9.0, 14.0)],
+        [B(10, "WR", 8.5, 4.0), B(11, "RB", 12.0, 6.0)],
+    )
+    assert call is not None and (call.started, call.over, call.gain) == (1, 10, 16.0)

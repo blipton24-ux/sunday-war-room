@@ -2484,6 +2484,17 @@
             ],
             "title": "Problem"
           },
+          "problem_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Detail"
+          },
           "gauges": {
             "anyOf": [
               {
@@ -2501,11 +2512,6 @@
             "type": "array",
             "title": "Swaps",
             "default": []
-          },
-          "swaps_gain": {
-            "type": "number",
-            "title": "Swaps Gain",
-            "default": 0.0
           },
           "questionable": {
             "items": {
@@ -2557,11 +2563,6 @@
             "type": "boolean",
             "title": "Due Today",
             "default": false
-          },
-          "to_do": {
-            "type": "integer",
-            "title": "To Do",
-            "default": 0
           }
         },
         "type": "object",
@@ -2631,10 +2632,6 @@
             "type": "number",
             "title": "Opponent Score"
           },
-          "opponent_name": {
-            "type": "string",
-            "title": "Opponent Name"
-          },
           "result": {
             "type": "string",
             "enum": [
@@ -2702,7 +2699,6 @@
           "week",
           "my_score",
           "opponent_score",
-          "opponent_name",
           "result",
           "call_started",
           "call_over",

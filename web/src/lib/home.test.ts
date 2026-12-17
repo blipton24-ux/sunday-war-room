@@ -83,7 +83,7 @@ describe("words", () => {
   });
   it("last week's recap line", () => {
     const base = {
-      week: 8, my_score: 142.6, opponent_score: 118, opponent_name: "Team 4", result: "won" as const,
+      week: 8, my_score: 142.6, opponent_score: 118, result: "won" as const,
       call_started: null, call_over: null, call_gain: null, top_player: null, top_points: null,
     };
     const ref = (name: string) => ({
@@ -99,17 +99,16 @@ describe("words", () => {
 describe("otherLeagueLine", () => {
   const base = {
     league_id: 2, name: "Office League", week: 9, problem: null, gauges: null, swaps: [],
-    swaps_gain: 0, questionable: [], waiver: null, trade: null, news: [], recap: null,
-    due_today: false, to_do: 0,
+    questionable: [], waiver: null, trade: null, news: [], recap: null, due_today: false,
   };
   it("says what is waiting, with a status color", () => {
     expect(otherLeagueLine(base)).toEqual({ text: "you're set", tone: "good" });
     expect(otherLeagueLine({ ...base, problem: "credentials_expired" })).toEqual({
       text: "reconnect ESPN", tone: "bad",
     });
-    expect(otherLeagueLine({ ...base, to_do: 2, swaps: [{}, {}] as never })).toEqual({
+    expect(otherLeagueLine({ ...base, swaps: [{}, {}] as never })).toEqual({
       text: "2 swaps to make", tone: "warn",
     });
-    expect(otherLeagueLine({ ...base, to_do: 1 })).toEqual({ text: "1 thing to look at", tone: "warn" });
+    expect(otherLeagueLine({ ...base, trade: {} as never })).toEqual({ text: "1 thing to look at", tone: "warn" });
   });
 });
