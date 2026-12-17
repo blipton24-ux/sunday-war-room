@@ -1,0 +1,66 @@
+---
+title: "Lineup screen"
+date: 2026-12-17
+tags: [spec, p6, lineup]
+---
+# Lineup screen
+
+## Purpose
+Lineup answers "who should I start this week?" for one league: it leads with the call (every swap worth making), then the roster, and gets the user from the call to the change on Sleeper or ESPN and back to "You're set". No Huddle stays read-only: the change itself is made on the platform.
+
+## Users
+A manager on Sunday morning before kickoff, arriving from Home's "Fix my lineup" button wanting the full list of changes; the same manager glancing at the rows during the 1 pm and 4 pm games; and on a weekday, looking back at a finished week with the week switcher.
+
+## Behaviour
+- **Order**: title with the week switcher and league name (the shell's score strip shows the score; no score card on the page), then the call, then Starters, then Bench, then the unscored-rules line. No Top performers shelf: who is having a big day belongs on Matchup.
+- **The call** (when at least one swap gains 0.5 points or more): the Volt call card, one line per swap in display type, "Start **Harris**, sit ~~Allen~~ **+28.3**", thin dividers between swaps, the win chance change ("54% → 61%") and an **Open Sleeper** (or **Open ESPN**) button that opens the user's team on the platform.
+- **Swaps under 0.5 points are not shown** (backlog U-18): a +0.05 swap such as Shakir for Coker is noise against a range of ±8 points. If only such swaps remain, the lineup counts as set.
+- **Checking after the change**: when the user comes back to the app after tapping Open Sleeper, Lineup starts a league refresh by itself; the call card shows "Checking Sleeper…" until it finishes, then shows the new result ("You're set", or the swaps still to make). Only after that button; otherwise the hourly sync and pull-to-refresh apply.
+- **You're set** (no swap of 0.5 points or more): a plain row, no Volt, with a green check: "You're set: your best lineup is in. Projected 118.2 · win chance 61%".
+- **Advice under the call**: each Questionable plan and slot move (ADR-082) as a plain row with an amber CLOSE tag: "Hockenson Q · 70%: if he's out, swap in Kincaid before 11:30 AM". Shown with the call or with "You're set".
+- **Starters and Bench**: the shared player row (avatar with position tag, name, team chip and game, number). Only rows that change get a verdict tag: SIT on the starter the call benches, START on the bench player it starts, CLOSE on a Questionable starter; other rows have no tag.
+- **A game in progress** (backlog U-04): the row's number is points so far in bold with the game clock under it ("14.2 · 3rd 4:12"), the projection small and muted ("proj 16.1"), and a lock icon: he can't be moved and is in no swap. **Final**: "Final 21.4" with the projection muted.
+- **A finished week** (every game final): the top shows one plain line, "Final: you scored 152.4 (projected 141.0) · Won 152–84"; rows show final points; no call.
+- **Tapping a player** opens the shared player sheet (ADR-098), built in this step: range bar, reasons, news, the "what this number means" lines (ADR-114, backlog U-05).
+- **Unscored rules** (backlog U-03): one muted line under Bench, "Not counted: 2 of your league's scoring rules", tapping it lists them. Hidden when every rule is scored.
+- **Screen readers**: each swap reads "Start Tre' Harris, sit Josh Allen, gains 28.3 points"; live points are not announced on every change, only when the row is focused.
+
+## Design
+Not designed yet (loop step 3). Agreed in the shape review, 2026-12-17:
+
+```
+PHONE (390 px)                         DESKTOP (≥ 1024 px)
+┌─────────────────────────┐            ┌──────┬──────────────────────┬──────────────┐
+│ score strip (shell)     │            │ side │ score strip                         │
+│ Lineup      ‹ Wk 14 ›   │            │ bar  ├──────────────────────┬──────────────┤
+│ league name             │            │      │ Lineup  ‹ Wk 14 ›    │ player sheet │
+│ ┌─ THE CALL (Volt) ───┐ │            │      │ THE CALL             │ (top swap's  │
+│ │ Start Harris, sit   │ │            │      │ advice rows          │  player, or  │
+│ │ ~~Allen~~     +28.3 │ │            │      │ Starters             │  the clicked │
+│ │ 54% → 61%           │ │            │      │ Bench                │  one)        │
+│ │ [ Open Sleeper ]    │ │            │      │ unscored line        │              │
+│ └─────────────────────┘ │            └──────┴──────────────────────┴──────────────┘
+│ CLOSE Hockenson Q 70%…  │
+│ Starters (rows)         │
+│ Bench (rows)            │
+│ Not counted: 2 rules ›  │
+│ tabs                    │
+└─────────────────────────┘
+```
+
+- **Desktop**: main column as on the phone; the right column (ADR-104) opens on the player sheet of the player the call starts (the top starter when set); clicking a row switches it.
+- **States**: loading, error, offline and "isn't here yet" from the shared parts (ADR-099, ADR-115); no opponent: the win chance is left out.
+
+## Edge cases
+- A swap whose starter's game has started: never suggested (locked players stay put, `app/model/lineup.py`).
+- A Questionable starter with no bench player still unlocked at his status time (jammed): the advice row says the choice is made now and why (ADR-082).
+- A starter on bye or Out: a large gain, shown in the call like any swap.
+- The refresh after Open Sleeper fails: the call stays as it was with the shared "Couldn't update" banner and Retry.
+- The platform link can't be built (missing team id): the button is left out and the card says "Make the change in Sleeper".
+- A league needing reconnect (expired ESPN cookies): the shared Reconnect state instead of the call.
+- IR and taxi players: listed after Bench as today, never in swaps.
+
+## Status
+Shaped 2026-12-17 (`/plan-design-review`, 15 owner decisions). Not decided as ADRs, not designed, not built. Next: step 2 Decide (record the ADRs), then step 3 Design. Home's Lineup gauge and swap card use the same 0.5-point cutoff (follow-up for the Home build).
+
+Related: [Home screen](Home-Screen.md) · [UI Screens](UI-Screens.md) · [Design System](Design-System.md) · [ADR-082](../Decisions/ADR-082-P4-Start-Sit-With-Chance-And-Lock-Timing.md) · [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md) · [ADR-114](../Decisions/ADR-114-P6-Number-Sheet-Short-And-Plain.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
