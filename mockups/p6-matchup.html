@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · Matchup mockups (P6 step 4)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--track:#E3E6DE}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--track:#2E332B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text);padding-bottom:120px}
+[data-theme=dark] body{background:#050605}
+::selection{background:#C8F031;color:#12140F}
+.top{position:sticky;top:0;z-index:20;background:#0b0c0a;color:#EEF1EA;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font:800 1.1rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem;max-width:700px}
+.ctl{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.ctl label{font-size:.8rem;color:#9AA196}
+.seg{display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:36px}
+.seg button.on{background:#C8F031;color:#12140F}
+.group{padding:28px 28px 0}
+.group>h2{font:800 1.25rem "Schibsted Grotesk";color:#12140F;margin-bottom:4px}
+[data-theme=dark] .group>h2{color:#EEF1EA}
+.group>p.lede{color:#3d423a;max-width:900px;margin-bottom:18px}
+[data-theme=dark] .group>p.lede{color:#9AA196}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.ver{width:390px}
+.ver>h3{font:800 1rem "Schibsted Grotesk";color:#12140F;margin-bottom:2px}
+[data-theme=dark] .ver>h3{color:#EEF1EA}
+.ver>p{font-size:.86rem;color:#3d423a;margin-bottom:10px;min-height:56px}
+[data-theme=dark] .ver>p{color:#9AA196}
+
+/* phone shell (same as Home and Lineup) */
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font:700 .95rem "Source Sans 3";color:var(--text);background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 0;cursor:pointer}
+.strip .r{display:flex;align-items:center;gap:12px;height:44px}
+.tile{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;line-height:1}
+.sc small{font-size:.68rem;color:var(--muted);font-weight:600}
+.sc b{font:900 1.15rem "Schibsted Grotesk";letter-spacing:-.02em}
+.tag{font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid var(--line);color:var(--muted);border-radius:4px;padding:1px 5px}
+.tag.live{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.tag.fin{border-color:var(--text);color:var(--text)}
+.pct{font:900 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--track);margin:6px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.body{flex:1;overflow-y:auto;padding:14px 16px 24px}
+.body::-webkit-scrollbar{width:0}
+.tr{display:flex;align-items:center;justify-content:space-between}
+.title{font:800 1.5rem "Schibsted Grotesk";letter-spacing:-.01em}
+.wk{display:flex;align-items:center;gap:2px;font:800 1rem "Schibsted Grotesk"}
+.wk span{color:var(--muted);font-weight:400;width:44px;height:44px;display:grid;place-items:center;font-size:1.2rem}
+.note{font-size:.84rem;color:var(--muted);margin:0 0 12px}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:8px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 .72rem "Source Sans 3";color:var(--muted)}
+.tabs i{width:44px;height:26px;border-radius:13px;display:grid;place-items:center}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand)}
+.tabs svg{width:18px;height:18px}
+
+/* grown strip: shared parts */
+.g{padding:6px 16px 12px}
+.g .hd{display:flex;align-items:center;gap:10px;height:36px}
+.g .hd .wkl{font:700 .8rem "Source Sans 3";color:var(--muted)}
+.tav{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .74rem "Schibsted Grotesk";background:var(--raised);color:var(--text);border:1px solid var(--line)}
+.tav.me{background:var(--text);color:var(--surface);border-color:var(--text)}
+.tn{font:800 .92rem "Schibsted Grotesk";line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trc{font-size:.76rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.big{font:900 2.6rem "Schibsted Grotesk";letter-spacing:-.02em;line-height:1}
+.pj{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.gbar{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin-top:12px}
+.gbar i{display:block;height:100%;background:var(--brand);box-shadow:inset -1.5px 0 0 var(--brand-ink)}
+.gft{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-variant-numeric:tabular-nums}
+.gft b{font:900 1.05rem "Schibsted Grotesk"} .gft span{font-size:.8rem;color:var(--muted)}
+.need{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font:800 1rem "Schibsted Grotesk";display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.need small{font:600 .78rem "Source Sans 3";color:var(--muted)}
+.result{font:900 1.05rem "Schibsted Grotesk"} .result.w{color:var(--good)} .result.l{color:var(--bad)}
+/* V1 face-off */
+.v1 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+.v1 .side{display:flex;flex-direction:column;gap:6px;min-width:0}
+.v1 .side.r{align-items:flex-end;text-align:right}
+.v1 .id{display:flex;gap:8px;align-items:center;min-width:0;max-width:100%}
+.v1 .side.r .id{flex-direction:row-reverse}
+/* V2 box score */
+.v2 .ln{display:flex;align-items:center;gap:10px;padding:6px 0}
+.v2 .ln+.ln{border-top:1px solid var(--line)}
+.v2 .ln .who{flex:1;min-width:0}
+.v2 .ln .big{font-size:2.1rem}
+.v2 .ln .big.mu{color:var(--muted)}
+/* V3 chance first */
+.v3 .wrap{display:flex;align-items:flex-end;gap:14px;margin-top:4px}
+.v3 .ch{flex:none}
+.v3 .ch .big{font-size:3rem}
+.v3 .ch small{display:block;font:700 .8rem "Source Sans 3";color:var(--muted);margin-top:3px}
+.v3 .sc2{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.v3 .sl{display:flex;align-items:baseline;gap:8px}
+.v3 .sl .tn{flex:1;font-size:.86rem}
+.v3 .sl b{font:900 1.35rem "Schibsted Grotesk";letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.v3 .sl .pj{width:62px;text-align:right}
+
+/* head to head rows */
+.lbl{font:700 .84rem "Source Sans 3";color:var(--muted);margin:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+.lbl:first-child{margin-top:4px}
+.h2h{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.hr{display:grid;grid-template-columns:minmax(0,1fr) auto 44px auto minmax(0,1fr);align-items:center;column-gap:6px;padding:0 10px;min-height:56px}
+.hr+.hr{border-top:1px solid var(--line)}
+.half{display:contents}
+.who{min-width:0;line-height:1.2}
+.who b{display:block;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{display:flex;gap:5px;align-items:center;font-size:.74rem;color:var(--muted);margin-top:2px;white-space:nowrap}
+.who.r{text-align:right} .who.r span{justify-content:flex-end}
+.n{text-align:right;line-height:1.1;min-width:40px}
+.n.r{text-align:left}
+.n b{display:block;font:600 1.02rem "Source Sans 3";font-variant-numeric:tabular-nums;color:var(--muted)}
+.n b.lead{font-weight:800;color:var(--text)}
+.n small{display:block;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot{justify-self:center;min-width:38px;text-align:center;font:800 .7rem "Schibsted Grotesk";letter-spacing:.02em;color:#12140F;border-radius:4px;padding:2px 4px}
+.chip{font:800 .62rem "Schibsted Grotesk";color:#fff;border-radius:3px;padding:1px 4px;line-height:1.3;font-style:normal}
+.ball{color:var(--text);font-size:.6rem}
+.hr.empty .who b{color:var(--muted);font-weight:600}
+.fold{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:10px;font-weight:700}
+.fold span{flex:1;font-weight:600;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.fold i{font-style:normal;color:var(--muted);font-size:1.1rem}
+.unsc{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:.84rem;color:var(--muted);padding:0 2px;margin-top:6px}
+.banner{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:6px;padding:10px 12px;font-size:.84rem;margin-bottom:10px}
+.plain{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 12px}
+.plain b{display:block;font:800 1.02rem "Schibsted Grotesk"}
+.plain span{display:block;font-size:.84rem;color:var(--muted);margin-top:2px}
+.back{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700;color:var(--brand-ink);margin:-6px 0 2px}
+
+/* around the league */
+.lg{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;padding:8px 12px;min-height:58px}
+.lr+.lr{border-top:1px solid var(--line)}
+.lr .tm{display:flex;justify-content:space-between;gap:10px;font-size:.88rem;line-height:1.35}
+.lr .tm b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lr .tm em{font-style:normal;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.lr .tm.lead b,.lr .tm.lead em{font-weight:800;color:var(--text)}
+.lr .st{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lr .st small{font:700 .78rem "Source Sans 3";font-variant-numeric:tabular-nums;color:var(--muted)}
+.lr .gt{color:var(--muted)}
+
+/* player sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:150px;z-index:6;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 16px 24px;overflow:auto}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:1.3rem}
+.x i{width:30px;height:30px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-style:normal}
+.av{width:52px;height:52px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 1rem "Schibsted Grotesk";color:#fff;position:relative}
+.av em{position:absolute;left:-4px;bottom:-3px;font:800 .5rem "Schibsted Grotesk";font-style:normal;padding:1px 3px;border-radius:3px;color:#12140F}
+.sh-h{display:flex;gap:12px;align-items:center}
+.sh-h h2{font:800 1.3rem "Schibsted Grotesk";letter-spacing:-.01em}
+.sh-h span{display:flex;gap:6px;align-items:center;font-size:.84rem;color:var(--muted);margin-top:2px}
+.proj{display:flex;align-items:baseline;gap:10px;margin:16px 0 4px}
+.proj b{font:900 2rem "Schibsted Grotesk";letter-spacing:-.02em}
+.proj span{font-size:.86rem;color:var(--muted)}
+.rb{position:relative;height:30px;margin:8px 0 2px}
+.rb .t{position:absolute;top:11px;left:0;right:0;height:8px;border-radius:4px;background:var(--raised);border:1px solid var(--line)}
+.rb .b{position:absolute;top:11px;height:8px;border-radius:4px;background:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand-ink)}
+.rb .m{position:absolute;top:5px;width:3px;height:20px;border-radius:2px;background:var(--text)}
+.rbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rbl b{color:var(--text);font-weight:700}
+.sh-s{font:800 .95rem "Schibsted Grotesk";margin:18px 0 6px}
+.rs{display:flex;gap:10px;padding:8px 0;font-size:.9rem;line-height:1.35}
+.rs+.rs{border-top:1px solid var(--line)}
+.rs i{font-style:normal;font-weight:800;flex:none;width:14px}
+.rs i.u{color:var(--good)} .rs i.d{color:var(--bad)}
+.rs small{display:block;color:var(--muted);font-size:.8rem}
+.more{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:700;color:var(--brand-ink);border-top:1px solid var(--line);margin-top:12px}
+
+/* desktop */
+.desk{width:1280px;height:860px;background:var(--bg);display:flex;box-shadow:0 18px 40px rgba(0,0,0,.25);border-radius:10px;overflow:hidden}
+.dside{width:240px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px;flex:none}
+.dside .wm{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.dside a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.dside a.on{background:var(--brand);color:var(--on-brand)}
+.dside .lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-weight:600}
+.dside .lgb small{display:block;color:var(--muted);font-size:.72rem}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:0 24px}
+.dstrip .g{max-width:640px;padding-left:0;padding-right:0}
+.dbody{flex:1;overflow:auto;padding:18px 24px;display:grid;grid-template-columns:minmax(0,640px) 340px;gap:24px;align-content:start}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Matchup · three scoreboard looks, every state</h1><p>Week 14, Fixture League: you (Gridiron Gang) against Riverside. The switch changes the grown scoreboard in every phone below; the rest of the page is the same in all three. Scroll inside a phone for the rest of it.</p></div>
+<div class="ctl"><label>Scoreboard</label><div class="seg" id="look"><button class="on" data-v="1">V1 Face-off</button><button data-v="2">V2 Box score</button><button data-v="3">V3 Chance first</button></div>
+<div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div></div>
+
+<section class="group"><h2>Sunday 2:40 pm: the grown scoreboard</h2><p class="lede">Left: landing on Matchup, the strip grown. Middle: scrolled into the rows, the strip back to slim and pinned, benches opened, and the banner for when game clocks are down. Right: before kickoff, projected.</p><div class="row" id="sun"></div></section>
+<section class="group"><h2>Monday night and a finished week</h2><p class="lede">Left: one game left, "Vaki needs 7.7 to win". Middle: Week 13, all final. Right: the playoffs, a first-round bye.</p><div class="row" id="end"></div></section>
+<section class="group"><h2>Around the league, and a tap on their player</h2><p class="lede">Left: another matchup opened from Around the league. Right: Riverside's Garrett Wilson tapped; the same sheet as on Lineup.</p><div class="row" id="other"></div></section>
+<section class="group"><h2>Desktop · Sunday 2:40 pm</h2><p class="lede">The strip grows across the main area; the right column keeps Around the league in view. Clicking a player opens his sheet there.</p><div id="desktop"></div></section>
+
+<script>
+const TEAM = {GB:"#203731",PHI:"#004C54",ATL:"#A71930",TB:"#A71930",KC:"#E31837",CIN:"#000000",NYJ:"#125740",LAC:"#002A5E",LAR:"#003594",MIN:"#4F2683",SF:"#AA0000",DET:"#0076B6",DAL:"#003594",BAL:"#241773",BUF:"#00338D",JAX:"#006778",MIA:"#008E97",CHI:"#0B162A"};
+const POS = {QB:"#FB7185",RB:"#34D399",WR:"#60A5FA",TE:"#FBBF24",FLEX:"#A3E635",K:"#C084FC",DEF:"#22D3EE",BN:"#D8DCD3"};
+const logo = '<svg width="18" height="18" viewBox="0 0 64 64"><path fill="#12140F" d="M14 14h14l14 18-14 18H14l14-18z"/><path fill="#12140F" d="M32 14h10l14 18-14 18H32l14-18z" opacity=".9"/></svg>';
+let LOOK = 1;
+const f1 = (x) => x.toFixed(1);
+const chip = (t) => `<i class="chip" style="background:${TEAM[t]}">${t}</i>`;
+
+// A player: n short name, full name, t team, opp, st: [kind, value, detail]
+// kind: live (points so far, clock), fin (final points), up (projection, kickoff), bye
+const pl = (n, full, t, opp, st, ball) => ({n, full, t, opp, st, ball});
+function numCell(p, lead, right) {
+  if (!p) return `<div class="n${right?" r":""}"></div>`;
+  const [k, v, d] = p.st;
+  const val = k === "bye" ? "–" : f1(v);
+  const sub = k === "live" ? d : k === "fin" ? "Final" : k === "bye" ? "bye" : `proj · ${d}`;
+  return `<div class="n${right?" r":""}"><b class="${lead?"lead":""}">${val}</b><small>${sub}</small></div>`;
+}
+const pts = (p) => !p || p.st[0] === "bye" ? -1 : p.st[1];
+function whoCell(p, right) {
+  if (!p) return `<div class="who${right?" r":""}"><b>Empty</b><span>no player</span></div>`;
+  const opp = p.opp === "BYE" ? "on bye" : p.opp;
+  return `<div class="who${right?" r":""}"><b>${p.n}</b><span>${right?"":chip(p.t)}${opp}${p.ball?' <i class="ball" aria-label="has the ball">●</i>':""}${right?chip(p.t):""}</span></div>`;
+}
+const say = (p) => !p ? "empty" : `${p.full} ${p.st[0]==="bye"?"on bye":f1(p.st[1])+", "+(p.st[0]==="live"?p.st[2]:p.st[0]==="fin"?"final":"projected")}`;
+function h2hRow(slot, a, b) {
+  const la = pts(a) > pts(b), lb = pts(b) > pts(a);
+  return `<div class="hr" aria-label="${slot}: ${say(a)}, against ${say(b)}">${whoCell(a)}${numCell(a, la)}<span class="slot" style="background:${POS[slot]}">${slot}</span>${numCell(b, lb, true)}${whoCell(b, true)}</div>`;
+}
+const h2h = (rows) => `<div class="h2h">${rows.map(r => h2hRow(...r)).join("")}</div>`;
+
+// Week 14, Sunday 2:40 pm
+const L = {
+  QB:  [pl("J. Love","Jordan Love","GB","vs CHI",["live",14.2,"3rd 4:12"],true), pl("J. Hurts","Jalen Hurts","PHI","@DAL",["up",21.3,"4:25"])],
+  RB1: [pl("S. Barkley","Saquon Barkley","PHI","@DAL",["up",17.6,"4:25"]), pl("B. Robinson","Bijan Robinson","ATL","@MIN",["live",12.4,"3rd 9:50"])],
+  RB2: [pl("B. Irving","Bucky Irving","TB","vs NO",["live",8.8,"3rd 6:40"]), pl("I. Pacheco","Isiah Pacheco","KC","vs LAC",["up",10.9,"4:25"])],
+  WR1: [pl("J. Chase","Ja'Marr Chase","CIN","vs PIT",["live",21.4,"3rd 4:12"]), pl("G. Wilson","Garrett Wilson","NYJ","vs MIA",["live",8.2,"3rd 2:05"],true)],
+  WR2: [pl("T. Harris","Tre' Harris","LAC","@KC",["up",14.6,"4:25"]), pl("P. Nacua","Puka Nacua","LAR","@SF",["up",16.0,"4:25"])],
+  TE:  [pl("T. Hockenson","T.J. Hockenson","MIN","vs ATL",["live",6.1,"3rd 9:50"]), pl("G. Kittle","George Kittle","SF","vs LAR",["up",12.0,"4:25"])],
+  FLEX:[pl("S. Vaki","Sione Vaki","DET","vs GB",["up",13.3,"8:20"]), pl("M. Evans","Mike Evans","TB","vs NO",["live",9.4,"3rd 6:40"])],
+  K:   [pl("J. Bates","Jake Bates","DET","vs GB",["up",8.1,"8:20"]), pl("B. Aubrey","Brandon Aubrey","DAL","vs PHI",["up",8.8,"4:25"])],
+  DEF: [pl("Ravens","Baltimore Ravens","BAL","vs NYG",["live",5.0,"3rd 0:48"]), pl("Bills","Buffalo Bills","BUF","@NE",["live",7.0,"3rd 1:15"])]
+};
+const slotOf = (k) => k.replace(/\d$/, "");
+const rowsOf = (D, keys) => keys.map(k => [slotOf(k), D[k][0], D[k][1]]);
+const KEYS = ["QB","RB1","RB2","WR1","WR2","TE","FLEX","K","DEF"];
+const BENCH = [
+  ["BN", pl("T. Etienne","Travis Etienne","JAX","vs TEN",["live",7.9,"3rd 13:02"]), pl("D. Achane","De'Von Achane","MIA","@NYJ",["live",9.1,"3rd 2:05"])],
+  ["BN", pl("K. Shakir","Khalil Shakir","BUF","@NE",["live",3.2,"3rd 1:15"]), pl("J. Downs","Josh Downs","IND","vs HOU",["live",5.4,"3rd 7:30"])],
+  ["BN", pl("D. Kincaid","Dalton Kincaid","BUF","@NE",["live",4.4,"3rd 1:15"]), pl("T. Tracy","Tyrone Tracy","NYG","@BAL",["live",0.0,"3rd 0:48"])],
+  ["BN", pl("K. Allen","Keenan Allen","CHI","BYE",["bye",0,""]), null]
+];
+TEAM.IND="#002C5F"; TEAM.NYG="#0B2265";
+
+const unscored = `<div class="unsc"><span>Not counted: 2 of your league's scoring rules</span><span>›</span></div>`;
+const fold = (a, b, open) => `<div class="fold" role="button" aria-expanded="${open}">Benches<span>You ${a} · Riverside ${b}</span><i>${open?"⌃":"›"}</i></div>`;
+const LEAGUE = [
+  ["Office Guy","102.3","Pat's Team","98.1","LIVE",58],
+  ["Fixture Five","88.9","Hail Marys","59.3","LIVE",81],
+  ["Third Down Dads","64.0","Waiver Kings","71.2","LIVE",44],
+  ["Red Zone","49.0","Sunday Scaries","62.4","LIVE",39]
+];
+const league = (rows, title="Around the league") => `<div class="lbl">${title}<span>Week 14</span></div><div class="lg">${rows.map(([a,as,b,bs,tag,p]) =>
+  `<div class="lr" role="button" aria-label="${a} ${as} against ${b} ${bs}, ${tag.toLowerCase()}${p!=null?`, ${a} ${p}% to win`:""}"><div><div class="tm${+as>=+bs?" lead":""}"><b>${a}</b><em>${as}</em></div><div class="tm${+bs>+as?" lead":""}"><b>${b}</b><em>${bs}</em></div></div><div class="st"><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span>${p!=null?`<small>${p}%</small>`:""}</div><span class="gt">›</span></div>`).join("")}</div>`;
+
+// ---- the strip: slim (ADR-112) and grown (ADR-129), three looks
+const slim = (a, b, tag, pct, an="You", bn="Riverside") => `<div class="strip" role="button" aria-label="Matchup: ${an} ${a}, ${bn} ${b}${pct!=null?`, ${pct}% to win`:""}"><div class="r"><div class="tile">${logo}</div><div class="sc"><small>${an}</small><b>${a}</b></div>${b!=null?`<div class="sc"><small>${bn}</small><b>${b}</b></div>`:""}<span style="flex:1"></span><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span>${pct!=null?`<span class="pct">${pct}%</span>`:""}</div>${pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div>`:'<div style="height:8px"></div>'}</div>`;
+
+// s: {a:{name,ini,rec,score,proj,me}, b:{...}, tag, pct, foot, need:[line, small], wk}
+function grown(s) {
+  const {a, b} = s;
+  const tag = `<span class="tag ${s.tag==="LIVE"?"live":s.tag==="FINAL"?"fin":""}">${s.tag}</span>`;
+  const hd = `<div class="hd"><div class="tile">${logo}</div><span class="wkl">${s.wk||"Week 14"}</span><span style="flex:1"></span>${tag}</div>`;
+  const av = (t) => `<span class="tav${t.me?" me":""}" aria-hidden="true">${t.ini}</span>`;
+  const bar = `<div class="gbar" aria-hidden="true"><i style="width:${s.pct}%"></i></div>`;
+  const foot = s.foot || `<div class="gft"><b>${s.pct}% to win</b><span>${b.name} ${100-s.pct}%</span></div>`;
+  const need = s.need ? `<div class="need" aria-live="off">${s.need[0]}<small>${s.need[1]||""}</small></div>` : "";
+  const label = `Matchup: ${a.name} ${a.score}, ${b.name} ${b.score}, ${s.tag==="FINAL"?s.footText:s.pct+"% to win"}`;
+  let mid;
+  if (LOOK === 1) {
+    const side = (t, r) => `<div class="side${r?" r":""}"><div class="id">${av(t)}<div style="min-width:0"><div class="tn">${t.name}</div><div class="trc">${t.rec}</div></div></div><div class="big">${t.score}</div><div class="pj">proj ${t.proj}</div></div>`;
+    mid = `<div class="v1"><div class="two">${side(a)}${side(b,true)}</div>${bar}${foot}</div>`;
+  } else if (LOOK === 2) {
+    const lead = +a.score >= +b.score;
+    const ln = (t, l) => `<div class="ln">${av(t)}<div class="who"><div class="tn">${t.name}</div><div class="trc">${t.rec} · proj ${t.proj}</div></div><div class="big${l?"":" mu"}">${t.score}</div></div>`;
+    mid = `<div class="v2">${ln(a, lead)}${ln(b, !lead)}${bar}${foot}</div>`;
+  } else {
+    const ch = s.tag === "FINAL" ? `<div class="ch"><div class="big result ${s.won?"w":"l"}" style="font-size:2.2rem">${s.won?"Won":"Lost"}</div><small>by ${s.by}</small></div>` : `<div class="ch"><div class="big">${s.pct}%</div><small>to win</small></div>`;
+    const sl = (t) => `<div class="sl">${av(t)}<span class="tn">${t.name}</span><b>${t.score}</b><span class="pj">proj ${t.proj}</span></div>`;
+    mid = `<div class="v3"><div class="wrap">${ch}<div class="sc2">${sl(a)}${sl(b)}</div></div>${bar}${s.tag==="FINAL"?"":""}</div>`;
+  }
+  return `<div class="strip g" role="button" aria-label="${label}">${hd}${mid}${need}</div>`;
+}
+const ME = {name:"Gridiron Gang", ini:"GG", rec:"9–4", me:true};
+const RS = {name:"Riverside", ini:"RS", rec:"8–5"};
+const S_LIVE = () => ({a:{...ME,score:"55.5",proj:"121.4"}, b:{...RS,score:"37.0",proj:"116.8"}, tag:"LIVE", pct:61});
+const S_PROJ = () => ({a:{...ME,score:"121.4",proj:"121.4"}, b:{...RS,score:"116.8",proj:"116.8"}, tag:"PROJ", pct:58, foot:`<div class="gft"><b>58% to win</b><span>projected · kickoff 1:00 pm</span></div>`});
+const S_MON = () => ({a:{...ME,score:"118.4",proj:"126.1"}, b:{...RS,score:"126.0",proj:"126.0"}, tag:"LIVE", pct:46, wk:"Week 14", need:["Vaki needs 7.7 to win","2.1 so far · 1st 9:12"]});
+const S_FIN = () => ({a:{...ME,score:"152.4",proj:"141.0"}, b:{...RS,score:"84.0",proj:"118.2",rec:"7–6"}, tag:"FINAL", pct:100, wk:"Week 13", won:true, by:"68.4", footText:"won by 68.4",
+  foot:`<div class="gft"><b class="result w">Won by 68.4</b><span>you were projected 141.0</span></div>`});
+
+const tabs = (on=2) => `<div class="tabs">
+  ${[["Home",'<path d="M4 11 12 4l8 7v9H4z"/>'],["Lineup",'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/>'],["Matchup",'<path d="m5 5 14 14M19 5 5 19"/>']].map(([n,d],i)=>`<div class="${i===on?"on":""}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${d}</svg></i>${n}</div>`).join("")}
+  <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</div></div>`;
+const head = (wk="Week 14", note="Fixture League") => `<div class="tr"><h1 class="title">Matchup</h1><div class="wk"><span>‹</span>${wk}<span>›</span></div></div><p class="note">${note}</p>`;
+const phone = (top, content, o={}) => `<div class="phone"><div class="sb"><span>${o.time||"2:40"}</span><span>●●● ▮</span></div>${top}<div class="body">${content}</div>${tabs()}${o.over||""}</div>`;
+
+// Monday night: everything final but Vaki (MNF)
+const mon = (D) => { const M = JSON.parse(JSON.stringify(D)); for (const k of KEYS) for (const p of M[k]) if (p) { if (p.st[0]!=="bye") p.st = ["fin", p.st[0]==="up"? p.st[1]*1.05 : p.st[1]*1.6, ""]; p.ball=false; }
+  M.FLEX[0] = pl("S. Vaki","Sione Vaki","DET","vs GB",["live",2.1,"1st 9:12"],true); M.K[0] = pl("J. Bates","Jake Bates","DET","vs GB",["live",0,"1st 9:12"]); return M; };
+const fin = (D) => { const M = JSON.parse(JSON.stringify(D)); const a=[24.1,21.0,6.2,31.2,14.8,12.5,18.3,11.0,13.3], b=[11.2,9.4,4.0,15.1,8.8,6.0,12.5,9.0,8.0]; KEYS.forEach((k,i)=>{M[k][0].st=["fin",a[i],""];M[k][1].st=["fin",b[i],""];M[k][0].ball=M[k][1].ball=false;}); return M; };
+
+const SHEET = () => `<div class="sheet"><div class="grab"></div><a class="x" aria-label="Close"><i>×</i></a>
+  <div class="sh-h"><div class="av" style="background:${TEAM.NYJ}">GW<em style="background:${POS.WR}">WR</em></div><div><h2>Garrett Wilson</h2><span>${chip("NYJ")} WR · vs MIA · Riverside</span></div></div>
+  <div class="proj"><b>8.2</b><span>so far · 3rd 2:05 · projected 13.1</span></div>
+  <div class="rb"><div class="t"></div><div class="b" style="left:14%;width:60%"></div><div class="m" style="left:42%"></div></div>
+  <div class="rbl"><span>Bust <b>5.4</b></span><span>Proj <b>13.1</b></span><span>Boom <b>22.6</b></span></div>
+  <p style="font-size:.8rem;color:var(--muted);margin-top:4px">8 times in 10, he lands in this range.</p>
+  <div class="sh-s">Why 13.1</div>
+  <div class="rs"><i class="u">▲</i><div>9 targets a game<small>the most on his team over the last 4 weeks</small></div></div>
+  <div class="rs"><i class="d">▼</i><div>Miami allows few deep passes<small>2nd fewest yards per catch to receivers</small></div></div>
+  <div class="sh-s">News</div>
+  <div class="rs"><div>Full practice all week<small>Rotowire · Friday</small></div></div>
+  <a class="more">What these numbers mean <span>›</span></a></div>`;
+
+function render() {
+  const live = h2h(rowsOf(L, KEYS));
+  const P = {}; for (const k of KEYS) P[k] = L[k].map(p => ({...p, st:["up", p.st[0]==="up"?p.st[1]:p.st[1]+6.3, p.st[0]==="up"?p.st[2]:"1:00"], ball:false}));
+  document.getElementById("sun").innerHTML =
+    `<div class="ver"><h3>Landing on Matchup</h3><p>The strip grown: both teams, the score large, "proj" under each, Volt for your share of the bar. Your rows below; the leader in each row is bold.</p>${phone(grown(S_LIVE()), head() + `<div class="lbl">Starters</div>` + live + fold("23.0","14.5",false) + unscored + league(LEAGUE))}</div>` +
+    `<div class="ver"><h3>Scrolled: strip slim and pinned</h3><p>The rows scroll under the slim strip, which keeps the score in view; tap it to jump back up. Benches opened. The muted banner shows only when game clocks are down.</p>${phone(slim("55.5","37.0","LIVE",61),
+      `<div class="banner">Game clocks are down: time left is estimated. Scores are live.</div>` + h2h(rowsOf(L, KEYS.slice(4))) + fold("23.0","14.5",true) + `<div class="h2h" style="margin-top:6px">${BENCH.map(r=>h2hRow(...r)).join("")}</div>` + unscored)}</div>` +
+    `<div class="ver"><h3>11:30 am, before kickoff</h3><p>PROJ: the large numbers are the projected totals. Rows show each projection and kickoff time.</p>${phone(grown(S_PROJ()), head() + `<div class="lbl">Starters</div>` + h2h(rowsOf(P, KEYS)) + fold("44.2","39.0",false) + unscored, {time:"11:30"})}</div>`;
+  const M = mon(L), F = fin(L);
+  document.getElementById("end").innerHTML =
+    `<div class="ver"><h3>Monday 9:04 pm, one game left</h3><p>Only Vaki is left (and your kicker, in the same game). The line under the bar says what has to happen and updates as he scores.</p>${phone(grown(S_MON()), head() + `<div class="lbl">Starters</div>` + h2h(rowsOf(M, ["FLEX","K","QB","RB1","RB2","WR1","WR2","TE","DEF"])) + fold("31.0","22.8",false), {time:"9:04"})}</div>` +
+    `<div class="ver"><h3>Week 13, final</h3><p>"Won by 68.4" where the win chance was; no separate result line. Rows show final points.</p>${phone(grown(S_FIN()), head("Week 13") + `<div class="lbl">Starters</div>` + h2h(rowsOf(F, KEYS)) + fold("29.4","31.0",false) + unscored, {time:"Tue 9:41"})}</div>` +
+    `<div class="ver"><h3>Week 15, first-round bye</h3><p>No game for you: one plain line, then the playoff games lead. The strip stays slim with your projected total.</p>${phone(slim("118.2",null,"PROJ",null),
+      head("Week 15") + `<div class="plain"><b>No game for you this week</b><span>First-round bye. You play the lower seed left in Week 16.</span></div>` +
+      league([["Office Guy","0.0","Red Zone","0.0","PROJ",55],["Fixture Five","0.0","Hail Marys","0.0","PROJ",62]], "Playoffs, round 1"), {time:"Sun 11:02"})}</div>`;
+  const O = { QB:[pl("J. Allen","Josh Allen","BUF","@NE",["live",17.9,"3rd 1:15"]), pl("L. Jackson","Lamar Jackson","BAL","vs NYG",["live",15.0,"3rd 0:48"],true)],
+    RB1:[pl("J. Gibbs","Jahmyr Gibbs","DET","vs GB",["up",19.4,"8:20"]), pl("D. Henry","Derrick Henry","BAL","vs NYG",["live",16.2,"3rd 0:48"])],
+    RB2:[pl("K. Williams","Kyren Williams","LAR","@SF",["up",14.1,"4:25"]), pl("J. Jacobs","Josh Jacobs","GB","vs CHI",["live",11.7,"3rd 4:12"])],
+    WR1:[pl("C. Lamb","CeeDee Lamb","DAL","vs PHI",["up",16.9,"4:25"]), pl("A. St. Brown","Amon-Ra St. Brown","DET","vs GB",["up",17.2,"8:20"])],
+    WR2:[pl("D. London","Drake London","ATL","@MIN",["live",13.3,"3rd 9:50"]), pl("M. Nabers","Malik Nabers","NYG","@BAL",["live",6.4,"3rd 0:48"])],
+    TE:[pl("B. Bowers","Brock Bowers","LV","@DEN",["up",12.6,"4:05"]), pl("T. McBride","Trey McBride","ARI","vs SEA",["up",11.8,"4:05"])],
+    FLEX:[pl("J. Taylor","Jonathan Taylor","IND","vs HOU",["live",9.9,"3rd 7:30"]), pl("C. Olave","Chris Olave","NO","@TB",["live",10.4,"3rd 6:40"])],
+    K:[pl("C. Boswell","Chris Boswell","PIT","@CIN",["live",7.0,"3rd 4:12"]), pl("H. Butker","Harrison Butker","KC","vs LAC",["up",8.5,"4:25"])],
+    DEF:[pl("Steelers","Pittsburgh Steelers","PIT","@CIN",["live",2.0,"3rd 4:12"]), pl("Broncos","Denver Broncos","DEN","vs LV",["up",8.0,"4:05"])] };
+  Object.assign(TEAM,{LV:"#000000",ARI:"#97233F",NO:"#9F8958",DEN:"#FB4F14",PIT:"#101820",HOU:"#03202F"});
+  document.getElementById("other").innerHTML =
+    `<div class="ver"><h3>Office Guy vs Pat's Team</h3><p>Opened from Around the league: the strip grows to their scoreboard, the same rows. "Back to my matchup" returns.</p>${phone(grown({a:{name:"Office Guy",ini:"OG",rec:"10–3",score:"102.3",proj:"139.5"}, b:{name:"Pat's Team",ini:"PT",rec:"6–7",score:"98.1",proj:"128.0"}, tag:"LIVE", pct:58, foot:`<div class="gft"><b>Office Guy 58% to win</b><span>Pat's Team 42%</span></div>`}),
+      `<a class="back">‹ Back to my matchup</a>` + head("Week 14","Office Guy vs Pat's Team") + `<div class="lbl">Starters</div>` + h2h(rowsOf(O, KEYS)) + fold("18.2","26.0",false))}</div>` +
+    `<div class="ver"><h3>Tap Riverside's Garrett Wilson</h3><p>The shared player sheet slides up; his team is named in the header line. Swipe down or Close to return.</p>${phone(slim("55.5","37.0","LIVE",61), h2h(rowsOf(L, KEYS)), {over:'<div class="scrim"></div>' + SHEET()})}</div>`;
+  document.getElementById("desktop").innerHTML = `<div class="desk"><aside class="dside"><div class="wm"><div class="tile">${logo}</div>No Huddle</div>
+    ${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map((n,i)=>`<a class="${i===2?"on":""}">${n}</a>`).join("")}
+    <div class="lgb">Fixture League<small>● synced 2m ago</small></div></aside>
+    <div class="dmain"><div class="dstrip">${grown(S_LIVE())}</div><div class="dbody">
+    <div>${head()}<div class="lbl">Starters</div>${live}${fold("23.0","14.5",false)}${unscored}</div>
+    <div>${league(LEAGUE)}</div></div></div></div>`;
+}
+document.querySelectorAll("#look button").forEach(b => b.onclick = () => {
+  LOOK = +b.dataset.v; document.querySelectorAll("#look button").forEach(x => x.classList.toggle("on", x === b)); render();
+});
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
+  document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b));
+});
+render();
+const q = new URLSearchParams(location.search);
+if (q.get("look")) document.querySelector(`#look button[data-v="${q.get("look")}"]`).click();
+if (q.get("theme")) document.querySelector(`#theme button[data-t=${q.get("theme")}]`).click();
+</script>
+</body>
+</html>
