@@ -71,3 +71,53 @@ def test_held_out_coverage_is_near_eighty_percent_on_steady_misses() -> None:
     assert s["below"] == pytest.approx(0.10, abs=0.03) and s["above"] == pytest.approx(
         0.10, abs=0.03
     )
+
+
+# --------------------------------------------------------------------------- projection bands
+def _two_kinds_of_player(rng: np.random.Generator) -> pd.DataFrame:
+    """Many quiet backups (projected 2, small misses) and fewer starters (projected 12, misses
+    that are large for the shared spread line): one set of quantiles fits neither."""
+    low = pd.DataFrame({"proj": 2.0, "actual": 2.0 + rng.normal(0, 1.0, 3000)})
+    high = pd.DataFrame({"proj": 12.0, "actual": 12.0 + rng.normal(0, 8.0, 600)})
+    return pd.concat([low, high], ignore_index=True).assign(position="WR")
+
+
+def _inside(frame: pd.DataFrame, cal: dist.Calibration) -> pd.Series:
+    r = np.array([apply_range(p, "WR", cal) for p in frame["proj"]])
+    return pd.Series((frame["actual"] >= r[:, 0]) & (frame["actual"] <= r[:, 2]))
+
+
+def test_bands_give_each_projection_size_its_own_spread() -> None:
+    """ADR-092: with one set the starters' range is too narrow; per band both hold about 80%."""
+    rng = np.random.default_rng(7)
+    train, test = _two_kinds_of_player(rng), _two_kinds_of_player(rng)
+    one = fit_calibration(train, "t", "x")
+    per = fit_calibration(train, "t", "x", banded=("WR",))
+    starters = test["proj"] > 10
+    assert _inside(test[starters], one).mean() < 0.72
+    assert _inside(test[starters], per).mean() == pytest.approx(0.8, abs=0.04)
+    assert _inside(test[~starters], per).mean() == pytest.approx(0.8, abs=0.03)
+
+
+def test_a_thin_band_keeps_the_overall_quantiles() -> None:
+    rng = np.random.default_rng(3)
+    frame = _two_kinds_of_player(rng)
+    fit = fit_calibration(frame, "t", "x", banded=("WR",)).positions["WR"]
+    assert fit.band_edges == dist.BAND_EDGES and len(fit.band_z) == 4
+    assert fit.band_z[1] == (fit.z10, fit.z50, fit.z90)  # 5-10: no rows, overall quantiles
+    assert fit.z(12.0) == fit.band_z[2] and fit.z(4.9) == fit.band_z[0]
+
+
+def test_band_fits_round_trip_and_unbanded_files_keep_their_shape() -> None:
+    rng = np.random.default_rng(5)
+    banded = fit_calibration(_two_kinds_of_player(rng), "t", "x", banded=("WR",))
+    assert dist.Calibration.from_json(banded.to_json()) == banded
+    plain = fit_calibration(_two_kinds_of_player(rng), "t", "x")
+    assert "band_z" not in plain.to_json()
+    assert dist.Calibration.from_json(plain.to_json()) == plain
+
+
+def test_the_shipped_ranges_are_banded_for_skill_positions_only() -> None:
+    for cal in dist.load_ranges("2.1.0").families.values():
+        for pos, fit in cal.positions.items():
+            assert bool(fit.band_z) == (pos in dist.BANDED_POSITIONS), pos

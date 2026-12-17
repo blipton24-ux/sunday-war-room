@@ -93,6 +93,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-089 Return dates only extend](ADR-089-P4-Return-Dates-Only-Extend.md): ESPN's expected return date makes a rest-of-season absence longer than the status rule, never shorter
 - [ADR-090 Rankings screen](ADR-090-P4-Rankings-Screen.md): every player ranked, rest of season by value over the last starter, this week by projection; position filters and owner tags
 - [ADR-091 Rankings value on an S-curve](ADR-091-P4-Rankings-Value-On-An-S-Curve.md): the 0-100 value on an S-curve whose middle sits a quarter of the best edge above the last starter (replaces ADR-090's log curve)
+- [ADR-092 Ranges per projection band](ADR-092-P4-Ranges-Per-Projection-Band.md): range spreads fitted per projected-points band for QB/RB/WR/TE, so an 80% range holds about 80% at every size (M-39)
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

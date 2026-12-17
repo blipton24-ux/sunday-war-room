@@ -21,6 +21,8 @@ import numpy as np
 import pandas as pd
 
 from app.model.distribution import (
+    BAND_EDGES,
+    BANDED_POSITIONS,
     FAMILIES,
     Calibration,
     RangeSet,
@@ -58,6 +60,14 @@ def team_graded(team: dict[str, pd.DataFrame], seasons: Sequence[int]) -> pd.Dat
                          "actual": p["actual"], "proj_100": p["proj_base"]})  # fmt: skip
 
 
+def band_coverage(frame: pd.DataFrame, t: pd.DataFrame) -> pd.Series:
+    """Share inside the range per projection band, QB/RB/WR/TE (ADR-092)."""
+    skill = frame["position"].isin(BANDED_POSITIONS).to_numpy()
+    band = np.searchsorted(np.asarray(BAND_EDGES), frame["proj"].to_numpy(float), side="right")
+    inside = t["inside"].to_numpy()[skill]
+    return pd.Series(inside).groupby(band[skill]).mean()
+
+
 def tails(frame: pd.DataFrame, cal: Calibration, col: str = "proj") -> pd.DataFrame:
     """Per row: below the 10th percentile, inside the range, above the 90th."""
     pairs = zip(frame[col], frame["position"], strict=True)
@@ -68,21 +78,42 @@ def tails(frame: pd.DataFrame, cal: Calibration, col: str = "proj") -> pd.DataFr
                          "above": above, "inside": ~(below | above)})  # fmt: skip
 
 
-def held_out(frame: pd.DataFrame, fmt: str) -> pd.DataFrame:
-    """Coverage with each season checked by ranges fit on the other seasons."""
+def held_out(
+    frame: pd.DataFrame, fmt: str, banded: Sequence[str] = BANDED_POSITIONS
+) -> pd.DataFrame:
+    """Coverage with each season checked by ranges fit on the other seasons. Rows come back
+    season by season (`held_out_order` gives the matching frame order)."""
     parts = []
     for season in sorted(frame["season"].unique()):
         fit_on = frame[frame["season"] != season]
-        cal = fit_calibration(fit_on, RANGES_VERSION, f"held out {season}, {fmt}")
+        cal = fit_calibration(fit_on, RANGES_VERSION, f"held out {season}, {fmt}", banded)
         parts.append(tails(frame[frame["season"] == season], cal))
     return pd.concat(parts, ignore_index=True)
+
+
+def held_out_order(frame: pd.DataFrame) -> pd.DataFrame:
+    """`frame` in the row order `held_out` returns."""
+    ordered: pd.DataFrame = pd.concat(
+        [frame[frame["season"] == s] for s in sorted(frame["season"].unique())], ignore_index=True
+    )
+    return ordered
+
+
+def band_coverage_held(frame: pd.DataFrame, t: pd.DataFrame) -> pd.Series:
+    return band_coverage(held_out_order(frame), t)
 
 
 def summary(t: pd.DataFrame) -> pd.DataFrame:
     return t.groupby("position")[["below", "inside", "above"]].mean()
 
 
-def render(rows: list[tuple[str, str, pd.Series, float, float]]) -> str:
+BAND_NAMES = ("under 5", "5-10", "10-15", "15 and up")
+
+
+def render(
+    rows: list[tuple[str, str, pd.Series, float, float]],
+    bands: Sequence[tuple[str, pd.Series, pd.Series]] = (),
+) -> str:
     out = [
         "---", f"title: Ranges report (model {RANGES_VERSION})", "tags: [p4, model, ranges]",
         "---", f"# Ranges report: model {RANGES_VERSION}", "",
@@ -101,6 +132,17 @@ def render(rows: list[tuple[str, str, pd.Series, float, float]]) -> str:
     for fmt, pos, new, old_inside, width in rows:
         out.append(f"| {fmt} | {pos} | {new['below']:.1%} / **{new['inside']:.1%}** / "
                    f"{new['above']:.1%} | {old_inside:.1%} | {width:.1f} |")  # fmt: skip
+    if bands:
+        out += ["", "## Inside the range by projected points (QB, RB, WR, TE)", "",
+                "Held out as above. One spread for every projection left ranges too wide under "
+                "5 points and too narrow above; the spread is now fitted per band ([ADR-092]"
+                "(../Decisions/ADR-092-P4-Ranges-Per-Projection-Band.md)).", "",
+                "| Family | " + " | ".join(f"{b}: one spread / per band" for b in BAND_NAMES)
+                + " |", "|---|" + "---|" * len(BAND_NAMES)]  # fmt: skip
+        for fmt, one, per in bands:
+            cells = [f"{one.get(i, float('nan')):.1%} / **{per.get(i, float('nan')):.1%}**"
+                     for i in range(len(BAND_NAMES))]  # fmt: skip
+            out.append(f"| {fmt} | " + " | ".join(cells) + " |")
     out += ["", "Related: [ML Evaluation Report](ML-Evaluation-Report.md) · "
             "[P4 Build Plan](P4-Build-Plan.md) · "
             "[ADR-079](../Decisions/ADR-079-P4-Ranges-Per-Scoring-Family.md)"]  # fmt: skip
@@ -120,6 +162,7 @@ def main() -> None:
     borrowed = load_calibration(MODEL_VERSION)
     kept = {p: f for p, f in borrowed.positions.items() if p in KEEP_FROM_1_0_0}
     rows = []
+    bands: list[tuple[str, pd.Series, pd.Series]] = []
     if args.team_cache is not None:
         team = team_graded(pd.read_pickle(args.team_cache).to_dict(), seasons)
         kept = fit_calibration(team, RANGES_VERSION, "K and DEF, half").positions
@@ -134,16 +177,22 @@ def main() -> None:
     for fmt in FAMILIES:
         frame = graded(fmt, ml[fmt], seasons)
         fitted = fit_calibration(frame, RANGES_VERSION,
-                                 f"{seasons[0]}-{seasons[-1]} walk-forward, {fmt}")  # fmt: skip
+                                 f"{seasons[0]}-{seasons[-1]} walk-forward, {fmt}",
+                                 BANDED_POSITIONS)  # fmt: skip
         families[fmt] = Calibration(RANGES_VERSION, fitted.fitted_on, {**fitted.positions, **kept})
-        new = summary(held_out(frame, fmt))
+        per_band = held_out(frame, fmt)
+        one_spread = held_out(frame, fmt, banded=())
+        bands.append(
+            (fmt, band_coverage_held(frame, one_spread), band_coverage_held(frame, per_band))
+        )
+        new = summary(per_band)
         old = summary(tails(frame, borrowed))
         for pos in new.index:
             g = frame[frame["position"] == pos]
             r = np.array([apply_range(x, pos, families[fmt]) for x in g["proj"]])
             rows.append((fmt, str(pos), new.loc[pos], float(old.loc[pos, "inside"]),
                          float(np.median(r[:, 2] - r[:, 0]))))  # fmt: skip
-    text = render(rows)
+    text = render(rows, bands)
     print(text)
     if args.report:
         args.report.write_text(text, encoding="utf-8", newline="\n")
