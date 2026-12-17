@@ -18,7 +18,6 @@ A model that learns from data will always look good on the games it learned from
 5. **The headline left injury-spoiled games out.** That is right for judging a model, but users live with those misses.
 
 ## Options considered
-
 **The same scenario through each option:** deciding whether model 2.0.0 is better than 1.0.0 for wide receivers.
 
 | Option | How 2.0.0 is judged | What can go wrong |

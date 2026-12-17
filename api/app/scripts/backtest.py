@@ -38,7 +38,19 @@ from app.model.features.injury_games import excluded, mark_injury_games
 from app.model.projection import MODEL_VERSION, Context, project_week
 from app.model.rest_of_season import Horizon, project_rest_of_season
 from app.model.scoring import REFERENCE_RULES
+from app.scripts.report_shape import shape_report
 from app.services.history import load_injury_rows, load_stat_rows, scored_history
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = (
+    "How accurate is projection model 1.0.0 on a season it never saw, by position, "
+    "against a naive season average?"
+)
+USED_FOR = (
+    "Set the baseline every later model had to beat "
+    "([ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)); "
+    "grading definitions from [ADR-031](../Decisions/ADR-031-Approved-Reuses.md)."
+)
 
 SCORING = {  # the reference rules are Sleeper's half-PPR; ranges are only fit in half-PPR
     "half": REFERENCE_RULES,
@@ -252,7 +264,7 @@ def report(
         "Related: [Projection Model](../Specs/Projection-Model.md) · "
         "[P1 Build Plan](P1-Build-Plan.md) · [P2 Build Plan](P2-Build-Plan.md)",
     ]
-    return "\n".join(lines) + "\n"
+    return shape_report("\n".join(lines) + "\n", QUESTION, USED_FOR)
 
 
 async def load(

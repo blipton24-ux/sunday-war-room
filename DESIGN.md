@@ -1,0 +1,212 @@
+---
+# gstack: design-md-format=spec
+name: No Huddle
+description: A play-call wristband for fantasy managers — matte laminate and graphite, one electric Volt signal, the call as the loudest thing on screen.
+colors:
+  brand: "#C8F031"
+  on-brand: "#12140F"
+  brand-ink: "#4F6A00"
+  background: "#EEF0EA"
+  surface: "#FFFFFF"
+  raised: "#F6F7F3"
+  line: "#D8DCD3"
+  text: "#12140F"
+  text-muted: "#5B6157"
+  success: "#0B7A3E"
+  error: "#C2261B"
+  warning: "#A15C00"
+  dark-brand: "#C8F031"
+  dark-on-brand: "#12140F"
+  dark-brand-ink: "#C8F031"
+  dark-background: "#101210"
+  dark-surface: "#1B1E1A"
+  dark-raised: "#252923"
+  dark-line: "#33382F"
+  dark-text: "#EEF1EA"
+  dark-text-muted: "#9AA196"
+  dark-success: "#4CD486"
+  dark-error: "#FF7A6B"
+  dark-warning: "#F2B445"
+  pos-qb: "#FB7185"
+  pos-rb: "#34D399"
+  pos-wr: "#60A5FA"
+  pos-te: "#FBBF24"
+  pos-flex: "#A3E635"
+  pos-k: "#C084FC"
+  pos-dst: "#22D3EE"
+typography:
+  display:
+    fontFamily: Schibsted Grotesk
+    fontWeight: 800
+    fontSize: 1.5rem
+    letterSpacing: -0.01em
+  score:
+    fontFamily: Schibsted Grotesk
+    fontWeight: 900
+    fontSize: 2rem
+    letterSpacing: -0.02em
+  verdict:
+    fontFamily: Schibsted Grotesk
+    fontWeight: 800
+    fontSize: 0.75rem
+    letterSpacing: 0.02em
+  body:
+    fontFamily: Source Sans 3
+    fontWeight: 400
+    fontSize: 1rem
+    lineHeight: 1.45
+  label:
+    fontFamily: Source Sans 3
+    fontWeight: 700
+    fontSize: 0.84rem
+    letterSpacing: 0em
+  number:
+    fontFamily: Source Sans 3
+    fontWeight: 700
+    fontFeature: tnum
+rounded:
+  sm: 4px
+  md: 6px
+  lg: 10px
+  sheet: 16px
+  full: 9999px
+spacing:
+  xs: 4px
+  sm: 8px
+  md: 12px
+  lg: 16px
+  xl: 24px
+  2xl: 32px
+  tap: 44px
+components:
+  button-primary:
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.on-brand}"
+    rounded: "{rounded.md}"
+    height: 46px
+  button-secondary:
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.line}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+  call-card:
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.on-brand}"
+    rounded: "{rounded.lg}"
+  live-tag:
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.on-brand}"
+    rounded: "{rounded.sm}"
+  verdict-tag:
+    borderColor: currentColor
+    rounded: "{rounded.sm}"
+  input:
+    backgroundColor: "{colors.surface}"
+    borderColor: "{colors.line}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.md}"
+  tab-active:
+    textColor: "{colors.text}"
+    indicatorColor: "{colors.brand-ink}"
+---
+
+# No Huddle
+
+## Overview
+
+**Creative North Star:** the quarterback's play-call wristband: a matte, printed card read in one glance under pressure. The call is the biggest thing on screen; Volt marks what is ours and what to do next.
+**Product context:** a read-only fantasy football assistant (Sleeper, ESPN; Yahoo later): start/sit calls with ranges and reasons, win odds, waivers, trades, live game day, rankings, accuracy. Peers: Sleeper, FantasyPros, ESPN Fantasy, Underdog, theScore.
+**Mode per surface:** every screen is Operate (finish a task). Sign-in and onboarding lean slightly Persuade but keep the same system.
+**Reference sites:** sleeper.com, fantasypros.com, espn.com/fantasy/football, underdogfantasy.com, thescore.com (researched 2026-12-17: dark navy or black with one bright accent, condensed italic display, card feeds).
+**Key characteristics:**
+- The call reads first: "Start Shakir, sit Coker" in display type on the Volt call card.
+- One electric brand color, used sparingly; everything else neutral.
+- Matte surfaces, small corners, no glow, no gradients.
+- Numbers line up (tabular figures) and never jump during live updates.
+- Light and dark are equals; the theme follows the phone.
+
+## Colors
+
+**Strategy:** Restrained. One brand color (Volt) plus neutrals and three status colors; color always carries meaning.
+**Light or dark:** both. Managers decide on a couch in the morning, glance in a sunny stadium in the afternoon and check at night, so the app follows the phone's setting ([ADR-101](docs/Decisions/ADR-101-P6-Theme-Follows-The-Phone.md)). Light is "laminate" (cool grey ground, white surfaces); dark is "graphite" (warm near-black, never navy).
+
+- **Volt (`brand`)** appears only on: the logo mark, the call card, primary buttons, the LIVE tag, the win-chance bar, the range band in the player sheet, and the active-tab indicator. Text on Volt is always `on-brand` (14:1).
+- **`brand-ink`** is Volt's readable form for text and thin lines on light backgrounds (olive, 5.4:1 on the ground); in dark, Volt itself is readable (14:1), so `dark-brand-ink` is Volt.
+- **Status:** `success` = START / good / gains, `error` = SIT / bad, `warning` = CLOSE / caution. Each always comes with its word or an arrow, never color alone.
+- **Position colors** are fixed across the app and only appear as small slot tags.
+- Dark surfaces step up in lightness (`dark-background` → `dark-surface` → `dark-raised`) to show depth instead of inverting light-mode shadows.
+
+Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text 5.6:1 light, 7.1:1 dark; status colors 4.5:1 or better on their grounds).
+
+## Typography
+
+- **Schibsted Grotesk** (Google Fonts, OFL; 400-900): display voice for screen titles, scores, the call and the START / SIT / CLOSE verdict words. Upright, never italic, never condensed: a calm decision rather than broadcast hype.
+- **Source Sans 3** (Google Fonts, OFL; 200-900): body, labels, buttons and every number, with `font-variant-numeric: tabular-nums` wherever digits align.
+- Loaded with `next/font/google` (self-hosted at build, no runtime request to Google).
+- Scale: score 2rem / title 1.5rem / call 1.3rem / body 1rem / small 0.84rem / tag 0.7rem. Levels differ by size and weight, not weight alone.
+- Labels are sentence case at 0.84rem bold; no tiny tracked all-caps labels.
+
+## Layout
+
+- **Phone (≤ 640 px):** one column, 14-16 px side padding. Top: a slim score strip on every screen (logo tile, "You" and opponent scores with small labels, LIVE or PROJ tag, win chance, 5 px Volt win bar). Then the page title with the week switcher on its right and the league name under it (Home shows the title alone and always the current week, [ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)); content; bottom tabs Home · Lineup · Matchup · More ([ADR-112](docs/Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-097](docs/Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Designed at 390 × 844 points.
+- **Desktop (≥ 1024 px):** left sidebar (logo, the football screens, and at the bottom the league button, whose menu holds Settings, refresh and sign out, [ADR-117](docs/Decisions/ADR-117-P6-Settings-In-League-Menu.md)), the same score strip across the top of the main area, main column up to 720 px, a right column for the player sheet and secondary context; max width 1280 px ([ADR-104](docs/Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
+- **Density:** compact; 4 px base. Rows are 52-60 px tall with a 1 px `line` divider. Lists are plain rows under section headings; cards only for things you act on ([ADR-102](docs/Decisions/ADR-102-P6-Cards-Only-For-Things-You-Act-On.md)).
+- Every tap target is at least 44 px. Safe-area padding top and bottom.
+
+## Elevation & Depth
+
+- Separation comes from surface steps and 1 px lines, not shadows.
+- The player sheet and menus use one shadow: `0 8px 24px rgba(0,0,0,.18)` (offset plus blur), with a 45% black scrim behind the sheet.
+- No glows, no gradients, no frosted glass.
+
+## Shapes
+
+- `sm` 4 px: tags (verdict, LIVE, position). `md` 6 px: buttons, inputs, toggles. `lg` 10 px: the call card and scoreboard. `sheet` 16 px: top corners of the player sheet. `full`: avatars only.
+- No pill buttons. Nested elements use the outer radius minus the gap.
+
+## Components
+
+- **Logo:** two heavy arrowheads leaning forward 14°, ink on a Volt tile (`design/logo/no-huddle-icon.svg`); the mark alone in ink on light grounds and Volt on dark (`no-huddle-mark-ink.svg`, `no-huddle-mark-volt.svg`). In the header: the 28 px tile, then "No Huddle" upright in Schibsted Grotesk 800. Never italicise the wordmark, recolour the mark or put it on a tile of another color ([ADR-111](docs/Decisions/ADR-111-P6-Logo-Leaning-Arrowheads.md)).
+
+- **Primary button:** Volt fill, `on-brand` text, 46 px tall. Pressed: 6% darker; focus-visible: 2 px `text` ring with 2 px offset; disabled: `raised` fill, `text-muted` text.
+- **Secondary button:** `surface` fill, 1.5 px `line` border.
+- **Call card:** Volt fill; "The call" label, the call in display type (dropped player struck through), gain and win-chance change in tabular numbers.
+- **Verdict tag:** 1.5 px border and text in the status color, the word always present (START / SIT / CLOSE).
+- **Team chip:** the NFL team's three-letter code, white 0.62rem Schibsted Grotesk 800 on the team's main color (or darker secondary if white text would fall below 4.5:1), 3-4 px corners; no NFL logos ([ADR-113](docs/Decisions/ADR-113-P6-Team-Color-Chips.md)).
+- **"What this number means" sheet:** short labelled lines: Projection, Range ("8 times in 10, he lands in this range"), Why, Frozen at kickoff ([ADR-114](docs/Decisions/ADR-114-P6-Number-Sheet-Short-And-Plain.md)).
+- **Banners:** surface fill with a 4 px left edge (SIT red for errors, CLOSE amber for offline, muted for "As of"), the message, and Retry or Reconnect on the right ([ADR-115](docs/Decisions/ADR-115-P6-Shared-Parts-And-States.md)).
+- **Player row:** avatar (headshot or initials) with position tag bottom-left, name, team chip and game, projection, verdict tag. Tap opens the player sheet ([ADR-098](docs/Decisions/ADR-098-P6-Player-Sheet.md)).
+- **Home gauges:** three half-circle dials (Lineup, Strength, Playoffs) on one surface card under a league label; number in score type, name in display 0.82rem, one muted caption; the Lineup arc is `warning` while swaps are due and `success` when set, the others `text`; the Playoffs dial has a `text` tick at the playoff cut ([ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)).
+- **Range bar:** `raised` track, Volt band from bust to boom, a `text`-colored tick at the projection, with the three numbers labelled.
+- **Inputs:** `surface` fill, `line` border, `text` color for typed text, placeholder and autofill set explicitly in both themes (U-14).
+- **States:** loading as content-shaped grey blocks, empty as one sentence and one action, error as what failed with Retry while keeping the last data, stale as "as of 10:42" ([ADR-099](docs/Decisions/ADR-099-P6-Shared-Screen-States.md)).
+
+## Do's and Don'ts
+
+- Do keep Volt to the listed places; if a new element wants Volt, it must be the one action or the "ours" signal on that screen.
+- Do put text on Volt in `on-brand` only, and use `brand-ink` for Volt-colored text on light grounds.
+- Do pair every status color with its word or an arrow.
+- Do use tabular numbers for every score, projection and percentage, except the big scoreboard score, which uses proportional figures so the decimal point doesn't open a gap ([ADR-116](docs/Decisions/ADR-116-P6-Big-Scores-Proportional-Figures.md)).
+- Don't use navy, gradients, glows, italic or condensed display type, or pill buttons.
+- Don't box lists in cards, nest cards, or add icons in colored circles.
+- Don't use Volt for "good": good is `success` green; Volt means brand and action.
+
+## Motion
+
+- **Approach:** minimal-functional.
+- **Easing:** ease-out `cubic-bezier(0.16, 1, 0.3, 1)` to enter and exit, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)` to move, `linear` if constant; never ease-in on UI.
+- **Duration:** press and hover 100-150 ms; controls and menus 150-250 ms; the player sheet 300 ms.
+- **The one authored moment:** when lineup advice loads, the verdict words settle in (opacity and 2 px rise, 150 ms, staggered 30 ms).
+- Everything is off under `prefers-reduced-motion` ([ADR-105](docs/Decisions/ADR-105-P6-Accessibility-Basics.md)). No pulsing dots: LIVE is a static tag.
+
+## Decisions Log
+| Date | Decision | Rationale |
+|------|----------|-----------|
+| 2026-12-17 | Initial design system created | /design-consultation after research on five fantasy and sports apps; owner chose Volt over Blitz orange after comparing five screens in both themes (ADR-107 to ADR-110) |
+| 2026-12-17 | Logo: leaning arrowheads on Volt (3c) | Owner chose after five rounds; clearest at 16 px, the lean reads as speed (ADR-111) |
+| 2026-12-17 | App shell: V1 with a slim score strip | Owner picked from four directions; app stays read-only, so no docked swap bar (ADR-112) |
+| 2026-12-17 | Team color chips; short number sheet; shared parts approved for now | Owner decisions (ADR-113, ADR-114, ADR-115); sheet in `mockups/p6-shared-parts.html` |
+| 2026-12-17 | Big scoreboard score in proportional figures | Owner decision (ADR-116): tabular figures put a digit-wide gap around the decimal point |
+| 2026-12-17 | Settings moved into the league menu on desktop | Owner decision (ADR-117): account and app options together, like a desktop account menu |
+| 2026-12-17 | Home: gauges, ordered to-do list, no week switcher | Owner decision after three mockup rounds (ADR-118 to ADR-121) |
+| 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |

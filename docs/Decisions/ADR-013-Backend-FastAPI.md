@@ -9,7 +9,9 @@ status: accepted
 ## Context
 The backend stores data, talks to Sleeper/ESPN/Yahoo, runs the projection model and runs scheduled jobs. The projection model ([ADR-008](ADR-008-Own-Projection-Model.md)) depends on Python data tools (pandas, nflreadpy). What a backend does: [Backend Basics](../Concepts/Backend-Basics.md).
 
-## Options considered (same two jobs traced through each)
+## Options considered
+On the same example: same two jobs traced through each.
+
 **(A)** You open the Week 10 matchup. **(B)** Every Tuesday the app re-syncs rosters and recomputes projections.
 
 | | 1: **Python FastAPI** | 2: All TypeScript | 3: Node API + Python worker |

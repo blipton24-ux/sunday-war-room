@@ -30,6 +30,17 @@ from app.model.ml.rest_of_season import ml_rest_of_season
 from app.model.ml.team import train_with_team
 from app.model.rest_of_season import Horizon
 from app.scripts import backtest
+from app.scripts.report_shape import shape_report
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = (
+    "Do 2.1.0's weekly projections, carried across the remaining weeks, beat a naive "
+    "average for the rest of the season?"
+)
+USED_FOR = (
+    "Decided whether rest of season needs its own long-range model (P4 step 13b, [P4 "
+    "Build Plan](P4-Build-Plan.md))."
+)
 
 TEST_SEASONS = (2022, 2023, 2024, 2025)
 BOOTSTRAP = 2000
@@ -133,7 +144,7 @@ def render(r: pd.DataFrame) -> str:
     lines += ["", "Related: [P4 Build Plan](P4-Build-Plan.md), "
               "[ADR-077](../Decisions/ADR-077-P4-Rest-Of-Season-Points-Over-Replacement.md)",
               ""]  # fmt: skip
-    return "\n".join(lines)
+    return shape_report("\n".join(lines), QUESTION, USED_FOR)
 
 
 def main() -> None:

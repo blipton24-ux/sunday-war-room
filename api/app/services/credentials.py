@@ -93,3 +93,16 @@ async def has_working_access(db: AsyncSession, membership: LeagueMembership) -> 
         return True
     account = await db.get(PlatformAccount, membership.platform_account_id)
     return account is None or account.status != NEEDS_RECONNECT
+
+
+async def require_working_access(db: AsyncSession, membership: LeagueMembership) -> None:
+    """Raise `credentials_expired` when this user's own platform login no longer works
+    (ADR-051): the route dependency and Home share this one check and message."""
+    from app.errors import ApiError
+
+    if not await has_working_access(db, membership):
+        raise ApiError(
+            409,
+            "credentials_expired",
+            "Your ESPN sign-in expired. Reconnect ESPN to see this league.",
+        )

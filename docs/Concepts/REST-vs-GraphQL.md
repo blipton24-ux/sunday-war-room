@@ -5,6 +5,7 @@ tags: [concept, api]
 ---
 # REST vs GraphQL
 
+## What it is
 Both are ways for the frontend to ask the backend for data. They differ in **who decides what data comes back**.
 
 - **REST: the backend decides.** A menu of fixed URLs, one per kind of data, each always returning the same shape. *Like set combo meals: order "#3" and you get the burger, fries and drink every time.*
@@ -20,7 +21,8 @@ Both are ways for the frontend to ask the backend for data. They differ in **who
 | Debugging | Read the URL | Read the query text |
 | Best when | One frontend, one backend | Many different client apps |
 
-## Side by side: the Week 10 matchup screen
+## Why we use it
+### Side by side: the Week 10 matchup screen
 The screen shows both teams' starters: name, position, projected points.
 
 **1. Backend (Python)**
@@ -63,7 +65,7 @@ const MATCHUP = gql`query { matchup(leagueId: 123, week: 10) {
 - REST + OpenAPI: regenerate the client and TypeScript flags every usage.
 - GraphQL: regenerate types from the schema; same kind of errors. Both are type-safe when set up properly.
 
-## Sunday War Room's choice
+### Sunday War Room's choice
 REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). GraphQL's flexibility pays off with many client apps, and Sunday War Room has one.
 
 Related: [OpenAPI Typed Client](OpenAPI-Typed-Client.md) · [API spec](../Specs/API.md) · [Backend Basics](Backend-Basics.md)

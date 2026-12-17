@@ -2,9 +2,11 @@
 title: "ADR-024: Theme — dark-first with light toggle"
 date: 2026-11-08
 tags: [adr, design, ui]
-status: accepted
+status: superseded
 ---
 # ADR-024: Theme — dark-first, with a light toggle
+
+> Superseded 2026-12-17 by [ADR-101](ADR-101-P6-Theme-Follows-The-Phone.md): the theme follows the phone's setting.
 
 ## Options considered
 Dark-first + light toggle · Follow system setting only (no in-app toggle) · Dark only (one theme to design and test).

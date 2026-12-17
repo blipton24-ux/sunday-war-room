@@ -24,6 +24,9 @@ Owner, 2026-12-01: **A.** When a game has no posted line, each side's implied sc
 ## Why
 It fixes every week, including the future ones, without changing the model step 11 will judge; it uses only facts known before kickoff; and the check below shows the estimate lands close to what a real line gives.
 
+## Trade-offs accepted
+An estimate does not know about late injuries or weather the way a real line does, so a game whose line is posted late is slightly less sharp until it is; reading ESPN's odds (option B) stays possible later.
+
 ## Result
 `app/model/ml/features.py` (`scoring_form`, `estimate_lines`, called in `_team_sides`), `build_features(..., fill_lines=True)`, explanation wording in `app/model/ml/explain.py`. Check (`python -m app.scripts.check_missing_lines --season 2025`, [Missing-Lines-Check](../Build-Plan/Missing-Lines-Check.md)): every 2025 skill player-game (6,037) projected with the real line, with it removed, and with it removed then estimated, the whole season at once (fitted on 2024 only, a harder case than a few missing games):
 
@@ -33,8 +36,5 @@ It fixes every week, including the future ones, without changing the model step 
 | Estimated | 0.24 | +0.05 | 0% |
 
 The estimate's own error per team-game: implied score 1.85 points, spread 2.72, total 2.60.
-
-## Trade-offs accepted
-An estimate does not know about late injuries or weather the way a real line does, so a game whose line is posted late is slightly less sharp until it is; reading ESPN's odds (option B) stays possible later.
 
 Related: [ADR-084](ADR-084-P4-Explanations-As-Directions-With-Facts.md) · [ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Score.md) · [ADR-081](ADR-081-P4-Going-Live-In-Shadow-Mode.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md)

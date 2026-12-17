@@ -263,7 +263,7 @@ function TeamPicker({
         id={id}
         value={team.team_id}
         onChange={(e) => onTeam(Number(e.target.value))}
-        className="mt-1 min-h-11 w-full rounded-xl bg-overlay px-3 text-sm font-semibold text-ink"
+        className="mt-1 min-h-11 w-full rounded-md bg-overlay px-3 text-sm font-semibold text-ink"
       >
         {teams
           .filter((t) => t.team_id !== exclude)
@@ -282,7 +282,7 @@ function TeamPicker({
             <li key={p.player_id}>
               <label
                 className={cn(
-                  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl px-2 py-1 hover:bg-overlay",
+                  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 py-1 hover:bg-overlay",
                   checked && "bg-overlay",
                 )}
               >

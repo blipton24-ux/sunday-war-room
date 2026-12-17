@@ -5,22 +5,21 @@ tags: [build-plan, testing, qa]
 ---
 # Verification Gaps
 
+## Purpose
 Things that are **built but not yet seen working** in a real browser or with real services. Each was covered by type checks, unit tests or API tests, but nobody has watched it work end to end. This is different from the [Improvement Backlog](Improvement-Backlog.md), which lists things we know we want to change.
 
-**How to use it**
+## How to use it
 - When an item is tested, fill in the date and result, and move the row to **Verified** at the bottom. If the test finds a bug, fix it or add it to the backlog, and link it here.
 - IDs are permanent (`V-`). Add a row whenever something ships without being watched working.
 - Most items belong in the Playwright end-to-end tests ([P1 Build Plan](P1-Build-Plan.md) step 14). The column says which ones need a person or real credentials instead.
 
 ## Flagged after the P1 step 11 check (2026-11-09)
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-01 | **Every screen on a real phone.** Phone-sized layout, touch targets and overflow are now tested at 390 and 360 px in an emulated iPhone (V-P12). Not covered: a real device's safe areas, real touch, Safari. | Emulation isn't a device | One look on a real phone, in both themes | By hand, real phone | Open (backlog U-09) |
 | V-03 | **"Projected final" while games are live** can read below the live score | Known behavior, not a test gap: players in progress keep their pre-game projection. The real fix needs live scores (P2) | During a live game, compare the header's projected final with the score; re-check after the P2 live work | Sunday, by hand | Open (backlog U-07) |
 
 ## Also not yet seen working
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-11 | **Accuracy page with real grades.** Fixture grades are tested (V-P12). Not yet seen: grades from genuinely pre-kickoff projections during a real week. | No genuine grades exist yet | After the first real week is graded | By hand | Open |
@@ -28,8 +27,15 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-13 | **Real magic-link email** through Resend (delivery, spam folder, link works once, 10-minute expiry) | No Resend key yet; locally the link prints in the terminal | Send to a real inbox; reuse the link to confirm it is refused | By hand | Waiting on API key |
 | V-15 | **Better Auth after upgrades**: its schema check warns that `user_id` is an integer, harmless today | Can only be checked when Better Auth is upgraded | After each upgrade: `npm run auth:schema` and one sign-in | Each upgrade | Open (backlog P-05) |
 
-## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
+## Not yet seen working: P6 step 1 build (2026-12-17)
+| ID | What isn't verified | Why not | How to test | Where | Status |
+|---|---|---|---|---|---|
+| V-50 | **Pull-to-refresh on a real phone** (installed app and Safari): the circle follows the finger, release past the line reloads | Playwright can't drag touches reliably; no phone check yet | Pull down at the top of Home on an iPhone and an Android phone | By hand | Open |
+| V-51 | **The new No Huddle icon on home screens**: Android's maskable crop and the iPhone icon | Icons generated and size-checked only | Install on both phones (with V-16, V-17) | By hand | Open |
+| V-52 | **"Couldn't update" banner**: a refresh that fails while data is on screen keeps the data and offers Retry | Hard to make only the refresh fail in the shared test stack | Stop the API with a screen open, then wait for the next poll or pull to refresh | By hand | Open |
+| V-53 | **The restyled emails** (light laminate card, Volt button) in real inboxes | No Resend key yet (V-13) | With V-13 | By hand | Open |
 
+## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-16 | **Installing on Android**: Install button → Chrome's dialog → icon on the home screen → opens full screen. Also: the maskable icon's crop looks right (circle and squircle), and long-pressing the icon shows the Lineup and Matchup shortcuts. | Needs a phone. In desktop Chrome the button appeared (Chrome considered the app installable), but the install itself wasn't completed. | Install on an Android phone against the deployed site | By hand, real phone | Open |
@@ -40,7 +46,6 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-22 | **Installing from desktop Chrome or Edge**: the app opens in its own window with no browser bars. | Not completed | Click Install in Settings on a laptop | By hand | Open |
 
 ## Not yet seen working: the containers (P1 step 13, 2026-11-09)
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-23 | **Images on other processors** (Apple Silicon, ARM servers). Only built and run on this PC's x86 Docker. | One machine | Build and run on an ARM machine, or build multi-platform in CI; check what the hosting platform builds | CI / hosting platform | Open |
@@ -49,7 +54,6 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-27 | **The container browser experience**: pages were fetched with `curl` and a browser earlier against the non-container build, but the container's `localhost:3000` site wasn't opened in a browser. | Efficiency; same code | Open it once in a browser after `docker compose up` | By hand | Open |
 
 ## Added in step 14 (2026-11-09)
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-28 | **Safari / WebKit.** The end-to-end suite runs in Chromium only; every iPhone browser uses WebKit. | Not in the suite yet | Add a WebKit project in CI (backlog P-14) and look on an iPhone | CI + real iPhone | Open |
@@ -57,12 +61,10 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-30 | **Rate limits behind a real proxy.** Better Auth limits sign-in links per IP; behind the hosting proxy every visitor may look like one address unless it reads the forwarded-IP header (backlog P-13). | Only tested on localhost | Request several links from different networks on the deployed site | Deploy (P8) | Open |
 
 ## Added in step 15 (2026-11-09)
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 
 ## Added in P2 (2026-11-09)
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-33 | **Sleeper's codes and transactions against a real league.** The transactions fixture is hand-written in the shape documented at docs.sleeper.com, and three code meanings are assumed: `waiver_type` 0/1/2 = rolling / reverse standings / FAAB; `waiver_day_of_week` 0 = Monday; `trade_deadline` is a week number. The raw values are stored so a wrong mapping can be corrected without re-syncing history. | No real league's transactions recorded | Sync a real league with known settings (priority with a claim window, and a FAAB league) and compare with what Sleeper's app shows | By hand, real league | Open |
@@ -70,7 +72,6 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-35 | **A real NFL Sunday.** The live tick has run only against a fake scoreboard and recorded Sleeper data; ESPN's in-progress format is derived from its scheduled/final format (no game was live when it was recorded). Unchecked: how quickly Sleeper updates matchup points mid-game, ESPN's halftime/overtime/delay states, and that the worker's one-minute cadence keeps up with every followed league. | Built on a Tuesday | Run the stack during a Sunday window with a real league: watch the worker log and the Matchup screen for a few games; record a live scoreboard response as a new fixture | By hand, real Sunday | Open |
 
 ## Added in P3 (2026-11-10)
-
 Everything ESPN-shaped was written from earlier knowledge of the API and tested on **synthetic, scrubbed responses** (`api/tests/espn_fixtures.py`); no real ESPN response has been recorded yet. P3 step 15 (the owner's real private league) is where these are proven.
 
 | ID | What isn't verified | Why not | How to test | Where | Status |
@@ -85,7 +86,6 @@ Everything ESPN-shaped was written from earlier knowledge of the API and tested 
 | V-42 | **ESPN rate limits and blocking.** The client retries 429/5xx politely and polls only during game windows, but ESPN's real limits for a shared server address are unknown. | Unofficial API | Watch the worker log for 429s over a real Sunday; see V-35 | Real Sunday | Open |
 
 ## Added in P4, first approach (2026-11-13)
-
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-44 | **Model 1.1.0 on the screens.** The stored week 10 projections were checked in the database (four running backs, three leagues, matching the hand-run numbers exactly), but no screen was opened: the Player screen's new factors (betting market, carry volume, first game back) and the Accuracy page with two versions for one week. | Shipped from the terminal | Only the Accuracy part still applies: after week 10 is graded, switch Accuracy between 1.0.0 and 1.1.0 to see both versions' rows. The Player-screen factors are dropped, since 1.1.0 is removed in the P4 restart (2026-11-14) | Browser | Open (narrowed) |
@@ -93,9 +93,9 @@ Everything ESPN-shaped was written from earlier knowledge of the API and tested 
 | V-46 | Model 2.0.0 in shadow (P4 step 10c, ADR-081): the running worker's hourly sync writes 2.0.0 rows beside 1.0.0 for a real league, both freeze at a real kickoff, both get graded after the games, and the Tuesday refresh queues a retrain that the gate judges | Checked only by tests and a one-off run on the owner's league (week 13, latest stored roster); the worker has not run it on a schedule | Run the worker through a game week; compare frozen and graded rows of both versions (superseded 2026-12-16: 2.0.0 shipped on a 2026 backtest, ADR-087; week 13 was seen frozen and graded live) |
 | V-47 | Late injuries on a real Sunday (P4 step 10d, ADR-074): `late_injury_job` sees inactives for teams kicking off within two hours, sets the game-day status, and the recomputed projections show 0 before kickoff; the Sleeper fetch runs at 11:45 Eastern | ESPN's feed was seen carrying inactives 71-80 minutes before kickoff (2026-11-29) and reading it works (2026-12-01); the poll itself is tested only with recorded shapes | Run the worker through a Sunday; compare game-day statuses with the announced inactives |
 | V-48 | Player news on the screens through a game week (P4 step 10f, ADR-083): `news_job` on the worker's schedule archives new notes every 3 hours, midweek practice notes show as this week's news, and a player's line switches to the next week's note after his game | One real refresh run by hand (701 players, 6,196 notes) and tests on recorded shapes; the schedule and the screens (10g) not yet seen | Run the worker through a game week and look at the lines in the browser |
+| V-50 | Home's rows the test league never shows (ADR-121, ADR-122): a questionable starter with its call time, "News on your players", "Other leagues" with a second league (its line, dot color, and moving right after "Before kickoff" when it has a deadline today), "You're set", a league needing reconnect, and the Monday/Tuesday order with last week first | The rules are unit-tested (`web/src/lib/home.test.ts`, `api/tests/unit/test_home.py`) and the endpoint tested with two leagues; the end-to-end league has one league, no questionable plan and no news | Look at Home on the owner's two real leagues on a Sunday morning and on a Tuesday |
 
 ## Verified
-
 | ID | What | When | How |
 |---|---|---|---|
 | V-P1 | Service worker registers, activates and controls the page in real Chrome (production build) | 2026-11-09 | Chrome: scope `/`, `activated`, controlling |

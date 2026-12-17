@@ -11,7 +11,9 @@ status: accepted
 
 **These choices were made while building P1 step 14.** They are testing infrastructure, easy to change.
 
-## Options considered — "the test opens the Lineup and checks the swap suggestion"
+## Options considered
+On the same example: "the test opens the Lineup and checks the swap suggestion"
+
 ```
 Data:   A live Sleeper + live nflverse       the league changes weekly; tests would break when the NFL week does
         B recorded league + invented NFL     same answer every run, every state of the UI can be arranged

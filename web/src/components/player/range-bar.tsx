@@ -25,7 +25,7 @@ export function RangeBar({
       <div className="relative pt-5">
         {actual != null && (
           <span
-            className="nums absolute top-0 -translate-x-1/2 rounded-full bg-ink px-1.5 text-[0.62rem] font-bold leading-4 text-base"
+            className="nums absolute top-0 -translate-x-1/2 rounded-full bg-ink px-1.5 text-[0.62rem] font-bold leading-4 text-page"
             style={{ left: `${at(actual)}%` }}
           >
             {f1(actual)}
@@ -41,7 +41,7 @@ export function RangeBar({
             style={{ left: `${at(p10)}%`, width: `${at(p25) - at(p10)}%` }}
           />
           <div
-            className="absolute inset-y-0 bg-accent/75"
+            className="absolute inset-y-0 bg-brand/75"
             style={{ left: `${at(p25)}%`, width: `${at(p75) - at(p25)}%` }}
           />
           <div
@@ -54,7 +54,7 @@ export function RangeBar({
           />
           {actual != null && (
             <div
-              className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-base bg-ink"
+              className="absolute top-1/2 size-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-page bg-ink"
               style={{ left: `${at(actual)}%` }}
             />
           )}

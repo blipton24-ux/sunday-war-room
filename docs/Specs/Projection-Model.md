@@ -5,6 +5,7 @@ tags: [spec, model, data-science]
 ---
 # Projection Model — v1
 
+## Purpose
 Own model from nflverse data ([ADR-008](../Decisions/ADR-008-Own-Projection-Model.md)), a cleaner rebuild of the old project's lessons. Approved reuses (method only, rewritten, numbers refit): range method and grading definitions ([ADR-031](../Decisions/ADR-031-Approved-Reuses.md)).
 
 ## Inputs

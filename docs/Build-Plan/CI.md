@@ -5,8 +5,10 @@ tags: [build-plan, ci]
 ---
 # CI (P1 step 15)
 
+## Purpose
 `.github/workflows/ci.yml` runs on every push to `main` and every pull request. A newer push to the same branch cancels the older run. Four jobs; the end-to-end job waits for the first two.
 
+## Jobs
 | Job | Runs | Why it exists | Run it yourself |
 |---|---|---|---|
 | **api** | `uv lock --check`, `uv sync --frozen`, `ruff check`, `mypy` (strict), OpenAPI spec check, `pytest --cov` against Postgres + Redis from `docker compose up -d --wait db redis` | Catches style and type errors, a dependency edit without a new lock ([ADR-039](../Decisions/ADR-039-Python-Dependency-Lock-uv.md)), a stale API description, and any failing unit or integration test | `cd api` then the same commands; see `api/README.md` |

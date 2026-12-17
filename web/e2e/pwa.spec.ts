@@ -19,7 +19,7 @@ test("the manifest and every icon it names are served", async ({ page }) => {
   await page.goto("/sign-in");
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "/manifest.webmanifest");
   const manifest = await (await page.request.get("/manifest.webmanifest")).json();
-  expect(manifest).toMatchObject({ name: "Sunday War Room", display: "standalone", start_url: "/" });
+  expect(manifest).toMatchObject({ name: "No Huddle", display: "standalone", start_url: "/" });
   for (const icon of manifest.icons) {
     const res = await page.request.get(icon.src);
     expect(res.status(), icon.src).toBe(200);

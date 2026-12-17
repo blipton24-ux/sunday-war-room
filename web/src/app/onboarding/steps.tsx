@@ -114,14 +114,14 @@ export function LeaguesStep({
                 })
               }
               className={cn(
-                "flex min-h-14 items-center gap-3 rounded-[1.1rem] bg-raised px-4 py-3 text-left",
+                "flex min-h-14 items-center gap-3 rounded-[10px] bg-raised px-4 py-3 text-left",
                 on && "accent-ring",
               )}
             >
               <span
                 className={cn(
                   "grid size-6 shrink-0 place-items-center rounded-md border border-line-strong",
-                  on && "border-accent bg-accent text-on-accent",
+                  on && "border-brand bg-brand text-on-brand",
                 )}
               >
                 {on && <Check className="size-4" />}
@@ -224,7 +224,7 @@ function LeagueTeamPicker({ followed, onChosen }: { followed: Followed; onChosen
               onClick={() => save(t.id)}
               disabled={setTeam.isPending}
               className={cn(
-                "flex min-h-11 items-center justify-between gap-2 rounded-xl bg-overlay px-3 py-2 text-left text-sm",
+                "flex min-h-11 items-center justify-between gap-2 rounded-md bg-overlay px-3 py-2 text-left text-sm",
                 teamId === t.id && "accent-soft text-accent",
               )}
             >

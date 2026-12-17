@@ -12,23 +12,26 @@ test.afterAll(closeDb);
 test("refresh syncs in the background, and a second refresh right away is politely refused", async ({ page }) => {
   await newConnectedUser(page, "refresh");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await page.waitForTimeout(4500); // the test stack allows one refresh every 4 seconds
 
   const toast = page.getByRole("status");
-  await page.getByRole("button", { name: "Refresh league" }).click();
+  const league = page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }); // the sidebar's league menu
+  await league.click();
+  await page.getByRole("menuitem", { name: "Refresh league" }).click();
   await expect(toast).toHaveText("Syncing in the background…");
   await expect(toast).toHaveText("League updated", { timeout: 20_000 });
 
-  await page.getByRole("button", { name: "Refresh league" }).click(); // straight away: too soon
+  await league.click();
+  await page.getByRole("menuitem", { name: "Refresh league" }).click(); // straight away: too soon
   await expect(toast).toHaveText(/Refreshed moments ago/);
 });
 
-test("the league menu lists leagues, settings and sign out, and can connect another league", async ({ page }) => {
+test("the league menu lists leagues, refresh and sign out, and can connect another league", async ({ page }) => {
   await newConnectedUser(page, "menu");
   await page.goto("/");
   await page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }).click();
-  for (const name of [FIXTURE_LEAGUE, "+ Connect a league", "Settings", "Sign out"]) {
+  for (const name of [FIXTURE_LEAGUE, "+ Connect a league", "Settings", "Refresh league", "Sign out"]) {
     await expect(page.getByRole("menuitem", { name: new RegExp(name.replace("+", "\\+")) })).toBeVisible();
   }
   await page.getByRole("menuitem", { name: "+ Connect a league" }).click();
@@ -36,15 +39,27 @@ test("the league menu lists leagues, settings and sign out, and can connect anot
   await expect(page.getByRole("heading", { name: "Where do you play?" })).toBeVisible();
 });
 
-test("the theme toggle sticks across a reload and shows in Settings", async ({ page }) => {
-  await newConnectedUser(page, "theme");
+test("Settings is in the league menu, not the sidebar list (ADR-117)", async ({ page }) => {
+  await newConnectedUser(page, "menu-settings");
   await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  // ADR-117: the sidebar list holds the football screens only.
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Settings" })).toHaveCount(0);
+  await page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }).click();
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+});
+
+// ADR-101: the theme follows the phone; Settings can override it.
+test("the theme follows the phone, and a Settings override sticks across a reload", async ({ page }) => {
+  await newConnectedUser(page, "theme");
+  await page.goto("/settings");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark"); // this browser prefers dark
+  await expect(page.getByRole("radio", { name: "Match my phone" })).toBeChecked();
+  await page.getByRole("radio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  await page.goto("/settings");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
   await page.getByRole("radio", { name: "Match my phone" }).click(); // back to following the phone (dark here)
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

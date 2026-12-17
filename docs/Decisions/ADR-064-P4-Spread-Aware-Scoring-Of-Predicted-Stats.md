@@ -13,7 +13,6 @@ The machine-learning model ([ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Sco
 Model 1.0.0 never had this problem because it averaged points already scored game by game.
 
 ## Options considered
-
 **The same example through each option:** Puka Nacua, about 66 expected receiving yards, in a league with 1 point per full 10 receiving yards and a +3 bonus at 100.
 
 | | A: score the averages | **B: spread-aware** | C: simulate games |

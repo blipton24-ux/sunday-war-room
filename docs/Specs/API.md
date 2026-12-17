@@ -5,8 +5,10 @@ tags: [spec, api]
 ---
 # API — initial `/api/v1` endpoints (P1)
 
+## Purpose
 REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). Every endpoint except `/health` requires a valid token. Every league-scoped endpoint checks membership and returns **404** if the user doesn't belong ([Multi-Tenancy](../Concepts/Multi-Tenancy.md)).
 
+## Endpoints
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/health` | Liveness (no auth) |
@@ -27,6 +29,7 @@ REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). Every endp
 | GET | `/api/v1/leagues/{id}/matchup?week=` | Head-to-head: both lineups, projections, ranges, win probability, scores. P2 live: each player's points so far, game clock, has-the-ball, share of the game left; `live`, `clock_source` (scoreboard / kickoff estimate), `scores_updated_at`. 409 `team_not_chosen` until my team is set |
 | GET | `/api/v1/leagues/{id}/lineup?week=` | My lineup: current vs optimal, swap suggestions |
 | GET | `/api/v1/players/{id}/projection?league_id=&week=` | One projection with factors and range, plus the last 4 games scored with the league's rules. Membership of `league_id` is checked (404) |
+| GET | `/api/v1/home` | P6: Home across every league the user follows: gauges, swaps, questionable players, the best waiver add and trade idea (1+ pt/week), this week's news, last week's recap, and why a league shows nothing (ADR-122) |
 | GET | `/api/v1/leagues/{id}/accuracy` | Graded past weeks (genuine predictions only) |
 | GET | `/api/v1/leagues/{id}/trades/rosters` | P2: every team's roster with rest-of-season points per week, league kind and trade deadline |
 | POST | `/api/v1/leagues/{id}/trades/evaluate` | P2: `{team_a_id, team_b_id, a_gives, b_gives}` → each team's best-lineup points per week before/after, drops needed, lineups ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)). 422 `invalid_trade` |

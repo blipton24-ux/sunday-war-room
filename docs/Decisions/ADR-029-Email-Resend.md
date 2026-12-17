@@ -9,7 +9,9 @@ status: accepted
 ## Context
 Auth.js magic links ([ADR-017](ADR-017-Auth-AuthJS.md)) need a **transactional email service**. Mail sent straight from an app server usually lands in spam. Every option needs DNS records (SPF/DKIM) on Sunday War Room's domain to prove the mail is authentic.
 
-## Options considered — a new user types their email and clicks "Email me a link"
+## Options considered
+On the same example: a new user types their email and clicks "Email me a link"
+
 ```
 Resend:      Auth.js → Resend API → inbox in seconds        (developer-focused; simple setup)
 Postmark:    Auth.js → Postmark API → inbox in seconds      (best-in-class deliverability)

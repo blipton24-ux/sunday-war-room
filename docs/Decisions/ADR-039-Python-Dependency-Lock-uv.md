@@ -11,7 +11,9 @@ status: accepted
 
 **This tool choice was made while building P1 step 13** (backlog P-01 said "pick a lock tool"). It is easy to change; say so if you prefer another.
 
-## Options considered — "a new package release breaks the Week 10 projection"
+## Options considered
+On the same example: "a new package release breaks the Week 10 projection"
+
 ```
 No lockfile:   image build tomorrow installs newest versions → may differ from what the tests ran on
 pip-tools:     requirements.txt with exact versions, solved on the machine that runs it

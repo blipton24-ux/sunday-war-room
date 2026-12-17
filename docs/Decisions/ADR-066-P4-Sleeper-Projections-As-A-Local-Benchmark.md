@@ -10,7 +10,6 @@ status: accepted
 [ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) asks for an outside benchmark: does the app beat a projection users already see? Sleeper's own app reads past weekly projections from `api.sleeper.app/projections/nfl/{season}/{week}` (no key). P4 step 7 found it answers for every season back to 2018, with points in half, full and standard PPR and the stats behind them. The numbers are Rotowire's (Sleeper's supplier), and the endpoint is not in Sleeper's documented API. Checked for after-the-fact edits: every week was last modified by the same Tuesday batch, and players hurt during a game keep normal pre-game projections (2024: 8.6 against an actual 2.9), so they are fair to compare against.
 
 ## Options considered
-
 **The same example through each option:** Puka Nacua, 2023 week 11, scored 15.5 half PPR; the ML model projected 10.65 and Sleeper 12.45.
 
 | | A: not used | **B: local benchmark** | C: stored and shown in the app |

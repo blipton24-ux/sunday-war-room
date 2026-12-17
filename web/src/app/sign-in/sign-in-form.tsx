@@ -40,7 +40,7 @@ export function SignInForm({
           in 10 minutes.
         </p>
         {devLinkHint && (
-          <p className="mt-3 rounded-xl bg-high px-3 py-2 text-xs text-ink-mid">
+          <p className="mt-3 rounded-md bg-high px-3 py-2 text-xs text-ink-mid">
             Local development: no email service is configured, so the link is printed in the web
             server&apos;s terminal.
           </p>
@@ -80,7 +80,7 @@ export function SignInForm({
           placeholder="you@example.com"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="min-h-12 rounded-[14px] bg-raised px-4 text-base outline-none ring-accent/50 placeholder:text-ink-faint focus:ring-2"
+          className="min-h-12 rounded-md border border-line bg-raised px-4 text-base placeholder:text-ink-lo"
         />
         <PrimaryButton type="submit" disabled={busy}>
           {busy ? "Sending…" : "Email me a link"}

@@ -10,7 +10,6 @@ status: accepted
 The XGBoost model ([ADR-060](ADR-060-P4-Machine-Learning-Stats-Then-Score.md)) learns from past player-weeks, so more seasons give it more examples. Today the database holds nflverse data from 2021. Older seasons add rows, but the game has changed (more passing, running backs used differently), and older depth charts and injury reports are patchier.
 
 ## Options considered
-
 **The same scenario through each option:** training the WR targets model used to test 2022 ([ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) trains only on earlier seasons).
 
 | | From 2021 (today) | **From 2016** | From 2012 (snap counts begin) |

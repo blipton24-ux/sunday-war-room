@@ -19,7 +19,7 @@ Every recommendation (start/sit, waivers, trades, the AI agent) depends on proje
 ## Decision
 Our own model, a **cleaner rebuild** of the old project's lessons, from free nflverse data read in Python ([ADR-013](ADR-013-Backend-FastAPI.md)). An accuracy scoreboard against external projections can be added later.
 
-## Lessons carried forward (each reuse needs approval)
+### Lessons carried forward (each reuse needs approval)
 - Projections are **frozen at kickoff** and graded only on rows computed before kickoff.
 - Every projection carries its **factors** (recent average, opponent, injury), not just a number.
 - Projections are a **range** (distribution), and lineup choices can use win probability.

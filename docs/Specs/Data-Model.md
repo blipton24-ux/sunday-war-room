@@ -5,6 +5,7 @@ tags: [spec, database]
 ---
 # Data Model
 
+## Purpose
 PostgreSQL via SQLAlchemy, with schema changes only through Alembic ([ADR-015](../Decisions/ADR-015-Database-PostgreSQL.md)). Field lists are a starting point for the build, not final.
 
 ## Accounts (Better Auth-managed + ours, [ADR-035](../Decisions/ADR-035-Auth-Better-Auth.md))

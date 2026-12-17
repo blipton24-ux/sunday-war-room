@@ -9,7 +9,9 @@ status: accepted
 ## Context
 After the four-season verdict (the ML model passes [ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)'s ship rule in every format, [ML Evaluation Report](../Build-Plan/ML-Evaluation-Report.md)), the owner asked for every projection-model item that can be fixed or tested now to be done inside P4, so P4 ends with the best model we can build for now. The [Improvement Backlog](../Build-Plan/Improvement-Backlog.md) was cleaned up the same day (2026-11-17): seven items signed off, three closed, seven added (M-28 to M-34).
 
-## Decision (owner, 2026-11-17)
+## Decision
+Decided by the owner on 2026-11-17.
+
 1. **Accuracy experiments, in P4 step 7**, each kept only if it beats noise in the four-season test (ADR-061, decision 5):
    - fitted availability: how often Questionable, Doubtful and backup players really play (M-29), together with how Questionable players are shown (projected as if playing, dropped to 0 when ruled out, trimmed by news) and injury news (M-34); both need their own side-by-side first;
    - red-zone and goal-line usage from play-by-play (M-24; a data-source ADR first), which can also score M-12 and M-17;

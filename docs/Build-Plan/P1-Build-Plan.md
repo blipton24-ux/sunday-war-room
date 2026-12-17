@@ -5,12 +5,17 @@ tags: [build-plan, p1]
 ---
 # Phase 1 Build Plan — Sleeper MVP, deployed
 
-Built in one go after the owner approves the vault ([ADR-026](../Decisions/ADR-026-Execution-Order.md)). Scope: [Features by Phase § P1](../Specs/Features-by-Phase.md#p1--sleeper-mvp-deployed).
+## Goal
+Built in one go after the owner approves the vault ([ADR-026](../Decisions/ADR-026-Execution-Order.md)). Scope: [Features by Phase § P1](../Specs/Features-by-Phase.md#p1--sleeper-mvp).
 
-## Before starting (owner decisions)
+### Before starting (owner decisions)
 Open questions #3–5 are decided ([ADR-028](../Decisions/ADR-028-Repo-Name-and-License.md), [ADR-029](../Decisions/ADR-029-Email-Resend.md), [ADR-030](../Decisions/ADR-030-Stats-In-PostgreSQL.md)). Reuses are decided in [ADR-031](../Decisions/ADR-031-Approved-Reuses.md). #1 (platform) and #2 (domain) can wait until the deploy step.
 
-## Repo layout
+## Status
+Done 2026-11-09, except the deploy step, which moved to P8 ([ADR-042](../Decisions/ADR-042-Deploy-As-Phase-5.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)).
+
+## Steps
+### Repo layout
 ```
 FFCC/
   web/                 Next.js app (TypeScript)
@@ -21,7 +26,7 @@ FFCC/
   .env.example
 ```
 
-## Build order
+### Build order
 Each step ends with something runnable and tested.
 
 1. **Compose stack:** Postgres (pgvector image) + Redis in `docker-compose.yml`; `.env.example`.
@@ -42,7 +47,7 @@ Each step ends with something runnable and tested.
 16. **Deploy: moved to Phase 8** ([ADR-042](../Decisions/ADR-042-Deploy-As-Phase-5.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)). Original scope kept for then: owner picks the platform ([Open Questions](../Specs/Open-Questions.md) #1); managed Postgres + Redis; `deploy.yml` on merge to main (migrate, then roll out); domain + HTTPS; Google OAuth production credentials.
 17. **Docs:** update vault (any new ADRs, actual metrics), root README with screenshots (the live URL is added in P8).
 
-## Verification checklist
+## Verification
 - [x] `docker compose up` brings up all 5 services locally; `/health` is green on api. (verified 2026-11-09, plus the web health check)
 - [x] `alembic upgrade head` runs clean on an empty database. (verified 2026-11-09 by the compose `migrate` service)
 - [ ] Sign in with Google (and a magic link) works.

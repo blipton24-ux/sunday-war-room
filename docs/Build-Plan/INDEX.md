@@ -9,6 +9,7 @@ tags: [index, build-plan]
 - [P2 Build Plan](P2-Build-Plan.md): waivers, trades, live game day, step by step, with its checklist
 - [P3 Build Plan](P3-Build-Plan.md): the ESPN adapter, step by step, with its checklist
 - [P4 Build Plan](P4-Build-Plan.md): a machine-learning projection model (predict the stats with XGBoost, then score them), step by step
+- [P6 Build Plan](P6-Build-Plan.md): UI/UX overhaul: brand, theme and layout first, then one loop per screen
 - [Backtest Report](Backtest-Report.md): walk-forward accuracy and range calibration of projection model v1 (generated)
 - [ML Training Report](ML-Training-Report.md): P4 step 5, each XGBoost target against a simple baseline, season by season 2022-2025 (generated)
 - [Missing Lines Check](Missing-Lines-Check.md): M-38, what a missing betting line does to model 2.0.0 and how close the estimate lands (generated)

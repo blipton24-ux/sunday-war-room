@@ -35,6 +35,15 @@ from app.model.ml.train import training_table
 from app.model.ml.walk_forward import RETRAIN_WEEKS, ml_walk_forward
 from app.model.projection import MODEL_VERSION
 from app.scripts import backtest
+from app.scripts.report_shape import shape_report
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = "Does the machine-learning model beat 1.0.0 in points on 2022-2025, under the ship rule?"
+USED_FOR = (
+    "Judged with the ship rule of "
+    "[ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md); the "
+    "ship call itself is [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md)."
+)
 
 FORMATS = ("half", "full", "standard")
 KEY = ["gsis_id", "season", "week"]
@@ -274,7 +283,7 @@ def render(paired: dict[str, pd.DataFrame], seasons: Sequence[int], first: int) 
         " · [Backtest Report](Backtest-Report.md) · "
         "[ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)",
     ]
-    return "\n".join(lines) + "\n"
+    return shape_report("\n".join(lines) + "\n", QUESTION, USED_FOR)
 
 
 def main() -> None:

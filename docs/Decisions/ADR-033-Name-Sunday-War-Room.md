@@ -2,10 +2,12 @@
 title: "ADR-033: The app is named Sunday War Room"
 date: 2026-11-08
 tags: [adr, product, brand]
-status: accepted
+status: superseded
 supersedes: ADR-028 (repo name only)
 ---
 # ADR-033: The app is named Sunday War Room
+
+> Superseded 2026-12-17 by [ADR-106](ADR-106-P6-Name-No-Huddle.md): the app is named No Huddle.
 
 ## Context
 The working name was **FFCC (Fantasy Football Command Center)**. With the Sunday War Room visual style chosen ([ADR-032](ADR-032-Visual-Sunday-War-Room-Style.md)), the owner chose to carry over that name and logo too.

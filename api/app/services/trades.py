@@ -240,10 +240,16 @@ _ideas_cache: OrderedDict[tuple[int, int, datetime | None, int], list[TradeIdea]
 
 
 async def trade_suggestions_view(
-    db: AsyncSession, league: League, m: LeagueMembership, max_loss_per_week: float
+    db: AsyncSession,
+    league: League,
+    m: LeagueMembership,
+    max_loss_per_week: float,
+    *,
+    ctx: LeagueTrades | None = None,
 ) -> TradeSuggestionsOut:
+    """`ctx`: the league's trade data when the caller already loaded it (Home)."""
     my_id = _my_team_id(m)
-    ctx = await load_league_trades(db, league)
+    ctx = ctx or await load_league_trades(db, league)
     if not ctx.points:
         return TradeSuggestionsOut(
             league_id=league.id, max_loss_per_week=max_loss_per_week, ideas=[], ready=False

@@ -9,7 +9,9 @@ status: accepted
 ## Context
 Hosting = rented computers that run the five containers 24/7 at a real web address. Deployment = putting a new version there (done by CD, [ADR-021](ADR-021-GitHub-CICD.md)). Explanation: [Hosting Options](../Concepts/Hosting-Options.md).
 
-## Options considered — merging a fix on Sunday morning
+## Options considered
+On the same example: merging a fix on Sunday morning
+
 ```
 1 Platform:        Actions green → platform deploys new images → live in ~2 min
 2 Vercel+platform: Vercel rebuilds web; platform redeploys api/worker → two dashboards
@@ -32,10 +34,10 @@ The owner narrowed it to these two. The deciding difference is **Docker image pa
 ## Decision
 All five services on **one container platform** with **managed PostgreSQL and Redis**. Production runs exactly the CI-tested images.
 
-## Open sub-question
+## Open questions
 Which platform (Railway, Render or Fly.io). Verify current pricing and **pgvector support** on its managed Postgres before the P1 deploy. Tracked in [Open Questions](../Specs/Open-Questions.md).
 
-## Possible future phase
+### Possible future phase
 Migrate to **AWS + Terraform** (infrastructure-as-code) using the same images.
 
 Related: [Hosting Options](../Concepts/Hosting-Options.md) · [ADR-020 Docker](ADR-020-Docker-Compose.md) · [ADR-021 CI/CD](ADR-021-GitHub-CICD.md)

@@ -149,7 +149,8 @@ def test_report_renders_every_target_and_season() -> None:
         )
     text = train_ml.render(pd.concat(parts, ignore_index=True), 2019, 60.0)
     assert "| WR | targets |" in text and "| WR | catch_rate |" in text
-    assert "## Change by test season" in text and "## Settings picked for 2022" in text
+    assert "### Change by test season" in text and "### Settings picked for 2022" in text
+    assert text.index("## Question") < text.index("## Method") < text.index("## Result")
     assert "of 2 |" in text
 
 

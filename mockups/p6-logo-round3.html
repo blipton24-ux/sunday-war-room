@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · logo final round</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--volt:#C8F031;--ink:#12140F;--lam:#EEF0EA;--gra2:#1B1E1A;--muted:#5B6157;--line:#D8DCD3}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Source Sans 3",sans-serif;background:var(--lam);color:var(--ink);padding-bottom:60px}
+  .bar{background:#0b0c0a;color:#EEF1EA;padding:18px 32px}
+  .bar h1{font:800 1.3rem "Schibsted Grotesk"} .bar p{color:#9AA196;margin-top:4px}
+  .fam{max-width:1700px;margin:26px auto 0;padding:0 32px}
+  .fam > h2{font:900 1.35rem "Schibsted Grotesk";margin-bottom:10px}
+  .row{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .v{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+  .v h3{font:800 1.05rem "Schibsted Grotesk";display:flex;gap:8px;align-items:center}
+  .v h3 span{font:800 .85rem "Schibsted Grotesk";background:var(--ink);color:var(--volt);border-radius:4px;padding:2px 7px}
+  .v p{color:var(--muted);font-size:.9rem;margin:2px 0 12px;min-height:2.5em}
+  .big{display:flex;gap:12px;align-items:flex-end;margin-bottom:12px}
+  .big .t{border-radius:10px;padding:12px;display:flex;gap:12px;align-items:flex-end}
+  .big .t.l{background:var(--lam)} .big .t.d{background:#101210}
+  .small{display:flex;flex-direction:column;gap:6px;font-size:.7rem;color:var(--muted);margin-left:auto;align-items:flex-end}
+  .small div{display:flex;gap:8px;align-items:center}
+  .ctx{display:grid;grid-template-columns:auto auto 1fr;gap:12px}
+  .home{width:150px;border-radius:14px;padding:12px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;align-content:start}
+  .home.l{background:linear-gradient(#dfe5ee,#cdd6e2)} .home.d{background:#151719}
+  .app{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.55rem}
+  .home.l .app{color:#222} .home.d .app{color:#ddd}
+  .ph{width:36px;height:36px;border-radius:9px}
+  .home.l .ph{background:#fff;opacity:.85} .home.d .ph{background:#3a3d42}
+  .side{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .tabbar{background:#dee1e6;border-radius:8px 8px 0 0;padding:6px 8px 0;display:flex;gap:4px}
+  .btab{background:#fff;border-radius:7px 7px 0 0;padding:7px 10px;display:flex;align-items:center;gap:7px;font-size:.75rem}
+  .btab.dk{background:#2b2d31;color:#ddd}
+  .hdr{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px}
+  .hdr.l{background:#fff;border:1px solid var(--line)} .hdr.d{background:var(--gra2);color:#EEF1EA}
+  .wm{font:800 1.02rem "Schibsted Grotesk";letter-spacing:-.01em;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="bar"><h1>No Huddle · logo final round</h1><p>Only 5 (hurry-up chevrons) and 8 (breaking the huddle). Four versions each, every one in both colorings: Volt tile with ink mark, and graphite tile with Volt mark. Shown big, at 48/32/16 px, on phone home screens, in a browser tab and in the header.</p></div>
+<div id="out"></div>
+<script>
+const V="#C8F031",I="#12140F";
+const tile=(bg,inner,edge)=>`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="${bg}"/>${edge?`<rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2a2e27" stroke-width="2"/>`:''}${inner}</svg>`;
+const P=(a,r,cx,cy)=>[cx+r*Math.cos(a*Math.PI/180),cy-r*Math.sin(a*Math.PI/180)];
+const marks=[
+ {f:"5",id:"5A",t:"Heavy chevrons",d:"Round 2's favourite: two thick chevrons, square ends. Clearest at 16 px.",
+  m:c=>`<path d="M13 15 L29 32 L13 49" fill="none" stroke="${c}" stroke-width="10" stroke-linejoin="miter"/><path d="M31 15 L47 32 L31 49" fill="none" stroke="${c}" stroke-width="10" stroke-linejoin="miter"/>`},
+ {f:"5",id:"5C",t:"Solid arrowheads",d:"Filled shapes instead of lines: heavier, more like a sports badge.",
+  m:c=>`<path d="M10 14 L24 14 L40 32 L24 50 L10 50 L26 32 Z" fill="${c}"/><path d="M28 14 L40 14 L56 32 L40 50 L28 50 L44 32 Z" fill="${c}"/>`},
+ {f:"5",id:"5D",t:"Fading tempo",d:"Three chevrons, the first two lighter: motion, the play getting faster.",
+  m:c=>`<path d="M8 19 L20 32 L8 45" fill="none" stroke="${c}" stroke-width="7" stroke-opacity=".35" stroke-linejoin="miter"/><path d="M22 17 L36 32 L22 47" fill="none" stroke="${c}" stroke-width="8" stroke-opacity=".65" stroke-linejoin="miter"/><path d="M37 15 L53 32 L37 49" fill="none" stroke="${c}" stroke-width="9.5" stroke-linejoin="miter"/>`},
+ {f:"5",id:"5E",t:"Chevrons off the line",d:"A yard line, then the chevrons burst past it: snap the ball, go.",
+  m:c=>`<rect x="9" y="12" width="4.5" height="40" fill="${c}"/><path d="M21 16 L35 32 L21 48" fill="none" stroke="${c}" stroke-width="9" stroke-linejoin="miter"/><path d="M37 16 L51 32 L37 48" fill="none" stroke="${c}" stroke-width="9" stroke-linejoin="miter"/>`},
+ {f:"8",id:"8C",t:"Three plus one",d:"Fewer, bigger dots: three in the huddle, one large dot breaking away. Holds at 16 px.",
+  m:c=>{const pts=[140,200,260].map(a=>P(a,11,27,36));const b=P(35,24,27,36);return pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="6.5" fill="${c}" fill-opacity=".5"/>`).join('')+`<circle cx="${b[0]}" cy="${b[1]}" r="9" fill="${c}"/>`}},
+ {f:"8",id:"8D",t:"Open ring",d:"The huddle as a ring with a gap; one dot has already left through it.",
+  m:c=>{const r=14,cx=26,cy=37,[x1,y1]=P(70,r,cx,cy),[x2,y2]=P(-10,r,cx,cy),b=P(30,27,cx,cy);
+   return `<path d="M${x1} ${y1} A${r} ${r} 0 1 0 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="7"/><circle cx="${b[0]}" cy="${b[1]}" r="7.5" fill="${c}"/>`}},
+ {f:"8",id:"8E",t:"Ring and chevron",d:"A mix of 5 and 8: the huddle ring opens and a chevron goes out of it.",
+  m:c=>{const r=13,cx=24,cy=32,[x1,y1]=P(45,r,cx,cy),[x2,y2]=P(-45,r,cx,cy);
+   return `<path d="M${x1} ${y1} A${r} ${r} 0 1 0 ${x2} ${y2}" fill="none" stroke="${c}" stroke-width="7"/><path d="M38 18 L52 32 L38 46" fill="none" stroke="${c}" stroke-width="8" stroke-linejoin="miter"/>`}},
+ {f:"8",id:"8F",t:"Huddle and dash",d:"Four dots in a tight square huddle; one dashes out with a short trail.",
+  m:c=>`${[[17,30],[29,30],[17,42],[29,42]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="${c}" fill-opacity=".5"/>`).join('')}<path d="M36 25 L44 20" stroke="${c}" stroke-width="3.5" stroke-linecap="round" stroke-opacity=".6"/><circle cx="49" cy="17" r="7" fill="${c}"/>`},
+];
+const sz=(svg,s)=>svg.replace('<svg ',`<svg width="${s}" height="${s}" `);
+const home=(svg,cls)=>`<div class="home ${cls}">${'<div class="app"><div class="ph"></div>App</div>'.repeat(4)}<div class="app">${sz(svg,36)}No Huddle</div><div class="app"><div class="ph"></div>App</div></div>`;
+const card=(k,coloring,label)=>{const s=coloring==="volt"?tile(V,k.m(I)):tile(I,k.m(V),true);
+ return `<div class="v"><h3><span>${k.id}${coloring==="volt"?"":" inv"}</span>${k.t} · ${label}</h3><p>${k.d}</p>
+ <div class="big"><div class="t l">${sz(s,110)}</div><div class="t d">${sz(s,110)}</div>
+ <div class="small"><div>48 ${sz(s,48)}</div><div>32 ${sz(s,32)}</div><div>16 ${sz(s,16)}</div></div></div>
+ <div class="ctx">${home(s,'l')}${home(s,'d')}<div class="side">
+  <div class="tabbar"><div class="btab">${sz(s,16)} No Huddle</div><div class="btab dk">${sz(s,16)} No Huddle</div></div>
+  <div class="hdr l">${sz(s,28)}<span class="wm">No Huddle</span></div>
+  <div class="hdr d">${sz(s,28)}<span class="wm">No Huddle</span></div></div></div></div>`};
+document.getElementById('out').innerHTML=["5","8"].map(f=>`<div class="fam"><h2>${f==="5"?"5 · Hurry-up chevrons":"8 · Breaking the huddle"}</h2>`+
+ marks.filter(k=>k.f===f).map(k=>`<div class="row" style="margin-bottom:18px">${card(k,"volt","Volt tile")}${card(k,"inv","graphite tile")}</div>`).join('')+`</div>`).join('');
+</script>
+</body>
+</html>

@@ -17,7 +17,7 @@ export function PreviewBanner() {
   return (
     <div
       role="status"
-      className="mx-auto mt-2 flex max-w-5xl items-center gap-3 rounded-[14px] bg-sea/15 px-4 py-2.5 text-sm text-sea"
+      className="mt-2 flex items-center gap-3 rounded-md border border-line bg-raised px-4 py-2.5 text-sm text-ink-mid"
     >
       <FlaskConical className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">

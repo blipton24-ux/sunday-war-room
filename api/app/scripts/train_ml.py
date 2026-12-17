@@ -27,6 +27,15 @@ from app.model.ml.data import ModelData, load_model_data
 from app.model.ml.features import SKILL
 from app.model.ml.targets import BY_POSITION, label, naive
 from app.model.ml.train import GRID, ModelSet, TrainingTable, save, train_all, training_table
+from app.scripts.report_shape import shape_report
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = "Does each XGBoost stat target beat a simple baseline, season by season?"
+USED_FOR = (
+    "Fed the choice of targets for the stats-then-score model "
+    "([ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md), P4 step "
+    "5)."
+)
 
 SETTINGS = ("max_depth", "min_child_weight", "colsample_bytree")
 
@@ -130,7 +139,7 @@ def render(results: pd.DataFrame, first: int, seconds: float) -> str:
         "[ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) · "
         "[Backtest Report](Backtest-Report.md)",
     ]
-    return "\n".join(lines) + "\n"
+    return shape_report("\n".join(lines) + "\n", QUESTION, USED_FOR)
 
 
 async def _load(seasons: list[int]) -> ModelData:

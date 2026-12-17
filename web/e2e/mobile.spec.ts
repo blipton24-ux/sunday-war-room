@@ -6,7 +6,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const SCREENS: [path: string, heading: RegExp][] = [
-  ["/", /^Week 9$/],
+  ["/", /^Home$/],
   ["/lineup", /^Lineup$/],
   ["/matchup", /^Matchup$/],
   ["/accuracy", /^Accuracy$/],
@@ -47,25 +47,22 @@ test.describe("phone layout", () => {
     });
   }
 
-  // Backlog U-13: the league name used to spill out of its button and run under the week stepper.
+  // ADR-112: the score strip on top, the title with the week switcher, the league underneath.
+  // Lineup, not Home: Home has no week switcher (ADR-121).
   for (const width of [390, 360]) {
-    test(`the header's league name stays clear of the week stepper at ${width}px`, async ({ page }) => {
+    test(`the score strip and the title row fit at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
-      const header = page.locator("header");
-      const league = header.getByRole("button", { name: /Fixture League/ });
-      await expect(league).toBeVisible();
-      const menu = (await league.boundingBox())!;
-      const stepper = (await header.getByRole("button", { name: "Previous week" }).boundingBox())!;
-      expect(menu.x + menu.width, "league button ends before the stepper starts").toBeLessThanOrEqual(stepper.x + 1);
-      // Its text lines stay inside the button, and the sync line is a single line.
-      for (const part of [league.locator("b"), league.locator("small")]) {
-        const box = (await part.boundingBox())!;
-        expect(box.x + box.width).toBeLessThanOrEqual(menu.x + menu.width + 1);
-      }
-      expect((await league.locator("small").boundingBox())!.height).toBeLessThan(20);
+      await page.goto("/lineup");
+      const strip = page.locator("header");
+      await expect(strip.getByText("You", { exact: true })).toBeVisible();
+      await expect(strip.getByText("LIVE")).toBeVisible();
+      await expect(strip.getByRole("img", { name: /chance to win/ })).toBeVisible();
+      const title = (await page.getByRole("heading", { name: "Lineup", level: 1 }).boundingBox())!;
+      const stepper = (await page.getByRole("button", { name: "Previous week" }).boundingBox())!;
+      expect(title.x + title.width, "title ends before the week switcher").toBeLessThanOrEqual(stepper.x + 1);
+      await expect(page.locator("main").getByText(/^Fixture League/).first()).toBeVisible();
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-      await shot(page, `phone-header-${width}`);
+      await shot(page, `phone-shell-${width}`);
     });
   }
 
@@ -77,13 +74,14 @@ test.describe("phone layout", () => {
     const viewport = page.viewportSize()!;
     expect(box.y + box.height).toBeGreaterThanOrEqual(viewport.height - 1); // pinned to the bottom
     expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
-    for (const name of ["Home", "Lineup", "Matchup", "Chat"]) {
+    for (const name of ["Home", "Lineup", "Matchup"]) {
       const tab = await size(page, name, "link", nav);
       expect(tab.height, `${name} tab height`).toBeGreaterThanOrEqual(MIN_TOUCH);
       expect(tab.width, `${name} tab width`).toBeGreaterThanOrEqual(MIN_TOUCH);
     }
     const more = await size(page, "More", "button", nav);
     expect(more.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    await expect(nav.getByRole("link", { name: "Chat" })).toHaveCount(0); // hidden until P5 (ADR-097)
   });
 
   test("tapping a tab changes screens and highlights it", async ({ page }) => {
@@ -95,26 +93,26 @@ test.describe("phone layout", () => {
     await expect(page).toHaveURL(/\/matchup$/);
   });
 
-  test("More opens a menu with Rankings, Waivers, Trades and Accuracy", async ({ page }) => {
+  test("More opens the other screens, the league switcher, refresh and sign out", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "More" }).tap();
-    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy"]) {
+    await expect(page.getByRole("menuitem", { name: /Fixture League\s*synced/ })).toBeVisible(); // ADR-115
+    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy", "Settings", "Refresh league", "Sign out"]) {
       await expect(page.getByRole("menuitem", { name })).toBeVisible();
     }
     await page.getByRole("menuitem", { name: "Accuracy" }).tap();
     await expect(page).toHaveURL(/\/accuracy$/);
   });
 
-  test("the header fits and every control is big enough to tap", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
+  test("the top of the screen fits and every control is big enough to tap", async ({ page }) => {
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeVisible();
     const viewport = page.viewportSize()!;
     const controls: [string, "button" | "link"][] = [
-      ["Fixture League", "button"],
+      ["No Huddle, home", "link"],
       ["Previous week", "button"],
+      ["Week 9", "button"],
       ["Next week", "button"],
-      ["Refresh league", "button"],
-      ["Switch to light theme", "button"],
     ];
     for (const [name, role] of controls) {
       const box = await size(page, name, role);
@@ -187,11 +185,25 @@ test.describe("a small phone (360 px wide)", () => {
   }
 
   test("the header controls all stay on screen", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
-    for (const name of ["Refresh league", "Next week"]) {
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeVisible();
+    for (const name of ["Previous week", "Next week"]) {
       const box = await size(page, name);
       expect(box.x + box.width).toBeLessThanOrEqual(360);
     }
   });
+});
+
+// ADR-105: 200% zoom on a 640 px window leaves 320 CSS px; every screen must reflow, not scroll sideways.
+test.describe("200% zoom (320 CSS px wide)", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const [path, heading] of SCREENS) {
+    test(`${path} reflows`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
 });

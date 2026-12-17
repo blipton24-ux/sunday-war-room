@@ -105,7 +105,7 @@ export default function SettingsPage() {
           </SecondaryButton>
           <ConfirmDialog
             title="Delete your account?"
-            description="This removes your account, your connected platforms (including any saved ESPN sign-in) and the leagues you follow from Sunday War Room. Your leagues on Sleeper and ESPN are not touched. This can't be undone."
+            description="This removes your account, your connected platforms (including any saved ESPN sign-in) and the leagues you follow from No Huddle. Your leagues on Sleeper and ESPN are not touched. This can't be undone."
             confirmLabel="Delete account"
             busy={deleteAccount.isPending}
             onConfirm={() =>
@@ -119,7 +119,7 @@ export default function SettingsPage() {
               })
             }
             trigger={
-              <button className="min-h-11 rounded-[14px] px-4 text-sm font-semibold text-bad hover:bg-bad/10">
+              <button className="min-h-11 rounded-md px-4 text-sm font-semibold text-bad hover:bg-bad/10">
                 Delete account
               </button>
             }
@@ -238,7 +238,7 @@ function LeagueSettings({ league }: { league: Schemas["LeagueOut"] }) {
             { onSuccess: () => toast("Team saved") },
           )
         }
-        className="mt-1 min-h-11 w-full rounded-xl bg-overlay px-3 text-sm outline-none"
+        className="mt-1 min-h-11 w-full rounded-md border border-line bg-raised px-3 text-sm"
       >
         <option value="" disabled>
           {teams.data ? "Choose your team" : "Loading teams…"}
@@ -259,9 +259,9 @@ function ThemePicker() {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
   const options = [
-    ["dark", "Dark"],
-    ["light", "Light"],
     ["system", "Match my phone"],
+    ["light", "Light"],
+    ["dark", "Dark"],
   ] as const;
   return (
     <div className="inline-flex gap-1 rounded-full bg-raised p-1" role="radiogroup" aria-label="Theme">
@@ -273,7 +273,7 @@ function ThemePicker() {
           onClick={() => setTheme(value)}
           className={cn(
             "min-h-10 rounded-full px-3.5 text-sm font-semibold text-ink-lo",
-            mounted && theme === value && "bg-high text-ink",
+            mounted && theme === value && "bg-brand text-on-brand",
           )}
         >
           {label}

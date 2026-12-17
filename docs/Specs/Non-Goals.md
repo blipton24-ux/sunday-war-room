@@ -5,8 +5,10 @@ tags: [spec, product]
 ---
 # Non-Goals
 
+## Purpose
 Things Sunday War Room deliberately does **not** do. Each keeps scope, risk or legal exposure down.
 
+## The list
 - **No writes to any platform.** No lineup changes, waiver claims, trades or messages sent to Sleeper/ESPN/Yahoo. Sunday War Room recommends; the user acts in their platform's app.
 - **No betting or daily fantasy (DFS) features.** Season-long leagues only.
 - **No native app-store apps** in v1 ([ADR-010](../Decisions/ADR-010-PWA.md)).
