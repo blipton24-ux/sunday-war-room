@@ -160,6 +160,27 @@ test.describe("phone layout", () => {
     await expect(sheet).toHaveCount(0);
   });
 
+  // Regression: ISSUE-006 — found by /qa on 2026-12-18. A short drag that did not close the sheet
+  // restarted its slide-up entrance, so it dropped to the bottom and rose again.
+  test("a short drag on the sheet snaps back without replaying the entrance", async ({ page }) => {
+    await page.goto("/lineup");
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    await expect.poll(() => sheet.evaluate((e) => e.getAnimations().length)).toBe(0);
+    const top = (await sheet.boundingBox())!.y;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x: 120, y }] });
+    await touch("touchStart", top + 10);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", top + 10 + i * 5); // 30px: under the 90px close line
+    await touch("touchEnd");
+    await expect(sheet).toBeVisible();
+    // The snap-back is a short transform transition, never the 300px slide-up animation.
+    await expect.poll(async () => (await sheet.boundingBox())!.y, { timeout: 1500 }).toBeLessThanOrEqual(top + 1);
+    expect(await sheet.evaluate((e) => e.getAnimations().some((a) => "animationName" in a))).toBe(false);
+  });
+
   test("the call's Open Sleeper button is easy to tap", async ({ page }) => {
     await page.goto("/lineup");
     const open = page.getByRole("link", { name: /Open Sleeper/ });
