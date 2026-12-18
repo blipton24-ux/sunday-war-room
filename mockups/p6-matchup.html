@@ -70,7 +70,7 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .big{font:900 2.6rem "Schibsted Grotesk";letter-spacing:-.02em;line-height:1}
 .pj{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .gbar{height:8px;border-radius:4px;background:var(--track);overflow:hidden;margin-top:12px}
-.gbar i{display:block;height:100%;background:var(--brand);box-shadow:inset -1.5px 0 0 var(--brand-ink)}
+.gbar i{display:block;height:100%;background:var(--brand);border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--brand-ink)}
 .gft{display:flex;justify-content:space-between;align-items:baseline;margin-top:6px;font-variant-numeric:tabular-nums}
 .gft b{font:900 1.05rem "Schibsted Grotesk"} .gft span{font-size:.8rem;color:var(--muted)}
 .need{margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font:800 1rem "Schibsted Grotesk";display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -96,8 +96,9 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .v3 .sc2{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .v3 .sl{display:flex;align-items:baseline;gap:8px}
 .v3 .sl .tn{flex:1;font-size:.86rem}
-.v3 .sl b{font:900 1.35rem "Schibsted Grotesk";letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.v3 .sl .pj{width:62px;text-align:right}
+.v3 .sl b{font:900 1.45rem "Schibsted Grotesk";letter-spacing:-.02em}
+.v3 .sl .nm{flex:1;min-width:0;line-height:1.15}
+.v3 .sl .nm .tn{font-size:.86rem}
 
 /* head to head rows */
 .lbl{font:700 .84rem "Source Sans 3";color:var(--muted);margin:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
@@ -179,7 +180,7 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .dside .lgb small{display:block;color:var(--muted);font-size:.72rem}
 .dmain{flex:1;display:flex;flex-direction:column;min-width:0}
 .dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:0 24px}
-.dstrip .g{max-width:640px;padding-left:0;padding-right:0}
+.dstrip .g{max-width:640px;padding-left:0;padding-right:0;border-bottom:0}
 .dbody{flex:1;overflow:auto;padding:18px 24px;display:grid;grid-template-columns:minmax(0,640px) 340px;gap:24px;align-content:start}
 </style>
 </head>
@@ -218,8 +219,13 @@ function whoCell(p, right) {
   return `<div class="who${right?" r":""}"><b>${p.n}</b><span>${right?"":chip(p.t)}${opp}${p.ball?' <i class="ball" aria-label="has the ball">●</i>':""}${right?chip(p.t):""}</span></div>`;
 }
 const say = (p) => !p ? "empty" : `${p.full} ${p.st[0]==="bye"?"on bye":f1(p.st[1])+", "+(p.st[0]==="live"?p.st[2]:p.st[0]==="fin"?"final":"projected")}`;
+// Leader: projections only when neither has played; otherwise points so far (upcoming = 0).
+const started = (p) => p && (p.st[0] === "live" || p.st[0] === "fin");
+const score = (p, proj) => !p || p.st[0] === "bye" ? -1 : proj || started(p) ? p.st[1] : 0;
 function h2hRow(slot, a, b) {
-  const la = pts(a) > pts(b), lb = pts(b) > pts(a);
+  const proj = !started(a) && !started(b);
+  const sa = score(a, proj), sb = score(b, proj);
+  const la = sa > sb && (proj || started(a)), lb = sb > sa && (proj || started(b));
   return `<div class="hr" aria-label="${slot}: ${say(a)}, against ${say(b)}">${whoCell(a)}${numCell(a, la)}<span class="slot" style="background:${POS[slot]}">${slot}</span>${numCell(b, lb, true)}${whoCell(b, true)}</div>`;
 }
 const h2h = (rows) => `<div class="h2h">${rows.map(r => h2hRow(...r)).join("")}</div>`;
@@ -255,8 +261,8 @@ const LEAGUE = [
   ["Third Down Dads","64.0","Waiver Kings","71.2","LIVE",44],
   ["Red Zone","49.0","Sunday Scaries","62.4","LIVE",39]
 ];
-const league = (rows, title="Around the league") => `<div class="lbl">${title}<span>Week 14</span></div><div class="lg">${rows.map(([a,as,b,bs,tag,p]) =>
-  `<div class="lr" role="button" aria-label="${a} ${as} against ${b} ${bs}, ${tag.toLowerCase()}${p!=null?`, ${a} ${p}% to win`:""}"><div><div class="tm${+as>=+bs?" lead":""}"><b>${a}</b><em>${as}</em></div><div class="tm${+bs>+as?" lead":""}"><b>${b}</b><em>${bs}</em></div></div><div class="st"><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span>${p!=null?`<small>${p}%</small>`:""}</div><span class="gt">›</span></div>`).join("")}</div>`;
+const league = (rows, title="Around the league", wk="Week 14") => `<div class="lbl">${title}<span>${wk}</span></div><div class="lg">${rows.map(([a,as,b,bs,tag,p]) =>
+  `<div class="lr" role="button" aria-label="${a} ${as} against ${b} ${bs}, ${tag.toLowerCase()}${p!=null?`, ${a} ${p}% to win`:""}"><div><div class="tm${+as>+bs?" lead":""}"><b>${a}</b><em>${as}</em></div><div class="tm${+bs>+as?" lead":""}"><b>${b}</b><em>${bs}</em></div></div><div class="st"><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span>${p!=null?`<small>${p}%</small>`:""}</div><span class="gt">›</span></div>`).join("")}</div>`;
 
 // ---- the strip: slim (ADR-112) and grown (ADR-129), three looks
 const slim = (a, b, tag, pct, an="You", bn="Riverside") => `<div class="strip" role="button" aria-label="Matchup: ${an} ${a}, ${bn} ${b}${pct!=null?`, ${pct}% to win`:""}"><div class="r"><div class="tile">${logo}</div><div class="sc"><small>${an}</small><b>${a}</b></div>${b!=null?`<div class="sc"><small>${bn}</small><b>${b}</b></div>`:""}<span style="flex:1"></span><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span>${pct!=null?`<span class="pct">${pct}%</span>`:""}</div>${pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div>`:'<div style="height:8px"></div>'}</div>`;
@@ -281,7 +287,7 @@ function grown(s) {
     mid = `<div class="v2">${ln(a, lead)}${ln(b, !lead)}${bar}${foot}</div>`;
   } else {
     const ch = s.tag === "FINAL" ? `<div class="ch"><div class="big result ${s.won?"w":"l"}" style="font-size:2.2rem">${s.won?"Won":"Lost"}</div><small>by ${s.by}</small></div>` : `<div class="ch"><div class="big">${s.pct}%</div><small>to win</small></div>`;
-    const sl = (t) => `<div class="sl">${av(t)}<span class="tn">${t.name}</span><b>${t.score}</b><span class="pj">proj ${t.proj}</span></div>`;
+    const sl = (t) => `<div class="sl" style="align-items:center">${av(t)}<div class="nm"><div class="tn">${t.name}</div><div class="pj">proj ${t.proj}</div></div><b>${t.score}</b></div>`;
     mid = `<div class="v3"><div class="wrap">${ch}<div class="sc2">${sl(a)}${sl(b)}</div></div>${bar}${s.tag==="FINAL"?"":""}</div>`;
   }
   return `<div class="strip g" role="button" aria-label="${label}">${hd}${mid}${need}</div>`;
@@ -332,7 +338,7 @@ function render() {
     `<div class="ver"><h3>Week 13, final</h3><p>"Won by 68.4" where the win chance was; no separate result line. Rows show final points.</p>${phone(grown(S_FIN()), head("Week 13") + `<div class="lbl">Starters</div>` + h2h(rowsOf(F, KEYS)) + fold("29.4","31.0",false) + unscored, {time:"Tue 9:41"})}</div>` +
     `<div class="ver"><h3>Week 15, first-round bye</h3><p>No game for you: one plain line, then the playoff games lead. The strip stays slim with your projected total.</p>${phone(slim("118.2",null,"PROJ",null),
       head("Week 15") + `<div class="plain"><b>No game for you this week</b><span>First-round bye. You play the lower seed left in Week 16.</span></div>` +
-      league([["Office Guy","0.0","Red Zone","0.0","PROJ",55],["Fixture Five","0.0","Hail Marys","0.0","PROJ",62]], "Playoffs, round 1"), {time:"Sun 11:02"})}</div>`;
+      league([["Office Guy","131.6","Red Zone","124.9","PROJ",55],["Fixture Five","128.3","Hail Marys","117.0","PROJ",62]], "Playoffs, round 1 (projected)", "Week 15"), {time:"Sun 11:02"})}</div>`;
   const O = { QB:[pl("J. Allen","Josh Allen","BUF","@NE",["live",17.9,"3rd 1:15"]), pl("L. Jackson","Lamar Jackson","BAL","vs NYG",["live",15.0,"3rd 0:48"],true)],
     RB1:[pl("J. Gibbs","Jahmyr Gibbs","DET","vs GB",["up",19.4,"8:20"]), pl("D. Henry","Derrick Henry","BAL","vs NYG",["live",16.2,"3rd 0:48"])],
     RB2:[pl("K. Williams","Kyren Williams","LAR","@SF",["up",14.1,"4:25"]), pl("J. Jacobs","Josh Jacobs","GB","vs CHI",["live",11.7,"3rd 4:12"])],
