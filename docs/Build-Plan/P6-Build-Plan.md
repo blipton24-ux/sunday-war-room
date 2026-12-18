@@ -22,7 +22,7 @@ Each step is one loop run. A screen's step includes every button, its phone and 
 - [ ] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Built 2026-12-17 (ADR-122: one `/home` endpoint). Reviewed (/code-review, /simplify; best call made close calls only) and tested (/qa: 0 issues, phone and desktop, both themes) 2026-12-17. Next: Ship. Backlog: U-04, U-07, U-21, U-23
 - [ ] 3. **Lineup**. Backlog: U-18, U-04
 - [ ] 4. **Matchup**. Backlog: U-08, U-07
-- [ ] 5. **Waivers**
+- [ ] 5. **Waivers**: shaped and decided 2026-12-18 ([Waivers screen spec](../Specs/Waivers-Screen.md), ADR-140, ADR-141): one call first, Rest of season / This week kept, bench upgrades at 1+ pt/wk keeping a backup RB and WR, lineup adds at 0.5+ pt/wk. Designed 2026-12-18 (ADR-142 no middle dots, ADR-143: Volt call card, number columns, player sheet on desktop). Next: Build, after the Lineup step's player sheet reaches `p6-ui`. Backlog: U-28 (middle dots on Home and Waivers)
 - [ ] 6. **Trades** (ideas and the analyzer)
 - [ ] 7. **Rankings**
 - [ ] 8. **Accuracy**. Backlog: U-02, U-17
