@@ -38,7 +38,10 @@ export function PlayerRow({
     <button
       type="button"
       onClick={() => onOpen(player)}
-      aria-haspopup="dialog"
+      // Phone: the row opens a dialog. Desktop (`selected` is set): it picks the player shown in
+      // the side panel, so it says which one is shown instead.
+      aria-haspopup={selected === undefined ? "dialog" : undefined}
+      aria-current={selected || undefined}
       className={cn(
         "flex min-h-[58px] w-full items-center gap-3 px-3 py-[9px] text-left transition-colors hover:bg-overlay",
         selected && "bg-overlay shadow-[inset_3px_0_0_var(--ink-hi)]",

@@ -100,7 +100,7 @@ function Roster({
           key={p.player_id}
           player={p}
           tag={tags.get(p.player_id)}
-          selected={selected === p.player_id}
+          selected={selected === undefined ? undefined : selected === p.player_id}
           onOpen={onOpen}
         />
       ))}

@@ -57,7 +57,7 @@ export function CallCard({
             <span className="relative -top-[3px] min-w-[42px] shrink-0 rounded-sm border-[1.5px] border-on-brand px-1 py-0.5 text-center font-display text-[0.7rem] font-extrabold">
               {slotLabel(l.slot)}
             </span>
-            <h3 className="min-w-0 flex-1 font-display text-[1.3rem] font-extrabold leading-[1.18] tracking-[-0.01em]">
+            <h3 className="min-w-0 flex-1 font-display text-[1.3rem] font-extrabold leading-[1.18] tracking-[-0.01em] [overflow-wrap:anywhere]">
               Start {lastName(l.swap.player_in.name)}
               {l.swap.player_out && (
                 <>

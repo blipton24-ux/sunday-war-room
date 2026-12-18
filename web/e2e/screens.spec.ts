@@ -91,6 +91,10 @@ test.describe("Lineup", () => {
   test("desktop opens the right column on the player the call starts (ADR-128)", async ({ page }) => {
     await page.goto("/lineup");
     await expect(sheetOf(page, /Harris/)).toBeVisible();
+    // Regression: ISSUE-004 — the row shown in the panel says so, and rows don't claim a dialog.
+    const shown = page.getByRole("button", { name: /Harris/ });
+    await expect(shown).toHaveAttribute("aria-current", "true");
+    await expect(shown).not.toHaveAttribute("aria-haspopup", /./);
   });
 
   test("desktop: the player card scrolls on its own, beside the lineup", async ({ page }) => {
