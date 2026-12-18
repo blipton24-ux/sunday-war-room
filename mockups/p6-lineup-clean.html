@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · clean-table preview · Lineup final (P6 step 3)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--track:#E3E6DE}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--track:#2E332B}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text);padding-bottom:120px}
+[data-theme=dark] body{background:#050605}
+::selection{background:#C8F031;color:#12140F}
+.top{position:sticky;top:0;z-index:20;background:#0b0c0a;color:#EEF1EA;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font:800 1.1rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem;max-width:760px}
+.seg{margin-left:auto;display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:36px}
+.seg button.on{background:#C8F031;color:#12140F}
+.group{padding:28px 28px 0}
+.group>h2{font:800 1.25rem "Schibsted Grotesk";color:#12140F;margin-bottom:4px}
+[data-theme=dark] .group>h2{color:#EEF1EA}
+.group>p.lede{color:#3d423a;max-width:900px;margin-bottom:18px}
+[data-theme=dark] .group>p.lede{color:#9AA196}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.ver{width:390px}
+.ver>h3{font:800 1rem "Schibsted Grotesk";color:#12140F;margin-bottom:2px}
+[data-theme=dark] .ver>h3{color:#EEF1EA}
+.ver>p{font-size:.86rem;color:#3d423a;margin-bottom:10px;min-height:56px}
+[data-theme=dark] .ver>p{color:#9AA196}
+
+/* phone shell (same as Home) */
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font:700 .95rem "Source Sans 3";color:var(--text);background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 0}
+.strip .r{display:flex;align-items:center;gap:12px;height:44px}
+.tile{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;line-height:1}
+.sc small{font-size:.68rem;color:var(--muted);font-weight:600}
+.sc b{font:900 1.15rem "Schibsted Grotesk";letter-spacing:-.02em}
+.tag{font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid var(--line);color:var(--muted);border-radius:4px;padding:1px 5px}
+.tag.live{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}
+.pct{font:900 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--track);margin:6px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.body{flex:1;overflow-y:auto;padding:14px 16px 24px}
+.body::-webkit-scrollbar{width:0}
+.tr{display:flex;align-items:center;justify-content:space-between}
+.title{font:800 1.5rem "Schibsted Grotesk";letter-spacing:-.01em}
+.wk{display:flex;align-items:center;gap:2px;font:800 1rem "Schibsted Grotesk"}
+.wk span{color:var(--muted);font-weight:400;width:44px;height:44px;display:grid;place-items:center;font-size:1.2rem}
+.note{font-size:.84rem;color:var(--muted);margin:0 0 14px}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:8px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 .72rem "Source Sans 3";color:var(--muted)}
+.tabs i{width:44px;height:26px;border-radius:13px;display:grid;place-items:center}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand)}
+.tabs svg{width:18px;height:18px}
+
+/* lineup parts */
+.lbl{font:700 .84rem "Source Sans 3";color:var(--muted);margin:18px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.pr{display:flex;gap:11px;padding:9px 12px;align-items:center;min-height:58px}
+.pr+.pr{border-top:1px solid var(--line)}
+.av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .78rem "Schibsted Grotesk";color:#fff;position:relative}
+.av em{position:absolute;left:-4px;bottom:-3px;font:800 .5rem "Schibsted Grotesk";font-style:normal;padding:1px 3px;border-radius:3px;color:#12140F}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-weight:700;font-size:.95rem;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tx span{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);line-height:1.3;margin-top:2px}
+.chip{font:800 .62rem "Schibsted Grotesk";color:#fff;border-radius:3px;padding:1px 4px;line-height:1.3}
+.num{text-align:right;flex:none;line-height:1.1}
+.num b{display:block;font:700 1.02rem "Source Sans 3";font-variant-numeric:tabular-nums}
+.num small{display:block;font-size:.72rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.num.live b{font-weight:800}
+.vt{font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid currentColor;border-radius:4px;padding:1px 5px;white-space:nowrap;flex:none}
+.vt.good{color:var(--good)} .vt.bad{color:var(--bad)} .vt.close{color:var(--close)}
+.lock{width:14px;height:14px;color:var(--muted);flex:none}
+.dim .tx b{color:var(--muted)}
+
+/* the call (V1 lines) */
+.call{background:var(--brand);color:var(--on-brand);border-radius:10px;padding:14px 14px 14px}
+.call .k{display:flex;justify-content:space-between;align-items:baseline;font:700 .84rem "Source Sans 3";color:rgba(18,20,15,.78)}
+.call .k b{font:800 .84rem "Source Sans 3";color:var(--on-brand);font-variant-numeric:tabular-nums}
+.call .ln{display:flex;align-items:baseline;gap:10px;padding:9px 0;border-top:1px solid rgba(18,20,15,.16)}
+.call .k+.ln{border-top:0}
+.call .ln h3{flex:1;font:800 1.3rem "Schibsted Grotesk";letter-spacing:-.01em;line-height:1.18}
+.call .ln h3 s{color:rgba(18,20,15,.62);font-weight:700;text-decoration-thickness:2px}
+.call .ln .g{font:800 1.05rem "Source Sans 3";font-variant-numeric:tabular-nums}
+.call .why{display:block;font:600 .8rem "Source Sans 3";color:rgba(18,20,15,.72);margin-top:1px;letter-spacing:0}
+.call .ft{display:flex;align-items:center;gap:12px;margin-top:6px;padding-top:12px;border-top:1px solid rgba(18,20,15,.16)}
+.call .ft p{flex:1;font-size:.86rem;font-variant-numeric:tabular-nums;color:rgba(18,20,15,.78)}
+.call .ft p b{color:var(--on-brand)}
+.go{display:inline-flex;align-items:center;gap:6px;background:var(--on-brand);color:var(--brand);font:800 .9rem "Source Sans 3";border-radius:6px;padding:0 14px;height:44px;flex:none}
+.go svg{width:15px;height:15px}
+.checking .ln,.checking .k{opacity:.62}
+.spin{width:16px;height:16px;border:2.5px solid rgba(18,20,15,.25);border-top-color:var(--on-brand);border-radius:50%;flex:none}
+/* V2 faces */
+.call.faces .ln{align-items:center}
+.call .fc{display:flex;flex:none;align-items:center}
+.call .fc .av{width:30px;height:30px;font-size:.64rem;box-shadow:0 0 0 2px var(--brand)}
+.call .fc .av+.av{margin-left:-8px;opacity:.6}
+/* V3 wristband */
+.call.band .grid{display:grid;grid-template-columns:auto 1fr 1fr auto;column-gap:10px;row-gap:0;margin-top:8px}
+.call.band .grid>*{padding:8px 0;border-top:1px solid rgba(18,20,15,.16)}
+.call.band .grid .h{font:800 .72rem "Schibsted Grotesk";color:rgba(18,20,15,.7);border-top:0;padding-bottom:4px}
+.call.band .slot{font:800 .7rem "Schibsted Grotesk";align-self:center}
+.call.band .in{font:800 1.12rem "Schibsted Grotesk"}
+.call.band .out{font:700 1.12rem "Schibsted Grotesk";color:rgba(18,20,15,.62);text-decoration:line-through;text-decoration-thickness:2px}
+.call.band .gg{font:800 1rem "Source Sans 3";font-variant-numeric:tabular-nums;text-align:right}
+.call.band .tot{font:900 1.5rem "Schibsted Grotesk";letter-spacing:-.02em;margin-top:2px}
+
+/* quiet rows above the roster */
+.set{display:flex;gap:11px;align-items:center;padding:12px;min-height:58px}
+.ok{width:34px;height:34px;border-radius:50%;border:2px solid var(--good);color:var(--good);display:grid;place-items:center;flex:none}
+.ok svg{width:18px;height:18px;display:block}
+.set b{display:block;font:800 1.02rem "Schibsted Grotesk"}
+.set span{display:block;font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.adv{margin-top:8px}
+.adv .pr{align-items:flex-start;padding-top:11px;padding-bottom:11px}
+.adv .tx span{display:block}
+.result{display:flex;gap:11px;align-items:center;padding:12px}
+.result .res{font:900 .8rem "Schibsted Grotesk";color:var(--good);border:1.5px solid currentColor;border-radius:4px;padding:2px 6px}
+.result b{display:block;font:800 1.02rem "Schibsted Grotesk"}
+.result span{display:block;font-size:.84rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.unsc{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:.84rem;color:var(--muted);padding:0 2px;margin-top:10px}
+
+/* player sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:5}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:120px;z-index:6;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:8px 16px 24px;overflow:auto}
+.sheet.panel{position:static;border-radius:10px;border:1px solid var(--line);box-shadow:none;padding:16px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sh-h{display:flex;gap:12px;align-items:center}
+.sh-h .av{width:52px;height:52px;font-size:1rem}
+.sh-h h2{font:800 1.3rem "Schibsted Grotesk";letter-spacing:-.01em}
+.sh-h span{display:flex;gap:6px;align-items:center;font-size:.84rem;color:var(--muted);margin-top:2px}
+.proj{display:flex;align-items:baseline;gap:10px;margin:16px 0 4px}
+.proj b{font:900 2rem "Schibsted Grotesk";letter-spacing:-.02em}
+.proj span{font-size:.86rem;color:var(--muted)}
+.rb{position:relative;height:30px;margin:8px 0 2px}
+.rb .t{position:absolute;top:11px;left:0;right:0;height:8px;border-radius:4px;background:var(--raised);border:1px solid var(--line)}
+.rb .b{position:absolute;top:11px;height:8px;border-radius:4px;background:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand-ink)}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--muted);font-size:1.3rem}
+.x i{width:30px;height:30px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-style:normal}
+.rb .m{position:absolute;top:5px;width:3px;height:20px;border-radius:2px;background:var(--text)}
+.rbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rbl b{color:var(--text);font-weight:700}
+.sh-s{font:800 .95rem "Schibsted Grotesk";margin:18px 0 6px}
+.rs{display:flex;gap:10px;padding:8px 0;font-size:.9rem;line-height:1.35}
+.rs+.rs{border-top:1px solid var(--line)}
+.rs i{font-style:normal;font-weight:800;flex:none;width:14px}
+.rs i.u{color:var(--good)} .rs i.d{color:var(--bad)}
+.rs small{display:block;color:var(--muted);font-size:.8rem}
+.more{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:700;color:var(--brand-ink);border-top:1px solid var(--line);margin-top:12px}
+
+/* desktop */
+.desk{width:1280px;height:820px;background:var(--bg);display:flex;box-shadow:0 18px 40px rgba(0,0,0,.25);border-radius:10px;overflow:hidden}
+.side{width:240px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px}
+.side .wm{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.side a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.side a.on{background:var(--brand);color:var(--on-brand)}
+.side .lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-weight:600}
+.side .lgb small{display:block;color:var(--muted);font-size:.72rem}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 24px 0}
+.dbody{flex:1;overflow:auto;padding:22px 24px;display:grid;grid-template-columns:minmax(0,640px) 340px;gap:24px;align-content:start}
+.pr.sel{background:var(--raised);box-shadow:inset 3px 0 0 var(--text)}
+.call .ln{flex-wrap:wrap;row-gap:2px}
+.call .ln .main{flex:1;min-width:0;display:flex;gap:10px;align-items:baseline}
+.st{flex:none;min-width:42px;text-align:center;font:800 .7rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid var(--on-brand);color:var(--on-brand);border-radius:4px;padding:2px 4px;position:relative;top:-3px}
+.call .mv{display:flex;align-items:center;gap:6px;font:700 .92rem "Source Sans 3";margin-top:0;padding:6px 8px;border-radius:6px;background:rgba(18,20,15,.08)}
+.call .mv b{font-weight:800}
+.vt.mut{color:var(--muted)}
+.g5{position:relative;display:flex;gap:8px;align-items:flex-end;height:118px;padding-top:18px;border-bottom:1px solid var(--line)}
+.g5 .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.g5 .c b{font:700 .84rem "Source Sans 3";font-variant-numeric:tabular-nums;margin-bottom:3px}
+.g5 .c i{display:block;width:100%;max-width:40px;background:var(--muted);opacity:.8;border-radius:4px 4px 0 0}
+.g5 .pl{position:absolute;left:0;right:0;border-top:2px dashed var(--text);pointer-events:none}
+.g5 .pl span{position:absolute;right:0;top:-20px;font:700 .72rem "Source Sans 3";color:var(--text);background:var(--surface);padding:0 3px}
+.g5x{display:flex;gap:8px;margin-top:4px}
+.g5x span{flex:1;text-align:center;font-size:.72rem;color:var(--muted);line-height:1.25}
+
+/* clean-table look (preview, 2026-12-18): no boxed cards, plain rows under a heading rule */
+.list,.swap,.card,.rx,.rings{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.list,.swap{border-bottom:1px solid var(--line)!important}
+.card,.rx{padding-left:2px!important;padding-right:2px!important;border-bottom:1px solid var(--line)!important}
+.rings{border-bottom:1px solid var(--line)!important}
+.lbl,.seclbl{font:800 .9rem "Schibsted Grotesk"!important;color:var(--text)!important;border-bottom:1.5px solid var(--text);padding-bottom:6px;margin-bottom:0!important}
+.lbl span,.lbl a{font:700 .78rem "Source Sans 3"}
+.lbl span{color:var(--muted)}
+.it,.pr,.set,.result{padding-left:2px!important;padding-right:2px!important}
+.sheet.panel{background:none!important;border:0!important;border-radius:0!important;padding:0 2px!important}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Lineup · final look (V1 lines with slots)</h1><p>Week 14, Sunday 11:30 am, Fixture League. McConkey is out: the call starts Vaki in FLEX, which means moving Harris from FLEX to WR. Each line names the slot it changes. Scroll inside a phone for the rest of the roster.</p></div>
+<div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+
+<section class="group"><h2>Sunday 11:30 am: the call</h2><p class="lede">Left: two swaps, one needing a move. Right: the same page after tapping Open Sleeper and coming back.</p><div class="row" id="sun"></div></section>
+<section class="group"><h2>Set, then live</h2><p class="lede">After the change: "You're set". At 2:40 pm the early games are live and locked.</p><div class="row" id="path"></div></section>
+<section class="group"><h2>A finished week, and a tap on a player</h2><p class="lede">Week 13 with every game final; the player sheet opened from Sione Vaki's row.</p><div class="row" id="other"></div></section>
+<section class="group"><h2>Desktop · Sunday 11:30 am</h2><p class="lede">Main column as on the phone; the right column opens on the player the call starts.</p><div id="desktop"></div></section>
+
+<script>
+const TEAM = {GB:"#203731",PHI:"#004C54",JAX:"#006778",CIN:"#000000",LAC:"#002A5E",MIN:"#4F2683",CHI:"#0B162A",DET:"#0076B6",BAL:"#241773",BUF:"#00338D",CAR:"#101820"};
+const POS = {QB:"#FB7185",RB:"#34D399",WR:"#60A5FA",TE:"#FBBF24",FLEX:"#A3E635",K:"#C084FC",DEF:"#22D3EE",BN:"#D8DCD3"};
+const svg = {
+  logo:'<svg width="18" height="18" viewBox="0 0 64 64"><path fill="#12140F" d="M14 14h14l14 18-14 18H14l14-18z"/><path fill="#12140F" d="M32 14h10l14 18-14 18H32l14-18z" opacity=".9"/></svg>',
+  ext:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>',
+  lock:'<svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+};
+const av = (k, slot, cls="") => { const p = P[k]; return `<div class="av ${cls}" style="background:${TEAM[p.t]}">${p.i}${slot?`<em style="background:${POS[slot]}">${slot}</em>`:""}</div>`; };
+const chip = (t) => `<i class="chip" style="background:${TEAM[t]};font-style:normal">${t}</i>`;
+// row(key, slot, {tag, live, fin, sel})
+function row(k, slot, o={}) {
+  const p = P[k];
+  let num = `<div class="num"><b>${p.g==="Bye"?"–":p.p.toFixed(1)}</b><small>${p.g==="Bye"?"bye":"proj"}</small></div>`;
+  let game = p.g;
+  if (o.live) { num = `<div class="num live"><b>${o.live[0].toFixed(1)}</b><small>proj ${p.p.toFixed(1)}</small></div>`; game = o.live[1]; }
+  if (o.fin != null) { num = `<div class="num"><b>${o.fin.toFixed(1)}</b><small>proj ${(o.proj ?? p.p).toFixed(1)}</small></div>`; game = (o.game || p.g.split(" · ")[0]) + " · Final"; }
+  const tag = o.tag ? `<span class="vt ${o.tag[0]}">${o.tag[1]}</span>` : "";
+  const name = p.q && !o.fin && !o.live ? `${p.n} <span style="display:inline;color:var(--close);font-weight:700;font-size:.8rem">${p.q}</span>` : p.n;
+  return `<div class="pr${o.sel?" sel":""}${o.dim?" dim":""}">${av(k, slot)}<div class="tx"><b>${name}</b><span>${chip(p.t)}${game}${o.live||o.fin!=null?svg.lock:""}</span></div>${tag}${num}</div>`;
+}
+
+const strip = (a, b, tag, pct) => `<div class="r"><div class="tile">${svg.logo}</div><div class="sc"><small>You</small><b>${a}</b></div><div class="sc"><small>Team 4</small><b>${b}</b></div><span style="flex:1"></span><span class="tag ${tag==="LIVE"?"live":""}">${tag}</span><span class="pct">${pct}%</span></div><div class="bar"><i style="width:${pct}%"></i></div>`;
+
+function phone(content, o={}) {
+  return `<div class="phone"><div class="sb"><span>${o.time||"11:30"}</span><span>●●● ▮</span></div>
+  <div class="strip">${o.strip||strip("118.2","112.0","PROJ",54)}</div>
+  <div class="body"><div class="tr"><h1 class="title">Lineup</h1><div class="wk"><span>‹</span>${o.wk||"Week 14"}<span>›</span></div></div>
+  <p class="note">Fixture League</p>${content}</div>
+  <div class="tabs">
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11 12 4l8 7v9H4z"/></svg></i>Home</div>
+    <div class="on"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/></svg></i>Lineup</div>
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 5 14 14M19 5 5 19"/></svg></i>Matchup</div>
+    <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</div>
+  </div>${o.over||""}</div>`;
+}
+
+const P = {
+  love:{n:"Jordan Love",i:"JL",t:"GB",g:"vs CHI · 1:00",p:19.8},
+  saquon:{n:"Saquon Barkley",i:"SB",t:"PHI",g:"@DAL · 4:25",p:17.6},
+  etienne:{n:"Travis Etienne",i:"TE",t:"JAX",g:"vs TEN · 1:00",p:9.2},
+  chase:{n:"Ja'Marr Chase",i:"JC",t:"CIN",g:"vs PIT · 1:00",p:18.9},
+  mcconkey:{n:"Ladd McConkey",i:"LM",t:"LAC",g:"@KC · 4:25",p:0,out:true},
+  hock:{n:"T.J. Hockenson",i:"TH",t:"MIN",g:"vs ATL · 1:00",p:11.0,q:"Q · 70%"},
+  harris:{n:"Tre' Harris",i:"TH",t:"LAC",g:"@KC · 4:25",p:14.6},
+  bates:{n:"Jake Bates",i:"JB",t:"DET",g:"vs GB · 8:20",p:8.1},
+  ravens:{n:"Ravens",i:"BAL",t:"BAL",g:"vs NYG · 1:00",p:7.4},
+  vaki:{n:"Sione Vaki",i:"SV",t:"DET",g:"vs GB · 8:20",p:13.3},
+  irving:{n:"Bucky Irving",i:"BI",t:"TB",g:"vs NO · 1:00",p:11.0},
+  allen:{n:"Keenan Allen",i:"KA",t:"CHI",g:"Bye",p:0},
+  kincaid:{n:"Dalton Kincaid",i:"DK",t:"BUF",g:"@NE · 1:00",p:7.8},
+  shakir:{n:"Khalil Shakir",i:"KS",t:"BUF",g:"@NE · 1:00",p:9.1}
+};
+TEAM.TB = "#A71930";
+// McConkey: Out, so his projection shows as "out"
+const _row = row;
+row = (k, slot, o={}) => {
+  let h = _row(k, slot, o);
+  if (P[k].out && !o.fin) h = h.replace('<b>0.0</b><small>proj</small>', '<b>–</b><small>out</small>').replace(`<b>${P[k].n}</b>`, `<b>${P[k].n} <span style="display:inline;color:var(--bad);font-weight:700;font-size:.8rem">Out</span></b>`);
+  return h;
+};
+
+// The call: slot tag, the line, the reason, and the move this swap needs (LineupOut.moves).
+const SW = [
+  {slot:"FLEX", in:"vaki", out:"mcconkey", g:13.3, why:"McConkey is out", mv:["harris","FLEX","WR"]},
+  {slot:"RB", in:"irving", out:"etienne", g:1.8, why:"Irving's share of carries grew to 60%"}
+];
+const last = (k) => P[k].n.split(" ").slice(-1)[0];
+const foot = (checking) => checking
+  ? `<div class="ft"><span class="spin"></span><p><b>Checking Sleeper…</b> reading your lineup</p></div>`
+  : `<div class="ft"><p>Win chance <b>54% → 62%</b></p><a class="go">Open Sleeper ${svg.ext}</a></div>`;
+const CALL = (checking) => `<div class="call${checking?" checking":""}"><div class="k">The call<b>+15.1 pts</b></div>` +
+  SW.map(s => `<div class="ln" aria-label="${s.slot}: start ${P[s.in].n}, sit ${P[s.out].n}, gains ${s.g} points${s.mv?`. Then move ${P[s.mv[0]].n} from ${s.mv[1]} to ${s.mv[2]}`:""}">
+    <div class="main"><span class="st">${s.slot}</span><h3>Start ${last(s.in)}, sit <s>${last(s.out)}</s><span class="why">${s.why}</span></h3><span class="g">+${s.g.toFixed(1)}</span></div>
+    ${s.mv?`<div class="mv" style="margin-left:52px;flex-basis:100%">↳ Move <b>${last(s.mv[0])}</b> from ${s.mv[1]} to ${s.mv[2]}</div>`:""}</div>`).join("") + foot(checking) + `</div>`;
+const advice = `<div class="list adv"><div class="pr">${av("hock","TE")}<div class="tx"><b>Hockenson is questionable</b><span>70% to play. If he's out, swap in Kincaid before 11:30 AM.</span></div><span class="vt close">CLOSE</span></div></div>`;
+const setRow = (txt) => `<div class="list"><div class="set"><span class="ok">${svg.check}</span><div><b>You're set</b><span>${txt}</span></div></div></div>`;
+const unscored = `<div class="unsc"><span>Not counted: 2 of your league's scoring rules</span><span>›</span></div>`;
+
+const STARTERS_SUN = () => [
+  row("love","QB"), row("saquon","RB"), row("etienne","RB",{tag:["bad","SIT"]}), row("chase","WR"), row("mcconkey","WR",{tag:["bad","SIT"]}),
+  row("hock","TE",{tag:["close","CLOSE"]}), row("harris","FLEX",{tag:["mut","TO WR"]}), row("bates","K"), row("ravens","DEF")].join("");
+const BENCH_SUN = (sel) => [row("vaki","BN",{tag:["good","START"],sel}), row("irving","BN",{tag:["good","START"]}), row("shakir","BN"), row("kincaid","BN"), row("allen","BN")].join("");
+const roster = (s, b, total) => `<div class="lbl">Starters<span>${total}</span></div><div class="list">${s}</div><div class="lbl">Bench</div><div class="list">${b}</div>${unscored}`;
+const SUNDAY = (checking=false) => CALL(checking) + advice + roster(STARTERS_SUN(), BENCH_SUN(), "proj 102.6");
+
+const STARTERS_SET = () => [row("love","QB"), row("saquon","RB"), row("irving","RB"), row("chase","WR"), row("harris","WR"),
+  row("hock","TE",{tag:["close","CLOSE"]}), row("vaki","FLEX"), row("bates","K"), row("ravens","DEF")].join("");
+const BENCH_SET = () => [row("etienne","BN"), row("mcconkey","BN"), row("shakir","BN"), row("kincaid","BN"), row("allen","BN")].join("");
+const SET = () => setRow("Your best lineup is in. Projected 117.7 · win chance 62%") + advice + roster(STARTERS_SET(), BENCH_SET(), "proj 117.7");
+
+const LIVE = () => setRow("Nothing left to change. 5 starters still to play.") +
+  `<div class="lbl">Starters<span>45.5 so far</span></div><div class="list">${[row("love","QB",{live:[14.2,"3rd 4:12"]}), row("saquon","RB"), row("irving","RB",{live:[8.8,"3rd 6:40"]}), row("chase","WR",{live:[21.4,"3rd 4:12"]}), row("harris","WR"),
+  row("hock","TE",{live:[6.1,"3rd 9:50"]}), row("vaki","FLEX"), row("bates","K"), row("ravens","DEF",{live:[5.0,"3rd 0:48"]})].join("")}</div>
+  <div class="lbl">Bench</div><div class="list">${[row("etienne","BN",{live:[7.9,"4th 13:02"]}), row("mcconkey","BN"), row("shakir","BN",{live:[3.2,"3rd 6:30"]}), row("kincaid","BN",{live:[4.4,"3rd 6:30"]}), row("allen","BN")].join("")}</div>${unscored}`;
+
+const FIN = () => `<div class="list"><div class="result"><span class="res">WON</span><div><b>Final: you scored 152.4</b><span>Projected 141.0 · Won 152–84</span></div></div></div>` +
+  `<div class="lbl">Starters<span>152.4</span></div><div class="list">${[row("love","QB",{fin:24.1}),row("saquon","RB",{fin:21.0}),row("etienne","RB",{fin:6.2}),row("chase","WR",{fin:31.2}),row("mcconkey","WR",{fin:14.8,proj:13.4}),row("hock","TE",{fin:12.5}),row("allen","FLEX",{fin:18.3,proj:12.9,game:"vs MIN"}),row("bates","K",{fin:11.0}),row("ravens","DEF",{fin:13.3})].join("")}</div>` +
+  `<div class="lbl">Bench</div><div class="list">${[row("harris","BN",{fin:9.6}),row("vaki","BN",{fin:12.1}),row("shakir","BN",{fin:7.0})].join("")}</div>`;
+
+const SHEET = (panel) => `<div class="sheet${panel?" panel":""}">${panel?"":'<div class="grab"></div><a class="x" aria-label="Close"><i>×</i></a>'}
+  <div class="sh-h">${av("vaki","RB")}<div><h2>Sione Vaki</h2><span>${chip("DET")} RB · vs GB · Sun 8:20 pm</span></div></div>
+  <div class="proj"><b>13.3</b><span>points projected · his usual is 7.9</span></div>
+  <div class="rb"><div class="t"></div><div class="b" style="left:12%;width:64%"></div><div class="m" style="left:40%"></div></div>
+  <div class="rbl"><span>Bust <b>4.1</b></span><span>Proj <b>13.3</b></span><span>Boom <b>23.0</b></span></div>
+  <p style="font-size:.8rem;color:var(--muted);margin-top:4px">8 times in 10, he lands in this range.</p>
+  <div class="sh-s">Why 13.3</div>
+  <div class="rs"><i class="u">▲</i><div>Gibbs is out<small>Vaki took 14 of 19 carries when Gibbs missed week 11</small></div></div>
+  <div class="rs"><i class="u">▲</i><div>Detroit favored by 6.5<small>more running late in the game</small></div></div>
+  <div class="rs"><i class="d">▼</i><div>Few targets<small>2 a game this season</small></div></div>
+  <div class="sh-s" style="display:flex;justify-content:space-between;align-items:baseline">Last 5 games<span style="font:600 .8rem 'Source Sans 3';color:var(--muted)">avg 7.9 · week 10 was a bye</span></div>
+  <div role="img" aria-label="Last 5 games: Wk 8 vs TB 4.2 points; Wk 9 @MIN 6.8 points; Wk 11 vs JAX 18.4 points; Wk 12 @NYG 7.1 points; Wk 13 vs CHI 3.0 points. This week projected 13.3."><div class="g5"><div class="c" title="Wk 8 vs TB: 4.2 pts"><b>4.2</b><i style="height:19px"></i></div><div class="c" title="Wk 9 @MIN: 6.8 pts"><b>6.8</b><i style="height:31px"></i></div><div class="c" title="Wk 11 vs JAX: 18.4 pts"><b>18.4</b><i style="height:85px"></i></div><div class="c" title="Wk 12 @NYG: 7.1 pts"><b>7.1</b><i style="height:33px"></i></div><div class="c" title="Wk 13 vs CHI: 3.0 pts"><b>3.0</b><i style="height:14px"></i></div><div class="pl" style="bottom:61px"><span>this week 13.3</span></div></div><div class="g5x"><span>Wk 8<br>vs TB</span><span>Wk 9<br>@MIN</span><span>Wk 11<br>vs JAX</span><span>Wk 12<br>@NYG</span><span>Wk 13<br>vs CHI</span></div></div>
+  <div class="sh-s">News</div>
+  <div class="rs"><div>Expected to start with Gibbs out<small>Rotowire · 2h ago</small></div></div>
+  <a class="more">What these numbers mean <span>›</span></a></div>`;
+
+const STRIP_SUN = strip("102.6","112.0","PROJ",54);
+document.getElementById("sun").innerHTML =
+  `<div class="ver"><h3>The call</h3><p>Slot tag first. The move Vaki's swap needs sits under it: Harris goes from FLEX to WR so Vaki can take FLEX. Harris's row says "TO WR".</p>${phone(SUNDAY(),{strip:STRIP_SUN})}</div>` +
+  `<div class="ver"><h3>Back from Sleeper: checking</h3><p>The card dims and says "Checking Sleeper…" while the league refresh runs.</p>${phone(SUNDAY(true),{strip:STRIP_SUN})}</div>`;
+document.getElementById("path").innerHTML =
+  `<div class="ver"><h3>You're set</h3><p>Vaki in FLEX, Harris at WR, Irving at RB. The Questionable advice stays.</p>${phone(SET(),{strip:strip("117.7","112.0","PROJ",62),time:"11:34"})}</div>` +
+  `<div class="ver"><h3>2:40 pm, early games live</h3><p>Points so far, the clock and a lock; the projection goes small and grey.</p>${phone(LIVE(),{strip:strip("45.5","38.2","LIVE",66),time:"2:40"})}</div>`;
+document.getElementById("other").innerHTML =
+  `<div class="ver"><h3>Week 13, final</h3><p>One plain result line; final points with the projection grey.</p>${phone(FIN(),{wk:"Week 13",strip:strip("152.4","84.2","FINAL",100),time:"Tue 9:41"})}</div>` +
+  `<div class="ver"><h3>Tap a player: the sheet</h3><p>Slides up over Lineup; swipe down or Close to return. Scroll it for his last 5 games and news.</p>${phone(SUNDAY(),{strip:STRIP_SUN,over:'<div class="scrim"></div>'+SHEET(false)})}</div>`;
+document.getElementById("desktop").innerHTML = `<div class="desk"><aside class="side"><div class="wm"><div class="tile">${svg.logo}</div>No Huddle</div>
+  ${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map((n,i)=>`<a class="${i===1?'on':''}">${n}</a>`).join("")}
+  <div class="lgb">Fixture League<small>● synced 2m ago</small></div></aside>
+  <div class="dmain"><div class="dstrip"><div class="strip" style="border:0;padding:0">${STRIP_SUN.replace(/<div class="tile">.*?<\/div>/,"")}</div></div><div class="dbody">
+  <div><div class="tr"><h1 class="title">Lineup</h1><div class="wk"><span>‹</span>Week 14<span>›</span></div></div><p class="note">Fixture League</p>
+  ${CALL(false) + advice}<div class="lbl">Starters<span>proj 102.6</span></div><div class="list">${STARTERS_SUN()}</div>
+  <div class="lbl">Bench</div><div class="list">${BENCH_SUN(true)}</div>${unscored}</div>
+  <div>${SHEET(true)}</div></div></div></div>`;
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
+  document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b));
+});
+const q = new URLSearchParams(location.search);
+if (q.get("theme")) document.querySelector(`#theme button[data-t=${q.get("theme")}]`).click();
+</script>
+</body>
+</html>
