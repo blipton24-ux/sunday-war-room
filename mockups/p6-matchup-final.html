@@ -66,7 +66,7 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .g .hd .lgn{font:700 .84rem "Source Sans 3";color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .sw{display:flex;align-items:center;font:800 .95rem "Schibsted Grotesk";white-space:nowrap;margin-right:-12px}
 .sw a{width:36px;height:44px;display:grid;place-items:center;color:var(--muted);font-weight:400;font-size:1.2rem}
-.colh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 12px;min-height:40px;background:var(--raised);border-bottom:1px solid var(--line);font:800 .86rem "Schibsted Grotesk"}
+.colh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding:0 2px 6px;border-bottom:1.5px solid var(--text);font:800 .9rem "Schibsted Grotesk"}
 .colh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .colh span+span{text-align:right}
 .colh small{font:700 .76rem "Source Sans 3";color:var(--muted);margin-left:4px}
@@ -111,8 +111,8 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 /* head to head rows */
 .lbl{font:700 .84rem "Source Sans 3";color:var(--muted);margin:16px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
 .lbl:first-child{margin-top:4px}
-.h2h{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.hr{display:grid;grid-template-columns:minmax(0,1fr) auto 44px auto minmax(0,1fr);align-items:center;column-gap:6px;padding:0 10px;min-height:56px}
+.h2h{border-bottom:1px solid var(--line)}
+.hr{display:grid;grid-template-columns:minmax(0,1fr) 46px 40px 46px minmax(0,1fr);align-items:center;column-gap:8px;padding:0 2px;min-height:54px}
 .hr+.hr{border-top:1px solid var(--line)}
 .half{display:contents}
 .who{min-width:0;line-height:1.2}
@@ -121,17 +121,21 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .who.r{text-align:right} .who.r span{justify-content:flex-end}
 .who.wide{display:flex;align-items:center;gap:10px}
 .who.wide.r{justify-content:flex-end}
+.who.wide>div{flex:1;min-width:0}
+.who.wide.r>div{text-align:right}
 .who .pav{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .7rem "Schibsted Grotesk";color:#fff;margin:0;justify-content:center}
 .n{text-align:right;line-height:1.1;min-width:40px}
 .n.r{text-align:left}
-.n b{display:block;font:600 1.02rem "Source Sans 3";font-variant-numeric:tabular-nums;color:var(--muted)}
+.n b{display:block;font:600 1.05rem "Source Sans 3";font-variant-numeric:tabular-nums;color:var(--muted)}
 .n b.lead{font-weight:800;color:var(--text)}
+.n b.pj{font-weight:400}
+.n b.pj.lead{font-weight:600;color:var(--text)}
 .n small{display:block;font-size:.7rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.slot{justify-self:center;min-width:38px;text-align:center;font:800 .7rem "Schibsted Grotesk";letter-spacing:.02em;color:#12140F;border-radius:4px;padding:2px 4px}
+.slot{justify-self:center;text-align:center;font:800 .72rem "Schibsted Grotesk";letter-spacing:.04em;color:var(--muted)}
 .chip{font:800 .62rem "Schibsted Grotesk";color:#fff;border-radius:3px;padding:1px 4px;line-height:1.3;font-style:normal}
 .ball{color:var(--text);font-size:.6rem}
 .hr.empty .who b{color:var(--muted);font-weight:600}
-.fold{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-top:10px;font-weight:700}
+.fold{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 2px;border-bottom:1px solid var(--line);font-weight:700}
 .fold span{flex:1;font-weight:600;font-size:.86rem;color:var(--muted);font-variant-numeric:tabular-nums}
 .fold i{font-style:normal;color:var(--muted);font-size:1.1rem}
 .unsc{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:.84rem;color:var(--muted);padding:0 2px;margin-top:6px}
@@ -142,8 +146,8 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .back{display:flex;align-items:center;gap:6px;min-height:44px;font-weight:700;color:var(--brand-ink);margin:-6px 0 2px}
 
 /* around the league */
-.lg{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.lr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;padding:8px 12px;min-height:58px}
+.lg{border-bottom:1px solid var(--line)}
+.lr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:10px;padding:8px 2px;min-height:58px}
 .lr+.lr{border-top:1px solid var(--line)}
 .lr .tm{display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:8px;font-size:.88rem;line-height:1.35}
 .lr .tm small{font:700 .76rem "Source Sans 3";color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;align-self:center}
@@ -223,8 +227,8 @@ function numCell(p, lead, right) {
   if (!p) return `<div class="n${right?" r":""}"></div>`;
   const [k, v, d] = p.st;
   const val = k === "bye" ? "–" : f1(v);
-  const sub = k === "live" ? d : k === "fin" ? "Final" : k === "bye" ? "bye" : `proj · ${d}`;
-  return `<div class="n${right?" r":""}"><b class="${lead?"lead":""}">${val}</b><small>${sub}</small></div>`;
+  const sub = k === "live" ? d : k === "fin" ? "Final" : k === "bye" ? "bye" : `${d} pm`;
+  return `<div class="n${right?" r":""}"><b class="${k==="up"?"pj ":""}${lead?"lead":""}">${val}</b><small>${sub}</small></div>`;
 }
 const pts = (p) => !p || p.st[0] === "bye" ? -1 : p.st[1];
 const pav = (p) => `<span class="pav" style="background:${TEAM[p.t]||"#555"}" aria-hidden="true">${p.full.split(" ").map(w=>w[0]).slice(0,2).join("")}</span>`;
@@ -242,7 +246,7 @@ function h2hRow(slot, a, b) {
   const proj = !started(a) && !started(b);
   const sa = score(a, proj), sb = score(b, proj);
   const la = sa > sb && (proj || started(a)), lb = sb > sa && (proj || started(b));
-  return `<div class="hr" aria-label="${slot}: ${say(a)}, against ${say(b)}">${whoCell(a)}${numCell(a, la)}<span class="slot" style="background:${POS[slot]}">${slot}</span>${numCell(b, lb, true)}${whoCell(b, true)}</div>`;
+  return `<div class="hr" aria-label="${slot}: ${say(a)}, against ${say(b)}">${whoCell(a)}${numCell(a, la)}<span class="slot">${slot}</span>${numCell(b, lb, true)}${whoCell(b, true)}</div>`;
 }
 const h2h = (rows, names=["Gridiron Gang <small>you</small>","Riverside"]) => `<div class="h2h">${names?`<div class="colh"><span>${names[0]}</span><span>${names[1]}</span></div>`:""}${rows.map(r => h2hRow(...r)).join("")}</div>`;
 
@@ -277,7 +281,7 @@ const LEAGUE = [
   ["Third Down Dads","64.0","Waiver Kings","71.2","LIVE",44],
   ["Red Zone","49.0","Sunday Scaries","62.4","LIVE",39]
 ];
-const league = (rows, title="Around the league", wk="Week 14") => `<div class="lg" style="margin-top:12px"><div class="colh"><span>${title}</span><span class="wkr">${wk}</span></div>${rows.map(([a,as,b,bs,tag,p]) =>
+const league = (rows, title="Around the league", wk="Week 14") => `<div class="lg" style="margin-top:22px"><div class="colh"><span>${title}</span><span class="wkr">${wk}</span></div>${rows.map(([a,as,b,bs,tag,p]) =>
   `<div class="lr" role="button" aria-label="${a} ${as} against ${b} ${bs}, ${tag.toLowerCase()}${p!=null?`, ${p>=50?a:b} ${p>=50?p:100-p}% to win`:""}"><div><div class="tm${+as>+bs?" lead":""}"><b>${a}</b><em>${as}</em><small>${p!=null&&p>=50?p+"%":""}</small></div><div class="tm${+bs>+as?" lead":""}"><b>${b}</b><em>${bs}</em><small>${p!=null&&p<50?(100-p)+"%":""}</small></div></div><div class="st"><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span></div><span class="gt">›</span></div>`).join("")}</div>`;
 
 // ---- the strip: slim (ADR-112) and grown (ADR-129), three looks

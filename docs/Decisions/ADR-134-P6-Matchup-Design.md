@@ -23,6 +23,7 @@ ADR-129 settled that the strip grows into Matchup's scoreboard, but not how the 
 - **Desktop**: the box score spans the whole top of the main area; Around the league has the same header line, so the two cards start level; the rows have room for player photos and full names ("Jordan Love" against "Jalen Hurts").
 - **Around the league**: each game's win chance sits on the favored team's line ("Office Guy 102.3 58%"), so it is clear whose chance it is.
 - **The leader in a row** compares points scored once either game has started (an upcoming player counts as 0); before both games, the projections. A live 14.2 is never shown trailing a projected 21.3.
+- **The rows as a plain box score** (owner asked for a cleaner, more professional look, 2026-12-18): no box around the list and no grey header band; the side names are a column heading over a 1.5 px `text` rule; rows are plain lines on the page. The slot is quiet `text-muted` text in the centre ("QB"), not a colored pill. Points scored are solid (the leader bold, the other muted); projections are light grey in regular weight with only the kickoff time under them ("21.3 / 4:25 pm"), so a guess never looks like a score. Benches and Around the league follow the same plain-row style.
 - **The Volt bar fill** has a `brand-ink` outline, since Volt on the light track is 1.0:1 (backlog U-25 for the slim strip's bar).
 
 ## Why
