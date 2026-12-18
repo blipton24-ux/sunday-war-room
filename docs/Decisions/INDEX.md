@@ -127,6 +127,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-140 Waivers leads with one call](ADR-140-P6-Waivers-Leads-With-One-Call.md): the best lineup add as one card, then the list; Rest of season / This week switch kept
 - [ADR-141 Waivers also shows bench upgrades](ADR-141-P6-Waivers-Bench-Upgrades.md): beat the weakest bench player by 1+ pt/wk, keep a backup RB and WR; lineup adds need 0.5+ pt/wk
 - [ADR-142 No middle dots between words](ADR-142-P6-No-Middle-Dots.md): sentences, commas or labelled columns; numbers not in pill tags
+- [ADR-144 How Waivers is built](ADR-144-P6-Waivers-Build-Choices.md): one endpoint with lineup and bench rows, player-against-player bench value, button to the free-agent page
 - [ADR-143 Waivers design](ADR-143-P6-Waivers-Design.md): Volt call card with number columns and an Add on Sleeper / Claim on ESPN button, Scores and Adds columns, player sheet on the desktop right
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux

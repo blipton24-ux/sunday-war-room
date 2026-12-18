@@ -243,7 +243,7 @@ async def _waiver(
     db: AsyncSession, league: League, m: LeagueMembership, now: datetime
 ) -> WaiverPlayer | None:
     w = await waivers_view(db, league, m, "ros", now=now)
-    top = w.players[0] if w.ready and w.players else None
+    top = next((p for p in w.players if p.section == "lineup"), None) if w.ready else None
     return top if top is not None and worth_showing(top.gain_per_week) else None
 
 

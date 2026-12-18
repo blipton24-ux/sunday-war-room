@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   gauges,
+  newsSub,
+  tradeSub,
+  waiverSub,
   locksToday,
   ordinal,
   otherLeagueLine,
@@ -110,5 +113,39 @@ describe("otherLeagueLine", () => {
       text: "2 swaps to make", tone: "warn",
     });
     expect(otherLeagueLine({ ...base, trade: {} as never })).toEqual({ text: "1 thing to look at", tone: "warn" });
+  });
+});
+
+describe("Home lines are sentences, never joined with middle dots (ADR-142)", () => {
+  const blue = { name: "Jaydon Blue" };
+  it("the waiver tip names the gain, who goes and the bid", () => {
+    const w = { gain_per_week: 9.3, drop: { name: "Tyler Allgeier" }, bid_low: 26, bid_high: 44 };
+    expect(waiverSub(w as never)).toBe("Adds 9.3 a week to your lineup. Drop Allgeier, bid $26–44.");
+    expect(waiverSub({ ...w, drop: null, bid_low: null, bid_high: null } as never)).toBe(
+      "Adds 9.3 a week to your lineup.",
+    );
+    expect(waiverSub({ ...w, bid_low: 1, bid_high: 1 } as never)).toBe(
+      "Adds 9.3 a week to your lineup. Drop Allgeier, bid $1.",
+    );
+    expect(blue.name).toBeTruthy();
+  });
+  it("the trade idea names the other team and the gain", () => {
+    expect(tradeSub({ other_team_name: "Team 11", my_change_per_week: 1.3 } as never)).toBe(
+      "With Team 11, adds 1.3 a week for you.",
+    );
+  });
+  it("news says who and where it is from", () => {
+    const now = new Date("2026-12-17T12:00:00Z");
+    expect(newsSub({ name: "Barkley" }, "2026-12-17T09:00:00Z", now)).toBe("Barkley, reported by Rotowire 3h ago");
+  });
+  it("another league's questionable player and time use a comma", () => {
+    const l = {
+      problem: null,
+      swaps: [],
+      questionable: [{ status_due: "2026-12-17T16:30:00Z", player: { name: "Mark Andrews" }, status: "Questionable" }],
+      waiver: null,
+      trade: null,
+    };
+    expect(otherLeagueLine(l as never, new Date("2026-12-17T15:00:00Z")).text).not.toMatch(/·/);
   });
 });

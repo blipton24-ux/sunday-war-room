@@ -35,6 +35,12 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-52 | **"Couldn't update" banner**: a refresh that fails while data is on screen keeps the data and offers Retry | Hard to make only the refresh fail in the shared test stack | Stop the API with a screen open, then wait for the next poll or pull to refresh | By hand | Open |
 | V-53 | **The restyled emails** (light laminate card, Volt button) in real inboxes | No Resend key yet (V-13) | With V-13 | By hand | Open |
 
+## Not yet seen working: P6 Waivers build (2026-12-18)
+| ID | What isn't verified | Why not | How to test | Where | Status |
+|---|---|---|---|---|---|
+| V-60 | **Waivers "This week" with data**, and the bench upgrade rules (backup RB and WR kept) on a real roster | The e2e seed has no 2.1.0 week projections for free agents, so This week shows "Projecting free agents"; the unit tests cover the rules | Open Waivers on a real synced league, tap This week; check a bench swap never drops the last RB or WR | Real league | Open |
+| V-61 | **"Add on Sleeper" / "Claim on ESPN" links** open the free-agent page | Links are built from the league id; the platforms' own pages were not opened | Tap the button on a real Sleeper and a real ESPN league | Real leagues | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|

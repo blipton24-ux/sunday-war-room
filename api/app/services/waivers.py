@@ -27,6 +27,7 @@ from app.model.rest_of_season import Horizon, single_week
 from app.model.scoring import scoring_key
 from app.model.value import (
     ValuePlayer,
+    bench_upgrades,
     last_starter_levels,
     roster_limit,
     starting_slots,
@@ -45,7 +46,9 @@ from app.services.versions import CURRENT_VERSION
 from app.services.views import _my_team_id, _resolve_week, headshot
 
 WaiverHorizon = Literal["ros", "week"]
-MAX_RESULTS = 40
+MAX_RESULTS = 40  # per section
+MIN_LINEUP_GAIN_PER_WEEK = 0.5  # a lineup add worth listing (ADR-141, amended)
+MIN_BENCH_GAIN_PER_WEEK = 1.0  # a bench upgrade worth listing (ADR-141)
 
 
 def player_ref(p: Player) -> PlayerRef:
@@ -188,35 +191,54 @@ async def waivers_view(
         if p.id not in rostered and p.position in usable and p.id in points
     ]
     slots = starting_slots(league.roster_slots)
-    gains = waiver_gains(slots, roster, candidates, weights, roster_limit(league.roster_slots))
+    limit = roster_limit(league.roster_slots)
+    total_weight = horizon.total_weight or 1.0
+    gains = [g for g in waiver_gains(slots, roster, candidates, weights, limit)
+             if g.gain >= MIN_LINEUP_GAIN_PER_WEEK * total_weight][:MAX_RESULTS]  # fmt: skip
+    in_lineup = {g.player_id for g in gains}
+    swaps = bench_upgrades(
+        slots,
+        roster,
+        [c for c in candidates if c.player_id not in in_lineup],
+        weights,
+        limit,
+        MIN_BENCH_GAIN_PER_WEEK,
+    )[:MAX_RESULTS]
+    picks = [("lineup", g.player_id, g.gain, g.drop_id) for g in gains] + [
+        ("bench", s.player_id, s.gain, s.drop_id) for s in swaps
+    ]
 
     rules = league.waiver_rules or {}
     kind = rules.get("kind", "none")
     budget = rules.get("budget") if kind == "faab" else None
     remaining = None if budget is None else max(0, budget - (me.waiver_budget_used or 0))
     drops = await last_drops(db, league.id)
-    total_weight = horizon.total_weight or 1.0
     levels = await last_starters(db, league, points, horizon)
 
+    def per_week(pid: int) -> float:
+        return sum(points.get(pid, {}).get(w, 0.0) * wt for w, wt in weights.items()) / total_weight
+
     out: list[WaiverPlayer] = []
-    for g in gains[:MAX_RESULTS]:
-        p = players[g.player_id]
+    for section, pid, gain, drop_id in picks:
+        p = players[pid]
         status, until = waiver_status(
             drops.get(platform_player_id(p, league.platform) or ""), rules, now
         )
-        per_week = g.gain / total_weight
-        bid = faab_bid(per_week, remaining, int(rules.get("min_bid") or 0)) if remaining else None
-        own = sum(points[p.id].get(w, 0.0) * wt for w, wt in weights.items()) / total_weight
+        gain_week = gain / total_weight
+        bid = faab_bid(gain_week, remaining, int(rules.get("min_bid") or 0)) if remaining else None
+        own = per_week(pid)
         out.append(
             WaiverPlayer(
                 player=player_ref(p),
-                gain=g.gain,
-                gain_per_week=round(per_week, 2),
+                section=section,
+                gain=gain,
+                gain_per_week=round(gain_week, 2),
                 points_per_week=round(own, 2),
                 over_last_starter=over_last_starter(levels, p.position, own),
                 status=status,
                 on_waivers_until=until,
-                drop=player_ref(players[g.drop_id]) if g.drop_id else None,
+                drop=player_ref(players[drop_id]) if drop_id else None,
+                drop_points_per_week=round(per_week(drop_id), 2) if drop_id else None,
                 bid_low=bid[0] if bid else None,
                 bid_high=bid[1] if bid else None,
             )

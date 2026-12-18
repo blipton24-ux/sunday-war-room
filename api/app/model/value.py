@@ -199,6 +199,61 @@ def waiver_gains(
     return sorted(results, key=lambda r: (-r.gain, r.player_id))
 
 
+KEEP_A_BACKUP = frozenset({"RB", "WR"})  # a bench upgrade never drops the last one (ADR-141)
+
+
+@dataclass(frozen=True)
+class BenchSwap:
+    player_id: int
+    drop_id: int | None  # None: an open roster spot, add without dropping
+    gain: float  # weighted points over the horizon: the free agent's minus the bench player's
+
+
+def bench_upgrades(
+    slots: Sequence[str],
+    roster: Sequence[ValuePlayer],
+    candidates: Sequence[ValuePlayer],
+    weights: Mapping[int, float],
+    limit: int,
+    min_gain_per_week: float,
+) -> list[BenchSwap]:
+    """Free agents who beat the weakest bench player, best first (ADR-141).
+
+    A player-against-player comparison of points over the horizon, not a lineup gain: the
+    bench is the roster outside the best lineup. A backup RB or WR is dropped only when
+    another stays on the bench, or the free agent plays his position.
+    """
+
+    def value(p: ValuePlayer) -> float:
+        return sum(p.weekly.get(w, 0.0) * wt for w, wt in weights.items())
+
+    counted = [p for p in roster if p.counts_toward_limit]
+    _, used = best_lineup(slots, [(p.position, value(p)) for p in counted if p.can_start])
+    starting = [p for p in counted if p.can_start]
+    in_lineup = {starting[i].player_id for i in used}
+    bench = sorted((p for p in counted if p.player_id not in in_lineup),
+                   key=lambda p: (value(p), p.player_id))  # fmt: skip
+    if not bench:
+        return []
+    full = len(counted) >= limit
+    floor = min_gain_per_week * sum(weights.values())
+
+    def droppable(d: ValuePlayer, c: ValuePlayer) -> bool:
+        if d.position not in KEEP_A_BACKUP or d.position == c.position:
+            return True
+        return sum(b.position == d.position for b in bench) > 1
+
+    out = []
+    for c in candidates:
+        drop = next((d for d in bench if droppable(d, c)), None)
+        if drop is None:
+            continue
+        gain = round(value(c) - value(drop), 2)
+        if gain >= floor:
+            out.append(BenchSwap(c.player_id, drop.player_id if full else None, gain))
+    return sorted(out, key=lambda r: (-r.gain, r.player_id))
+
+
 def _weakest_starter(slots: Sequence[str], players: Sequence[tuple[str, float]]) -> float:
     """Points of the lowest player in the best lineup (0 if a slot would stay empty)."""
     _, used = best_lineup(slots, players)

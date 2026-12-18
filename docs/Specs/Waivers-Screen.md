@@ -41,6 +41,6 @@ Other screenshots: [FAAB dark](../screenshots/p6-waivers-phone-faab-dark.png), [
 - This week with the player on a bye or out: he can't be the call for this week.
 
 ## Status
-Shaped and decided 2026-12-18 (ADR-140, ADR-141, ADR-142). Designed 2026-12-18 (ADR-143). Next: step 4 Build, after the player sheet from the Lineup step reaches this branch.
+Shaped and decided 2026-12-18 (ADR-140, ADR-141, ADR-142). Designed 2026-12-18 (ADR-143). Built 2026-12-18 except the player sheet (ADR-144): the endpoint, the call card, both lists and the button, with the Home lines rewritten as sentences; backend (785), web (188) and end-to-end tests pass. Next: Review, then the player sheet (phone tap and desktop right column) once the Lineup step merges.
 
 Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Design System](Design-System.md) · [ADR-047](../Decisions/ADR-047-Waivers-Value-Added.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

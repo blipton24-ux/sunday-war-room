@@ -7,6 +7,7 @@ import pytest
 from app.model.lineup import LineupPlayer, optimal_lineup
 from app.model.value import (
     ValuePlayer,
+    bench_upgrades,
     best_lineup_points,
     fit_to_limit,
     roster_limit,
@@ -134,6 +135,65 @@ def test_waivers_rest_of_season_values_bye_cover() -> None:
     roster = [vp(1, "TE", 12, 0, 12)]
     out = waiver_gains(slots, roster, [vp(50, "TE", 6, 6, 6)], {1: 1.0, 2: 1.0, 3: 1.0}, 2)
     assert out[0].gain == pytest.approx(6.0)
+
+
+# ------------------------------------------------------------------ bench upgrades (ADR-141)
+BENCH_SLOTS = starting_slots(["QB", "RB", "WR", "TE", "BN", "BN", "BN"])
+
+
+def bench_roster() -> list[ValuePlayer]:
+    """Starters QB 20, RB 15, WR 14, TE 10; bench RB 6, WR 5, TE 2."""
+    return [
+        vp(1, "QB", 20), vp(2, "RB", 15), vp(3, "WR", 14), vp(4, "TE", 10),
+        vp(5, "RB", 6), vp(6, "WR", 5), vp(7, "TE", 2),
+    ]  # fmt: skip
+
+
+def test_bench_upgrade_replaces_the_weakest_bench_player() -> None:
+    out = bench_upgrades(BENCH_SLOTS, bench_roster(), [vp(50, "RB", 7)], ONE_WEEK, 7, 1.0)
+    assert [(r.player_id, r.drop_id, r.gain) for r in out] == [(50, 7, 5.0)]
+
+
+def test_bench_upgrade_needs_the_minimum_gain() -> None:
+    roster = bench_roster()
+    assert bench_upgrades(BENCH_SLOTS, roster, [vp(50, "K", 2.5)], ONE_WEEK, 7, 1.0) == []
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "K", 3)], ONE_WEEK, 7, 1.0)
+    assert [(r.drop_id, r.gain) for r in out] == [(7, 1.0)]
+
+
+def test_bench_upgrade_keeps_the_last_backup_rb_and_wr() -> None:
+    """With the TE gone, the bench is one RB and one WR, both last backups: neither goes,
+    unless the free agent plays the same position and so keeps a backup there."""
+    roster = [p for p in bench_roster() if p.player_id != 7]
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "QB", 9)], ONE_WEEK, 6, 1.0)
+    assert [(r.drop_id, r.gain) for r in out] == []  # RB 6 and WR 5 are both last backups
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "WR", 9)], ONE_WEEK, 6, 1.0)
+    assert [(r.drop_id, r.gain) for r in out] == [(6, 4.0)]
+
+
+def test_bench_upgrade_may_drop_a_backup_qb_te_kicker_or_defense() -> None:
+    roster = [*bench_roster(), vp(8, "QB", 3)]
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "WR", 9)], ONE_WEEK, 8, 1.0)
+    assert [(r.drop_id, r.gain) for r in out] == [(7, 7.0)]  # the TE2 at 2 goes, then the QB2
+
+
+def test_bench_upgrade_with_an_open_spot_suggests_no_drop() -> None:
+    out = bench_upgrades(BENCH_SLOTS, bench_roster(), [vp(50, "RB", 7)], ONE_WEEK, 8, 1.0)
+    assert [(r.drop_id, r.gain) for r in out] == [(None, 5.0)]
+
+
+def test_bench_upgrade_ranks_best_first_over_the_horizon() -> None:
+    roster = [vp(1, "QB", 20, 20), vp(2, "QB", 4, 4)]
+    slots = starting_slots(["QB", "BN"])
+    two = {1: 1.0, 2: 1.0}
+    out = bench_upgrades(slots, roster, [vp(50, "QB", 6, 6), vp(51, "QB", 9, 9)], two, 2, 1.0)
+    assert [(r.player_id, r.gain) for r in out] == [(51, 10.0), (50, 4.0)]
+
+
+def test_bench_upgrade_ignores_ir_players() -> None:
+    roster = [*bench_roster(), vp(9, "WR", 0, counts_toward_limit=False)]
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "RB", 7)], ONE_WEEK, 7, 1.0)
+    assert [r.drop_id for r in out] == [7]
 
 
 # --------------------------------------------------------------------------- trades

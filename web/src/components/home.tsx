@@ -11,16 +11,19 @@ import { PlayerAvatar } from "@/components/player/avatar";
 import { Card, Chip } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
-import { f1, lastName, timeAgo } from "@/lib/format";
+import { f1, lastName } from "@/lib/format";
 import {
   gauges,
   locksToday,
+  newsSub,
   otherLeagueLine,
   plural,
   questionableTitle,
   recapLine,
   swapReason,
   timeLabel,
+  tradeSub,
+  waiverSub,
   type Gauge,
 } from "@/lib/home";
 
@@ -244,13 +247,7 @@ export function ImproveRows({
         <Row
           lead={<Avatar p={waiver.player} />}
           title={`${waiver.player.name} ${waiver.status === "free_agent" ? "is a free agent" : "is on waivers"}`}
-          sub={
-            <>
-              +{f1(waiver.gain_per_week)} pts/wk to your lineup
-              {waiver.drop && ` · drop ${lastName(waiver.drop.name)}`}
-              {waiver.bid_low != null && waiver.bid_high != null && ` · bid $${waiver.bid_low}–${waiver.bid_high}`}
-            </>
-          }
+          sub={waiverSub(waiver)}
           href="/waivers"
         />
       )}
@@ -258,7 +255,7 @@ export function ImproveRows({
         <Row
           lead={<Icon icon={ArrowLeftRight} />}
           title={`Give ${names(trade.gives)}, get ${names(trade.gets)}`}
-          sub={`${trade.other_team_name} · +${f1(trade.my_change_per_week)} pts/wk for you`}
+          sub={tradeSub(trade)}
           href="/trades"
         />
       )}
@@ -274,7 +271,7 @@ export function NewsRows({ news }: { news: Schemas["HomeNewsItem"][] }) {
           key={`${n.player.player_id}-${n.published}`}
           lead={<Avatar p={n.player} />}
           title={n.headline}
-          sub={`${n.player.name} · Rotowire, ${timeAgo(n.published)}`}
+          sub={newsSub(n.player, n.published)}
         />
       ))}
     </List>
