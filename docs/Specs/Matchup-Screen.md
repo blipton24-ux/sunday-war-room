@@ -34,7 +34,7 @@ Approved 2026-12-18 ([ADR-134](../Decisions/ADR-134-P6-Matchup-Design.md); mocku
 - **Phone**: the rows start right under the scoreboard, opening with a header line naming each side; no page title block on Matchup. Scrolled, the slim strip stays pinned.
 - **Desktop**: the box score spans the whole top of the main area; the rows show player photos and full names; Around the league in the right column has the same header line, so both cards start level.
 - **Around the league**: each game's win chance on the favored team's line.
-- **Rows as a plain box score**: no box or grey band; side names as a column heading over a strong rule; the slot as quiet text in the centre; points scored solid (leader bold), projections light grey with the kickoff time under them.
+- **Rows in clean cards**: plain cards like Home and Lineup (1 px border, no shadow, no grey band); side names as a plain heading line inside the card; the slot as quiet text in the centre; points scored solid (leader bold), projections light grey with the kickoff time under them. A card-free box score was previewed; the owner kept cards so the screens match.
 
 ![Matchup, phone, Sunday live, light](../screenshots/p6-matchup-phone-live-light.png)
 ![Matchup, phone, Sunday live, dark](../screenshots/p6-matchup-phone-live-dark.png)
