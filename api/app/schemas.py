@@ -438,3 +438,62 @@ class TradeSuggestionsOut(Schema):
     max_loss_per_week: float
     ideas: list[TradeIdeaOut]
     ready: bool
+
+
+# --------------------------------------------------------------------------- P6: Home
+class HomeGauges(Schema):
+    """The three gauges (ADR-120, ADR-121)."""
+
+    lineup_best: int | None  # starting slots already at their best; None: no lineup this week
+    lineup_slots: int
+    strength_rank: int | None  # 1 = best lineup for the rest of the season; None until projected
+    teams: int
+    wins: int
+    losses: int
+    ties: int
+    place: int  # standing: wins (a tie is half), then points for
+    playoff_teams: int | None  # how many teams make the playoffs; None: unknown
+
+
+class HomeNewsItem(Schema):
+    player: PlayerRef
+    headline: str
+    published: datetime
+
+
+class HomeRecap(Schema):
+    """Last week (ADR-122): the result and the best call, else the top scorer."""
+
+    week: int
+    my_score: float
+    opponent_score: float
+    result: Literal["won", "lost", "tied"]
+    call_started: PlayerRef | None  # started over `call_over` and outscored him by `call_gain`
+    call_over: PlayerRef | None
+    call_gain: float | None
+    top_player: PlayerRef | None
+    top_points: float | None
+
+
+class HomeLeague(Schema):
+    league_id: int
+    name: str
+    week: int | None
+    # Why the league shows nothing: credentials_expired, not_synced or team_not_chosen.
+    problem: str | None = None
+    problem_detail: str | None = None  # the readable message for `problem`
+    gauges: HomeGauges | None = None
+    swaps: list[SwapOut] = []
+    questionable: list[QuestionablePlanOut] = []
+    waiver: WaiverPlayer | None = None  # only when it adds at least 1 point a week
+    trade: TradeIdeaOut | None = None  # only when it adds at least 1 point a week (ADR-122)
+    news: list[HomeNewsItem] = []  # this week's notes on the manager's players, newest first
+    recap: HomeRecap | None = None
+    due_today: bool = False  # a swap or a questionable player's call is due later today
+
+
+class HomeOut(Schema):
+    """Home across every league (ADR-118 to ADR-122)."""
+
+    recap_day: bool  # Monday or Tuesday (Eastern): last week and Improve your team go first
+    leagues: list[HomeLeague]

@@ -48,18 +48,19 @@ test.describe("phone layout", () => {
   }
 
   // ADR-112: the score strip on top, the title with the week switcher, the league underneath.
+  // Lineup, not Home: Home has no week switcher (ADR-121).
   for (const width of [390, 360]) {
     test(`the score strip and the title row fit at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
+      await page.goto("/lineup");
       const strip = page.locator("header");
       await expect(strip.getByText("You", { exact: true })).toBeVisible();
       await expect(strip.getByText("LIVE")).toBeVisible();
       await expect(strip.getByRole("img", { name: /chance to win/ })).toBeVisible();
-      const title = (await page.getByRole("heading", { name: "Home" }).boundingBox())!;
+      const title = (await page.getByRole("heading", { name: "Lineup", level: 1 }).boundingBox())!;
       const stepper = (await page.getByRole("button", { name: "Previous week" }).boundingBox())!;
       expect(title.x + title.width, "title ends before the week switcher").toBeLessThanOrEqual(stepper.x + 1);
-      await expect(page.locator("main").getByText(/^Fixture League ·/)).toBeVisible();
+      await expect(page.locator("main").getByText(/^Fixture League/).first()).toBeVisible();
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
       await shot(page, `phone-shell-${width}`);
     });
@@ -104,8 +105,8 @@ test.describe("phone layout", () => {
   });
 
   test("the top of the screen fits and every control is big enough to tap", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeVisible();
     const viewport = page.viewportSize()!;
     const controls: [string, "button" | "link"][] = [
       ["No Huddle, home", "link"],
@@ -189,8 +190,8 @@ test.describe("a small phone (360 px wide)", () => {
   }
 
   test("the header controls all stay on screen", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeVisible();
     for (const name of ["Previous week", "Next week"]) {
       const box = await size(page, name);
       expect(box.x + box.width).toBeLessThanOrEqual(360);

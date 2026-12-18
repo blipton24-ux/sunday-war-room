@@ -123,6 +123,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-119 What Home shows](ADR-119-P6-Home-Contents.md): lineup fixes, injuries, waiver tip, trade idea, news, locks soon; every league; last week's recap
 - [ADR-120 Three rings at the top of Home](ADR-120-P6-Home-Rings.md): Lineup, Strength, Playoffs (the playoff simulation is its own step)
 - [ADR-121 Home design: gauges, ordered list, no week switcher](ADR-121-P6-Home-Design.md): gauges with plain labels, one swap card, order by day and urgency, two-column desktop
+- [ADR-122 How Home is built](ADR-122-P6-Home-Build-Choices.md): one `/home` endpoint, best call in the recap, strength from best lineup rest of season, trade idea at +1 pt/wk
 - [ADR-123 Lineup leads with the call](ADR-123-P6-Lineup-Leads-With-The-Call.md): the call, advice, Starters, Bench; no score card or posters; "You're set"; finished-week line; unscored line
 - [ADR-124 Lineup opens the platform and checks back](ADR-124-P6-Lineup-Open-The-Platform-And-Check-Back.md): Open Sleeper / ESPN on the call card, a refresh on return
 - [ADR-125 Lineup rows: live points, tags only on rows that change](ADR-125-P6-Lineup-Rows-Live-Points-And-Tags.md): points so far, clock and lock once a game starts (U-04)

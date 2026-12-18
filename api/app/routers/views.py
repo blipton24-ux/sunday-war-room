@@ -1,5 +1,6 @@
 """Screen endpoints: matchup, lineup, player, accuracy, waivers, trades (docs/Specs/API.md)."""
 
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -16,6 +17,7 @@ from app.db.models import League
 from app.errors import error_responses
 from app.schemas import (
     AccuracyOut,
+    HomeOut,
     LineupOut,
     MatchupOut,
     PlayerProjectionOut,
@@ -26,11 +28,19 @@ from app.schemas import (
     TradeSuggestionsOut,
     WaiversOut,
 )
-from app.services import rankings, trades, views, waivers
+from app.services import home, rankings, trades, views, waivers
 
 router = APIRouter(prefix="/api/v1", tags=["views"], responses=error_responses())
 LeagueDep = Annotated[League, Depends(require_league)]
 Week = Annotated[int | None, Query(ge=1, le=18, description="Defaults to the current week")]
+
+
+@router.get("/home", response_model=HomeOut)
+async def get_home(user: CurrentUser, db: DB, preview: Preview) -> HomeOut:
+    """Home across every league the user follows: gauges, swaps, questionable players, the best
+    waiver add and trade idea (1+ point a week), this week's news and last week's recap
+    (ADR-118 to ADR-122)."""
+    return await home.home_view(db, user, datetime.now(UTC), preview=preview)
 
 
 @router.get("/leagues/{league_id}/matchup", response_model=MatchupOut)

@@ -312,9 +312,6 @@ document.getElementById("looks").innerHTML = ["L1","L2","L3","L4"].map(k =>
   `<div class="ver"><h3>${LOOKS[k].name}</h3><p>${LOOKS[k].desc}</p>${phone2(SUN(k),"sun")}</div>`).join("");
 document.getElementById("tues").innerHTML = ["L1","L2","L3","L4"].map(k =>
   `<div class="ver"><h3>${LOOKS[k].name} · quiet Tuesday</h3><p style="min-height:0"></p>${phone2(TUE(k),"tue")}</div>`).join("");
-document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
-  document.documentElement.dataset.theme = b.dataset.t;
-  
 LOOKS.L5 = { name:"Gauges with simple labels", desc:"Half-circle dials (the Playoffs dial marks the playoff cut) with one short label under each.",
   html:(quiet)=> `<div class="rx rx3 gz">
     <div><div class="c">${gauge(quiet?1:7/9,quiet?G:W)}<div class="v"><b>${quiet?"9/9":"7/9"}</b></div></div><h4>Lineup</h4><p>${quiet?"all set":"2 swaps to make"}</p></div>
@@ -334,6 +331,8 @@ document.getElementById("desktop").innerHTML = `<div class="desk"><aside class="
   </div></div></div>`;
 
 document.querySelector(".top h1").textContent="Home · gauges with simple labels";
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
 document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b));
 });
 const t = new URLSearchParams(location.search).get("theme"); if (t) document.querySelector(`#theme button[data-t=${t}]`).click();

@@ -1,15 +1,13 @@
 /**
- * Things the screens show that are derived from API data on the client: Heads-up alerts,
- * the matchup status chip, top performers, boom/bust labels. Pure functions (unit tested),
+ * Things the screens show that are derived from API data on the client: the matchup
+ * status chip, top performers, boom/bust labels. Pure functions (unit tested),
  * so every number on screen traces back to an API field.
  */
 import type { Schemas } from "@/lib/api/client";
 
-import { f1, lastName } from "./format";
-import { slotLabel } from "./positions";
+import { f1 } from "./format";
 
 type Line = Schemas["PlayerLine"];
-type Lineup = Schemas["LineupOut"];
 
 /**
  * The injury tag on a player row (P4 step 10g): the status's first letter, with the chance he
@@ -140,46 +138,6 @@ export function winTone(p: number): "good" | "ok" | "bad" {
 /** Starters whose games aren't final yet. */
 export function stillToPlay(lines: readonly Line[]): number {
   return lines.filter((p) => p.game_status === "upcoming" || p.game_status === "in_progress").length;
-}
-
-export interface Alert {
-  key: string;
-  player: Line;
-  title: string;
-  detail: string;
-  tone: "bad" | "warn" | "good";
-}
-
-const OUT = new Set(["out", "ir", "pup", "sus", "na", "cov"]);
-
-/** The Home screen's Heads-up list: problems first (bye, out), then doubts, then booms. */
-export function headsUp(lineup: Lineup): Alert[] {
-  const swapIn = new Map(lineup.swaps.map((s) => [s.player_out?.player_id, s]));
-  const alerts: Alert[] = [];
-  for (const p of lineup.starters) {
-    const slot = slotLabel(p.slot);
-    const fix = swapIn.get(p.player_id);
-    const fixText = fix
-      ? `${fix.player_in.name} (${f1(fix.player_in.projection?.points)} proj) is your best bench option.`
-      : "";
-    const status = (p.injury_status ?? "").toLowerCase();
-    if (p.game_status === "bye") {
-      alerts.push({ key: `bye-${p.player_id}`, player: p, tone: "bad",
-        title: `${p.name} is on bye in your ${slot}`, detail: fixText || "No bench player can fill it." });
-    } else if (OUT.has(status) && p.game_status === "upcoming") {
-      alerts.push({ key: `out-${p.player_id}`, player: p, tone: "bad",
-        title: `${p.name} is listed ${p.injury_status}`, detail: fixText || "Projected for 0 points." });
-    } else if ((status === "questionable" || status === "doubtful") && p.game_status === "upcoming") {
-      alerts.push({ key: `q-${p.player_id}`, player: p, tone: "warn",
-        title: `${p.name} is ${status}`, detail: "The projection already includes the discount." });
-    } else if (vibe(p) === "boom") {
-      alerts.push({ key: `boom-${p.player_id}`, player: p, tone: "good",
-        title: `${lastName(p.name)} boomed`,
-        detail: `${f1(p.actual_points)} points, above the ${f1(p.projection?.p90)} ceiling.` });
-    }
-  } // prettier-ignore
-  const order = { bad: 0, warn: 1, good: 2 } as const;
-  return alerts.toSorted((a, b) => order[a.tone] - order[b.tone]);
 }
 
 function lowerFirst(s: string): string {
