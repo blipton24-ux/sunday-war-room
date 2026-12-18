@@ -23,7 +23,7 @@ On desktop the app uses a left sidebar for navigation and two columns where they
 
 ## Update 2026-12-18 (owner request)
 
-The 1280 px cap and 720 px main column left wide margins on a large monitor. The cap is now 1600 px with 32 px side padding, the main column takes the remaining width, and the right column is 380 to 420 px. The right-hand player card is pinned under the score strip and scrolls on its own, so the lineup and the card scroll separately.
+The 1280 px cap and 720 px main column left wide margins on a large monitor. The cap is now 1600 px with 32 px side padding, the main column takes the remaining width, and the right column is 380 to 420 px. The right-hand player card is pinned under the score strip and scrolls on its own, so the lineup and the card scroll separately. Later the same day (owner request): on Lineup the page itself no longer scrolls on desktop. The sidebar, score strip and title row stay fixed, and the two columns each scroll inside themselves with their scrollbars hidden.
 
 ## Trade-offs accepted
 Each screen step carries a desktop layout; phones still come first.

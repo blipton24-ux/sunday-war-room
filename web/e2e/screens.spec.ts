@@ -94,27 +94,27 @@ test.describe("Lineup", () => {
   });
 
   test("desktop: the player card scrolls on its own, beside the lineup", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 420 });
+    await page.setViewportSize({ width: 1280, height: 520 });
     await page.goto("/lineup");
     const card = sheetOf(page, /Harris/);
     await expect(card).toBeVisible();
     // Taller than the window, so it scrolls inside itself instead of being cut off.
     await expect(card).toHaveCSS("overflow-y", "auto");
     // Scrolling the card leaves the page where it was.
-    await card.hover(); // may scroll the card into view first
+    await card.hover();
     const pageY = await page.evaluate(() => scrollY);
     await page.mouse.wheel(0, 300);
     await expect.poll(() => card.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
     expect(await page.evaluate(() => scrollY)).toBe(pageY);
-    // Scrolling the lineup moves the page; the card stays pinned, fully inside the window.
+    // Scrolling the lineup moves only the lineup: the page, the title row and the card stay.
+    const list = page.getByTestId("lineup-column");
     const before = await card.evaluate((e) => e.scrollTop);
-    await page.mouse.move(300, 300);
+    await list.hover();
     await page.mouse.wheel(0, 400);
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(pageY);
-    const box = (await card.boundingBox())!;
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(420);
+    await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(pageY);
     expect(await card.evaluate((e) => e.scrollTop)).toBe(before);
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeInViewport();
   });
 
   test("tapping a player opens the sheet: range, reasons, last games and what the numbers mean", async ({ page }) => {

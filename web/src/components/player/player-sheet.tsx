@@ -118,11 +118,10 @@ export function PlayerSheet({
 /** Desktop: the same content as a panel in the right column. */
 export function PlayerPanel({ player, leagueId, week }: { player: Line; leagueId: number; week: number }) {
   return (
-    // Pinned under the 56px score strip and scrolling on its own, so a tall card is never cut off
-    // and the lineup beside it keeps its own scroll.
+    // Fills its grid cell and scrolls on its own; the lineup beside it has its own scroll.
     <aside
       aria-label={player.name}
-      className="sticky top-[4.5rem] max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-[10px] bg-raised p-4 shadow-card"
+      className="scrollbar-none h-full overflow-y-auto overscroll-contain rounded-[10px] bg-raised p-4 shadow-card"
     >
       <PlayerSheetBody player={player} leagueId={leagueId} week={week} />
     </aside>
