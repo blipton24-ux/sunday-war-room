@@ -22,6 +22,7 @@ from app.schemas import (
     MatchupOut,
     PlayerProjectionOut,
     RankingsOut,
+    ScoreboardOut,
     TradeEvaluateIn,
     TradeEvaluationOut,
     TradeRostersOut,
@@ -45,10 +46,27 @@ async def get_home(user: CurrentUser, db: DB, preview: Preview) -> HomeOut:
 
 @router.get("/leagues/{league_id}/matchup", response_model=MatchupOut)
 async def get_matchup(
-    league: LeagueDep, membership: DataMembership, db: DB, preview: Preview, week: Week = None
+    league: LeagueDep,
+    membership: DataMembership,
+    db: DB,
+    preview: Preview,
+    week: Week = None,
+    team_id: Annotated[
+        int | None, Query(description="Any team in the league: open its matchup (ADR-132)")
+    ] = None,
 ) -> MatchupOut:
-    """Head-to-head: both lineups with projections and ranges, win probability, scores."""
-    return await views.matchup_view(db, league, membership, week, preview=preview)
+    """Head-to-head: both lineups and benches with projections and ranges, win probability,
+    scores. The user's own matchup unless `team_id` names another team in the league."""
+    return await views.matchup_view(db, league, membership, week, preview=preview, team_id=team_id)
+
+
+@router.get("/leagues/{league_id}/scoreboard", response_model=ScoreboardOut)
+async def get_scoreboard(
+    league: LeagueDep, membership: DataMembership, db: DB, preview: Preview, week: Week = None
+) -> ScoreboardOut:
+    """Every matchup of the week: scores, projected totals and the win chance (Around the
+    league, ADR-132)."""
+    return await views.scoreboard_view(db, league, membership, week, preview=preview)
 
 
 @router.get("/leagues/{league_id}/lineup", response_model=LineupOut)
