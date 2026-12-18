@@ -134,6 +134,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-131 Matchup rows: mirrored plain rows, folded benches](ADR-131-P6-Matchup-Mirrored-Rows-And-Benches.md): leader bold, other muted; every player opens the sheet
 - [ADR-132 Around the league](ADR-132-P6-Matchup-Around-The-League.md): the week's other matchups, tap to open; desktop right column (U-08)
 - [ADR-133 Matchup live lines](ADR-133-P6-Matchup-Live-Lines.md): "Kelce needs 7.7 to win"; no players-left count or big days; clocks-down banner
+- [ADR-134 Matchup design: the box score, rows right under it](ADR-134-P6-Matchup-Design.md): V2 box score; week switcher in the scoreboard, side names on the rows; desktop full-width box score
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in
