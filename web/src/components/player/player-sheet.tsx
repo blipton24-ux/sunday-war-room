@@ -31,17 +31,18 @@ const FACTOR_LABEL: Record<string, string> = {
   bye: "Bye",
 };
 
+// One media query for the page, made on first use; module-level functions so React keeps one
+// listener instead of re-subscribing on every render.
+let desktopQuery: MediaQueryList | null = null;
+const desktop = () => (desktopQuery ??= window.matchMedia(DESKTOP));
+function subscribeDesktop(cb: () => void) {
+  desktop().addEventListener("change", cb);
+  return () => desktop().removeEventListener("change", cb);
+}
+
 /** True at desktop widths (ADR-104), where the sheet is a right-hand column. */
 export function useIsDesktop(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(DESKTOP);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  );
+  return useSyncExternalStore(subscribeDesktop, () => desktop().matches, () => false);
 }
 
 /** Phone: a modal sheet with a scrim, Close, Escape and swipe down. */
@@ -117,7 +118,12 @@ export function PlayerSheet({
 /** Desktop: the same content as a panel in the right column. */
 export function PlayerPanel({ player, leagueId, week }: { player: Line; leagueId: number; week: number }) {
   return (
-    <aside aria-label={player.name} className="sticky top-4 rounded-[10px] bg-raised p-4 shadow-card">
+    // Pinned under the 56px score strip and scrolling on its own, so a tall card is never cut off
+    // and the lineup beside it keeps its own scroll.
+    <aside
+      aria-label={player.name}
+      className="sticky top-[4.5rem] max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-[10px] bg-raised p-4 shadow-card"
+    >
       <PlayerSheetBody player={player} leagueId={leagueId} week={week} />
     </aside>
   );

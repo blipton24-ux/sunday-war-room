@@ -6,11 +6,13 @@
  */
 import { Check, ExternalLink } from "lucide-react";
 
+import { Chip } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, lastName, pct } from "@/lib/format";
+import { plural, questionableTitle } from "@/lib/home";
 import { stillToPlay } from "@/lib/insights";
-import { callLines, swapReason, type WeekResult } from "@/lib/lineup-call";
+import { callLines, callReason, type platformLink, type WeekResult } from "@/lib/lineup-call";
 import { slotLabel } from "@/lib/positions";
 
 import { PlayerAvatar } from "./player/avatar";
@@ -26,7 +28,7 @@ export function CallCard({
   onOpen,
 }: {
   lineup: Lineup;
-  link: { label: string; href: string } | null;
+  link: ReturnType<typeof platformLink>;
   /** True while the league refresh runs after the user came back from the platform (ADR-124). */
   checking: boolean;
   onOpen: () => void;
@@ -67,7 +69,7 @@ export function CallCard({
                 </>
               )}
               <span className="mt-px block font-sans text-[0.8rem] font-semibold tracking-normal text-on-brand/75">
-                {swapReason(l.swap)}
+                {callReason(l.swap)}
               </span>
             </h3>
             <span className="nums text-[1.05rem] font-extrabold">+{f1(l.swap.gain)}</span>
@@ -88,7 +90,7 @@ export function CallCard({
           <p className="flex flex-1 items-center gap-3 text-[0.86rem] text-on-brand/80" role="status">
             <span aria-hidden className="size-4 shrink-0 animate-spin rounded-full border-[2.5px] border-on-brand/25 border-t-on-brand motion-reduce:animate-none" />
             <span>
-              <b className="text-on-brand">Checking {platform(link)}…</b> reading your lineup
+              <b className="text-on-brand">Checking {link?.name ?? "your league"}…</b> reading your lineup
             </span>
           </p>
         ) : (
@@ -122,10 +124,6 @@ export function CallCard({
   );
 }
 
-function platform(link: { label: string } | null): string {
-  return link?.label.replace(/^Open /, "") ?? "your league";
-}
-
 function MoveLine({ move, className }: { move: Schemas["MoveOut"]; className?: string }) {
   return (
     <div className={cn("flex items-baseline gap-1.5 rounded-md bg-on-brand/[.08] px-2 py-1.5 text-[0.92rem] font-bold", className)}>
@@ -140,10 +138,10 @@ function MoveLine({ move, className }: { move: Schemas["MoveOut"]; className?: s
 }
 
 /** "You're set" (ADR-123): plain, no Volt, a green check. */
-export function SetRow({ lineup, live }: { lineup: Lineup; live: number }) {
+export function SetRow({ lineup }: { lineup: Lineup }) {
   const win = lineup.win_probability_current;
   const text =
-    live > 0 || lineup.starters.some((p) => p.game_status === "final")
+    lineup.starters.some((p) => p.game_status === "in_progress" || p.game_status === "final")
       ? `Nothing left to change. ${plural(stillToPlay(lineup.starters), "starter")} still to play.`
       : `Your best lineup is in. Projected ${f1(lineup.current_points)}${win != null ? ` · win chance ${pct(win)}` : ""}`;
   return (
@@ -159,20 +157,17 @@ export function SetRow({ lineup, live }: { lineup: Lineup; live: number }) {
   );
 }
 
-function plural(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
-}
+const RESULT = { WON: "good", LOST: "bad", TIED: "final" } as const;
 
 /** The finished week's one line (ADR-125). */
 export function ResultRow({ result }: { result: WeekResult }) {
-  const tone = result.outcome === "WON" ? "text-good" : result.outcome === "LOST" ? "text-bad" : "text-ink-lo";
   const verb = result.outcome === "WON" ? "Won" : result.outcome === "LOST" ? "Lost" : "Tied";
   return (
     <div className="flex items-center gap-3 rounded-[10px] bg-raised p-3 shadow-card">
       {result.outcome && (
-        <span className={cn("rounded-sm border-[1.5px] border-current px-1.5 py-0.5 font-display text-[0.8rem] font-black", tone)}>
+        <Chip tone={RESULT[result.outcome]} className="py-0.5 font-display text-[0.8rem] font-black">
           {result.outcome}
-        </span>
+        </Chip>
       )}
       <div>
         <b className="block font-display text-[1.02rem] font-extrabold">Final: you scored {f1(result.scored)}</b>
@@ -206,7 +201,7 @@ export function QuestionableAdvice({ plans }: { plans: readonly Schemas["Questio
           />
           <div className="min-w-0 flex-1">
             <b className="block text-[0.95rem] font-bold">
-              {lastName(q.player.name)} is {(q.player.injury_status ?? "questionable").toLowerCase()}
+              {questionableTitle(q)}
             </b>
             <span className="block text-[0.8rem] text-ink-lo">{q.advice}</span>
           </div>

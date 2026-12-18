@@ -5,6 +5,7 @@
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, lastName } from "./format";
+import { isOut } from "./insights";
 import { slotLabel } from "./positions";
 
 type Lineup = Schemas["LineupOut"];
@@ -77,13 +78,13 @@ export function rowTags(lineup: Lineup): Map<number, RowTag> {
 export function platformLink(
   league: Schemas["LeagueOut"],
   espnTeamId: string | null,
-): { label: string; href: string } | null {
+): { name: string; label: string; href: string } | null {
   if (league.platform === "sleeper") {
-    return { label: "Open Sleeper", href: `https://sleeper.com/leagues/${league.external_id}/team` };
+    return { name: "Sleeper", label: "Open Sleeper", href: `https://sleeper.com/leagues/${league.external_id}/team` };
   }
   if (league.platform === "espn" && espnTeamId) {
     const q = `leagueId=${league.external_id}&teamId=${espnTeamId}&seasonId=${league.season}`;
-    return { label: "Open ESPN", href: `https://fantasy.espn.com/football/team?${q}` };
+    return { name: "ESPN", label: "Open ESPN", href: `https://fantasy.espn.com/football/team?${q}` };
   }
   return null;
 }
@@ -111,13 +112,11 @@ export function weekResult(lineup: Lineup, matchup: Schemas["MatchupOut"] | unde
   return { outcome, scored, projected, them };
 }
 
-const OUT_STATUSES = new Set(["out", "ir", "suspended", "pup", "nfi"]);
-
 /** The reason under a call line (ADR-128), from what the lineup already holds. */
-export function swapReason(swap: Swap): string {
+export function callReason(swap: Swap): string {
   const out = swap.player_out;
   if (!out) return `Your ${slotLabel(swap.slot)} spot is empty`;
-  if (out.injury_status && OUT_STATUSES.has(out.injury_status.toLowerCase())) return `${lastName(out.name)} is out`;
+  if (isOut(out.injury_status)) return `${lastName(out.name)} is out`;
   if (out.game_status === "bye") return `${lastName(out.name)} is on bye`;
   if (out.injury_status?.toLowerCase() === "doubtful") return `${lastName(out.name)} is doubtful`;
   const a = swap.player_in.projection?.points ?? 0;

@@ -122,7 +122,7 @@ function HomeSections({
       </div>
     ) : null;
   return (
-    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,640px)_320px] lg:items-start lg:gap-6">
+    <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8">
       <div className="contents lg:flex lg:flex-col lg:gap-4">
         {(["gauges", "now", "improve"] as const).map(place)}
       </div>

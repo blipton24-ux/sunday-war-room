@@ -4,6 +4,7 @@
  */
 import type { Schemas } from "@/lib/api/client";
 import { f1, kickoffLabel, lastName } from "@/lib/format";
+import { isOut } from "@/lib/insights";
 
 type Gauges = Schemas["HomeGauges"];
 type League = Schemas["HomeLeague"];
@@ -122,7 +123,7 @@ export function swapReason(
 ): string | null {
   if (!out) return "Fills an empty spot";
   if (out.game_status === "bye") return `${lastName(out.name)} is on bye`;
-  if (out.injury_status && /^(out|ir|injured reserve)$/i.test(out.injury_status))
+  if (isOut(out.injury_status))
     return `${lastName(out.name)} is out`;
   return null;
 }

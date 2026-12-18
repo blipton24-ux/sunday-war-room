@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 
-import { callLines, platformLink, rowTags, swapReason, weekResult } from "./lineup-call";
+import { callLines, callReason, platformLink, rowTags, weekResult } from "./lineup-call";
 
 type Line = Schemas["PlayerLine"];
 
@@ -107,6 +107,7 @@ describe("platformLink", () => {
 
   it("opens the user's team on Sleeper", () => {
     expect(platformLink(league("sleeper"), null)).toEqual({
+      name: "Sleeper",
       label: "Open Sleeper",
       href: "https://sleeper.com/leagues/998877/team",
     });
@@ -159,27 +160,27 @@ describe("weekResult", () => {
   });
 });
 
-describe("swapReason", () => {
+describe("callReason", () => {
   const proj = (p: Line, points: number): Line => ({
     ...p, projection: { points, p10: 0, p50: points, p90: 0, frozen: false, computed_at: "", model_version: "2.1.0" },
   }); // prettier-ignore
 
   it("says the benched player is out", () => {
     const out = { ...mcconkey, injury_status: "Out" };
-    expect(swapReason({ slot: "WR", player_in: vaki, player_out: out, gain: 13.3 })).toBe("McConkey is out");
+    expect(callReason({ slot: "WR", player_in: vaki, player_out: out, gain: 13.3 })).toBe("McConkey is out");
   });
 
   it("says the benched player is on bye", () => {
     const bye = { ...mcconkey, game_status: "bye" as const };
-    expect(swapReason({ slot: "WR", player_in: vaki, player_out: bye, gain: 13.3 })).toBe("McConkey is on bye");
+    expect(callReason({ slot: "WR", player_in: vaki, player_out: bye, gain: 13.3 })).toBe("McConkey is on bye");
   });
 
   it("otherwise compares the two projections", () => {
     const s = { slot: "RB", player_in: proj(irving, 11), player_out: proj(etienne, 9.2), gain: 1.8 };
-    expect(swapReason(s)).toBe("Irving projects 11.0, Etienne 9.2");
+    expect(callReason(s)).toBe("Irving projects 11.0, Etienne 9.2");
   });
 
   it("fills an empty slot", () => {
-    expect(swapReason({ slot: "RB", player_in: proj(irving, 11), player_out: null, gain: 11 })).toBe("Your RB spot is empty");
+    expect(callReason({ slot: "RB", player_in: proj(irving, 11), player_out: null, gain: 11 })).toBe("Your RB spot is empty");
   });
 });

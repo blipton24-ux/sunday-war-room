@@ -48,7 +48,7 @@ export default function LineupPage() {
           const shown = open ?? (desktop ? (l.swaps[0]?.player_in ?? l.starters[0] ?? null) : null);
           const result = weekResult(l, matchup.data);
           return (
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-8">
               <div className="flex min-w-0 flex-col">
                 {check.failed && <StaleBanner asOf={null} onRetry={check.start} />}
                 <div className={check.failed ? "mt-2" : undefined}>
@@ -57,7 +57,7 @@ export default function LineupPage() {
                   ) : l.swaps.length > 0 || l.moves.length > 0 ? (
                     <CallCard lineup={l} link={link} checking={check.checking} onOpen={check.arm} />
                   ) : (
-                    <SetRow lineup={l} live={l.starters.filter((p) => p.game_status === "in_progress").length} />
+                    <SetRow lineup={l} />
                   )}
                 </div>
                 {!result && <QuestionableAdvice plans={l.questionable} />}

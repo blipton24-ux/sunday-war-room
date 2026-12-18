@@ -193,8 +193,8 @@ export function useJob(jobId: string | null) {
     enabled: jobId != null,
     queryFn: () =>
       unwrap(browserApi.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId! } } })),
-    refetchInterval: (q) =>
-      q.state.data?.status === "done" || q.state.data?.status === "failed" ? false : 1000,
+    // Stop once the job ends, or once looking it up fails (the screen shows that as failed).
+    refetchInterval: (q) => (q.state.status === "error" || isFinished(q.state.data) ? false : 1000),
   });
 }
 
