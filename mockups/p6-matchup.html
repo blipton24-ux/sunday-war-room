@@ -62,7 +62,15 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 /* grown strip: shared parts */
 .g{padding:6px 16px 12px}
 .g .hd{display:flex;align-items:center;gap:10px;height:36px}
-.g .hd .wkl{font:700 .8rem "Source Sans 3";color:var(--muted)}
+.g .hd{height:44px}
+.g .hd .lgn{font:700 .84rem "Source Sans 3";color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sw{display:flex;align-items:center;font:800 .95rem "Schibsted Grotesk";white-space:nowrap;margin-right:-12px}
+.sw a{width:36px;height:44px;display:grid;place-items:center;color:var(--muted);font-weight:400;font-size:1.2rem}
+.colh{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:0 12px;min-height:40px;background:var(--raised);border-bottom:1px solid var(--line);font:800 .86rem "Schibsted Grotesk"}
+.colh span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colh span+span{text-align:right}
+.colh small{font:700 .76rem "Source Sans 3";color:var(--muted);margin-left:4px}
+.colh .wkr{font:700 .78rem "Source Sans 3";color:var(--muted)}
 .tav{width:34px;height:34px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .74rem "Schibsted Grotesk";background:var(--raised);color:var(--text);border:1px solid var(--line)}
 .tav.me{background:var(--text);color:var(--surface);border-color:var(--text)}
 .tn{font:800 .92rem "Schibsted Grotesk";line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -180,7 +188,10 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .dside .lgb small{display:block;color:var(--muted);font-size:.72rem}
 .dmain{flex:1;display:flex;flex-direction:column;min-width:0}
 .dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:0 24px}
-.dstrip .g{max-width:640px;padding-left:0;padding-right:0;border-bottom:0}
+.dstrip .g{padding-left:0;padding-right:0;border-bottom:0}
+.dstrip .v1,.dstrip .v2,.dstrip .v3,.dstrip .need{max-width:640px}
+.dstrip .sw{margin-right:-8px}
+.dbody .lg{margin-top:0!important}
 .dbody{flex:1;overflow:auto;padding:18px 24px;display:grid;grid-template-columns:minmax(0,640px) 340px;gap:24px;align-content:start}
 </style>
 </head>
@@ -228,7 +239,7 @@ function h2hRow(slot, a, b) {
   const la = sa > sb && (proj || started(a)), lb = sb > sa && (proj || started(b));
   return `<div class="hr" aria-label="${slot}: ${say(a)}, against ${say(b)}">${whoCell(a)}${numCell(a, la)}<span class="slot" style="background:${POS[slot]}">${slot}</span>${numCell(b, lb, true)}${whoCell(b, true)}</div>`;
 }
-const h2h = (rows) => `<div class="h2h">${rows.map(r => h2hRow(...r)).join("")}</div>`;
+const h2h = (rows, names=["Gridiron Gang <small>you</small>","Riverside"]) => `<div class="h2h">${names?`<div class="colh"><span>${names[0]}</span><span>${names[1]}</span></div>`:""}${rows.map(r => h2hRow(...r)).join("")}</div>`;
 
 // Week 14, Sunday 2:40 pm
 const L = {
@@ -261,7 +272,7 @@ const LEAGUE = [
   ["Third Down Dads","64.0","Waiver Kings","71.2","LIVE",44],
   ["Red Zone","49.0","Sunday Scaries","62.4","LIVE",39]
 ];
-const league = (rows, title="Around the league", wk="Week 14") => `<div class="lbl">${title}<span>${wk}</span></div><div class="lg">${rows.map(([a,as,b,bs,tag,p]) =>
+const league = (rows, title="Around the league", wk="Week 14") => `<div class="lg" style="margin-top:12px"><div class="colh"><span>${title}</span><span class="wkr">${wk}</span></div>${rows.map(([a,as,b,bs,tag,p]) =>
   `<div class="lr" role="button" aria-label="${a} ${as} against ${b} ${bs}, ${tag.toLowerCase()}${p!=null?`, ${a} ${p}% to win`:""}"><div><div class="tm${+as>+bs?" lead":""}"><b>${a}</b><em>${as}</em></div><div class="tm${+bs>+as?" lead":""}"><b>${b}</b><em>${bs}</em></div></div><div class="st"><span class="tag ${tag==="LIVE"?"live":tag==="FINAL"?"fin":""}">${tag}</span>${p!=null?`<small>${p}%</small>`:""}</div><span class="gt">›</span></div>`).join("")}</div>`;
 
 // ---- the strip: slim (ADR-112) and grown (ADR-129), three looks
@@ -271,7 +282,7 @@ const slim = (a, b, tag, pct, an="You", bn="Riverside") => `<div class="strip" r
 function grown(s) {
   const {a, b} = s;
   const tag = `<span class="tag ${s.tag==="LIVE"?"live":s.tag==="FINAL"?"fin":""}">${s.tag}</span>`;
-  const hd = `<div class="hd"><div class="tile">${logo}</div><span class="wkl">${s.wk||"Week 14"}</span><span style="flex:1"></span>${tag}</div>`;
+  const hd = `<div class="hd"><div class="tile">${logo}</div><span class="lgn">${s.league||"Fixture League"}</span><span style="flex:1"></span>${tag}<span class="sw"><a aria-label="Previous week">‹</a>${s.wk||"Week 14"}<a aria-label="Next week">›</a></span></div>`;
   const av = (t) => `<span class="tav${t.me?" me":""}" aria-hidden="true">${t.ini}</span>`;
   const bar = `<div class="gbar" aria-hidden="true"><i style="width:${s.pct}%"></i></div>`;
   const foot = s.foot || `<div class="gft"><b>${s.pct}% to win</b><span>${b.name} ${100-s.pct}%</span></div>`;
@@ -328,14 +339,14 @@ function render() {
   const live = h2h(rowsOf(L, KEYS));
   const P = {}; for (const k of KEYS) P[k] = L[k].map(p => ({...p, st:["up", p.st[0]==="up"?p.st[1]:p.st[1]+6.3, p.st[0]==="up"?p.st[2]:"1:00"], ball:false}));
   document.getElementById("sun").innerHTML =
-    `<div class="ver"><h3>Landing on Matchup</h3><p>The strip grown: both teams, the score large, "proj" under each, Volt for your share of the bar. Your rows below; the leader in each row is bold.</p>${phone(grown(S_LIVE()), head() + `<div class="lbl">Starters</div>` + live + fold("23.0","14.5",false) + unscored + league(LEAGUE))}</div>` +
+    `<div class="ver"><h3>Landing on Matchup</h3><p>The strip grown: both teams, the score large, "proj" under each, Volt for your share of the bar. Your rows below; the leader in each row is bold.</p>${phone(grown(S_LIVE()), live + fold("23.0","14.5",false) + unscored + league(LEAGUE))}</div>` +
     `<div class="ver"><h3>Scrolled: strip slim and pinned</h3><p>The rows scroll under the slim strip, which keeps the score in view; tap it to jump back up. Benches opened. The muted banner shows only when game clocks are down.</p>${phone(slim("55.5","37.0","LIVE",61),
-      `<div class="banner">Game clocks are down: time left is estimated. Scores are live.</div>` + h2h(rowsOf(L, KEYS.slice(4))) + fold("23.0","14.5",true) + `<div class="h2h" style="margin-top:6px">${BENCH.map(r=>h2hRow(...r)).join("")}</div>` + unscored)}</div>` +
-    `<div class="ver"><h3>11:30 am, before kickoff</h3><p>PROJ: the large numbers are the projected totals. Rows show each projection and kickoff time.</p>${phone(grown(S_PROJ()), head() + `<div class="lbl">Starters</div>` + h2h(rowsOf(P, KEYS)) + fold("44.2","39.0",false) + unscored, {time:"11:30"})}</div>`;
+      `<div class="banner">Game clocks are down: time left is estimated. Scores are live.</div>` + h2h(rowsOf(L, KEYS.slice(4))) + fold("23.0","14.5",true) + h2h(BENCH, null).replace('class="h2h"','class="h2h" style="margin-top:6px"') + unscored)}</div>` +
+    `<div class="ver"><h3>11:30 am, before kickoff</h3><p>PROJ: the large numbers are the projected totals. Rows show each projection and kickoff time.</p>${phone(grown(S_PROJ()), h2h(rowsOf(P, KEYS)) + fold("44.2","39.0",false) + unscored, {time:"11:30"})}</div>`;
   const M = mon(L), F = fin(L);
   document.getElementById("end").innerHTML =
-    `<div class="ver"><h3>Monday 9:04 pm, one game left</h3><p>Only Vaki is left (and your kicker, in the same game). The line under the bar says what has to happen and updates as he scores.</p>${phone(grown(S_MON()), head() + `<div class="lbl">Starters</div>` + h2h(rowsOf(M, ["FLEX","K","QB","RB1","RB2","WR1","WR2","TE","DEF"])) + fold("31.0","22.8",false), {time:"9:04"})}</div>` +
-    `<div class="ver"><h3>Week 13, final</h3><p>"Won by 68.4" where the win chance was; no separate result line. Rows show final points.</p>${phone(grown(S_FIN()), head("Week 13") + `<div class="lbl">Starters</div>` + h2h(rowsOf(F, KEYS)) + fold("29.4","31.0",false) + unscored, {time:"Tue 9:41"})}</div>` +
+    `<div class="ver"><h3>Monday 9:04 pm, one game left</h3><p>Only Vaki is left (and your kicker, in the same game). The line under the bar says what has to happen and updates as he scores.</p>${phone(grown(S_MON()), h2h(rowsOf(M, ["FLEX","K","QB","RB1","RB2","WR1","WR2","TE","DEF"])) + fold("31.0","22.8",false), {time:"9:04"})}</div>` +
+    `<div class="ver"><h3>Week 13, final</h3><p>"Won by 68.4" where the win chance was; no separate result line. Rows show final points.</p>${phone(grown(S_FIN()), h2h(rowsOf(F, KEYS)) + fold("29.4","31.0",false) + unscored, {time:"Tue 9:41"})}</div>` +
     `<div class="ver"><h3>Week 15, first-round bye</h3><p>No game for you: one plain line, then the playoff games lead. The strip stays slim with your projected total.</p>${phone(slim("118.2",null,"PROJ",null),
       head("Week 15") + `<div class="plain"><b>No game for you this week</b><span>First-round bye. You play the lower seed left in Week 16.</span></div>` +
       league([["Office Guy","131.6","Red Zone","124.9","PROJ",55],["Fixture Five","128.3","Hail Marys","117.0","PROJ",62]], "Playoffs, round 1 (projected)", "Week 15"), {time:"Sun 11:02"})}</div>`;
@@ -351,13 +362,13 @@ function render() {
   Object.assign(TEAM,{LV:"#000000",ARI:"#97233F",NO:"#9F8958",DEN:"#FB4F14",PIT:"#101820",HOU:"#03202F"});
   document.getElementById("other").innerHTML =
     `<div class="ver"><h3>Office Guy vs Pat's Team</h3><p>Opened from Around the league: the strip grows to their scoreboard, the same rows. "Back to my matchup" returns.</p>${phone(grown({a:{name:"Office Guy",ini:"OG",rec:"10–3",score:"102.3",proj:"139.5"}, b:{name:"Pat's Team",ini:"PT",rec:"6–7",score:"98.1",proj:"128.0"}, tag:"LIVE", pct:58, foot:`<div class="gft"><b>Office Guy 58% to win</b><span>Pat's Team 42%</span></div>`}),
-      `<a class="back">‹ Back to my matchup</a>` + head("Week 14","Office Guy vs Pat's Team") + `<div class="lbl">Starters</div>` + h2h(rowsOf(O, KEYS)) + fold("18.2","26.0",false))}</div>` +
+      `<a class="back" style="margin:0 0 4px">‹ Back to my matchup</a>` + h2h(rowsOf(O, KEYS), ["Office Guy","Pat's Team"]) + fold("18.2","26.0",false))}</div>` +
     `<div class="ver"><h3>Tap Riverside's Garrett Wilson</h3><p>The shared player sheet slides up; his team is named in the header line. Swipe down or Close to return.</p>${phone(slim("55.5","37.0","LIVE",61), h2h(rowsOf(L, KEYS)), {over:'<div class="scrim"></div>' + SHEET()})}</div>`;
   document.getElementById("desktop").innerHTML = `<div class="desk"><aside class="dside"><div class="wm"><div class="tile">${logo}</div>No Huddle</div>
     ${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map((n,i)=>`<a class="${i===2?"on":""}">${n}</a>`).join("")}
     <div class="lgb">Fixture League<small>● synced 2m ago</small></div></aside>
     <div class="dmain"><div class="dstrip">${grown(S_LIVE())}</div><div class="dbody">
-    <div>${head()}<div class="lbl">Starters</div>${live}${fold("23.0","14.5",false)}${unscored}</div>
+    <div>${live}${fold("23.0","14.5",false)}${unscored}</div>
     <div>${league(LEAGUE)}</div></div></div></div>`;
 }
 document.querySelectorAll("#look button").forEach(b => b.onclick = () => {
