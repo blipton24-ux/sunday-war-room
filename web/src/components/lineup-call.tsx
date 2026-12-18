@@ -172,11 +172,11 @@ export function ResultRow({ result }: { result: WeekResult }) {
       <div>
         <b className="block font-display text-[1.02rem] font-extrabold">Final: you scored {f1(result.scored)}</b>
         <span className="block text-[0.84rem] text-ink-lo">
-          Projected {f1(result.projected)}
+          {result.projected != null && <>Projected {f1(result.projected)}</>}
           {result.outcome && result.them != null && (
             <>
-              {" "}
-              · {verb} {Math.round(result.scored)}–{Math.round(result.them)}
+              {result.projected != null && " · "}
+              {verb} {Math.round(result.scored)}–{Math.round(result.them)}
             </>
           )}
         </span>

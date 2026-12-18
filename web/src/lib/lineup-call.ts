@@ -92,8 +92,25 @@ export function platformLink(
 export interface WeekResult {
   outcome: "WON" | "LOST" | "TIED" | null;
   scored: number;
-  projected: number;
+  /** What we projected for his starters; null when none of them has a stored projection. */
+  projected: number | null;
   them: number | null;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const rowsTotal = (lines: readonly Schemas["PlayerLine"][]) =>
+  round1(lines.reduce((s, p) => s + (p.actual_points ?? 0), 0));
+
+/**
+ * The platform's score, unless it disagrees badly with the finished rows shown under it (a
+ * score stored mid-week and never updated): then the rows' total, so the verdict matches them.
+ * Small differences stay: some scoring rules aren't projected, so the rows can run a little off.
+ * With no rows to compare against, the platform's score stands.
+ */
+function trustedScore(platform: number | null, lines: readonly Schemas["PlayerLine"][]): number | null {
+  if (platform == null || lines.length === 0) return platform;
+  const rows = rowsTotal(lines);
+  return Math.abs(platform - rows) <= Math.max(10, rows * 0.15) ? platform : rows;
 }
 
 /**
@@ -105,9 +122,11 @@ export function weekResult(lineup: Lineup, matchup: Schemas["MatchupOut"] | unde
   // Both teams' games: a Monday-night opponent can still change the result.
   const done = lineup.starters.every(over) && (matchup?.opponent?.starters ?? []).every(over);
   if (!done || !matchup || matchup.me.score == null) return null;
-  const scored = matchup.me.score;
-  const them = matchup.opponent?.score ?? null;
-  const projected = Math.round(lineup.starters.reduce((s, p) => s + (p.projection?.points ?? 0), 0) * 10) / 10;
+  const scored = trustedScore(matchup.me.score, lineup.starters) ?? 0;
+  const them = trustedScore(matchup.opponent?.score ?? null, matchup.opponent?.starters ?? []);
+  const projected = lineup.starters.some((p) => p.projection)
+    ? round1(lineup.starters.reduce((s, p) => s + (p.projection?.points ?? 0), 0))
+    : null;
   const outcome = them == null ? null : scored > them ? "WON" : scored < them ? "LOST" : "TIED";
   return { outcome, scored, projected, them };
 }
