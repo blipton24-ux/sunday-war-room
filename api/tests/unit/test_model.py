@@ -167,6 +167,23 @@ def test_a_move_that_only_served_a_hidden_swap_is_dropped() -> None:
     assert res.swaps == [] and res.moves == []
 
 
+def test_a_hidden_swap_is_not_in_the_best_lineup_either() -> None:
+    """The best lineup, its total (and so the win chance) describe what the call recommends."""
+    slots = ["RB", "WR", "BN", "BN"]
+    roster = [P(1, "RB", 10, "RB"), P(2, "WR", 10, "WR"), P(3, "RB", 10.3), P(4, "WR", 10.7)]
+    res = optimal_lineup(slots, roster)
+    assert dict(res.slots) == {"RB": 1, "WR": 4}
+    assert res.optimal_points == pytest.approx(20.7)
+
+
+def test_a_small_gain_still_fills_an_empty_or_zero_slot() -> None:
+    """Anything beats a sure 0: an empty slot or a starter on bye is always filled (review)."""
+    empty = optimal_lineup(["RB", "BN"], [P(1, "RB", 0.4)])
+    assert [(s.player_in, s.player_out) for s in empty.swaps] == [(1, None)]
+    bye = optimal_lineup(["RB", "BN"], [P(1, "RB", 0, "RB"), P(2, "RB", 0.4)])
+    assert [(s.player_in, s.player_out) for s in bye.swaps] == [(2, 1)]
+
+
 def test_a_move_for_a_shown_swap_stays() -> None:
     """Out WR 1 replaced by RB 3: RB 3 takes FLEX and WR 2 moves from FLEX to WR (ADR-128)."""
     slots = ["WR", "FLEX", "BN", "BN"]

@@ -141,6 +141,13 @@ describe("weekResult", () => {
     expect(weekResult(l, matchup(152.4, 84.2))).toEqual({ outcome: "WON", scored: 152.4, projected: 141, them: 84.2 });
   });
 
+  it("is null while the opponent still has a game to play (Monday night)", () => {
+    const l = lineup({ starters: [fin(1, 152.4, 141)] });
+    const m = matchup(152.4, 84.2);
+    m.opponent!.starters = [fin(7, 84.2, 90), line(8, "Monday QB", "QB")];
+    expect(weekResult(l, m)).toBeNull();
+  });
+
   it("is null while a starter still has a game to play", () => {
     const l = lineup({ starters: [fin(1, 100, 90), line(2, "P2", "WR")] });
     expect(weekResult(l, matchup(100, 80))).toBeNull();

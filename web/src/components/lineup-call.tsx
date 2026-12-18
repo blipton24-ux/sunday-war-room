@@ -59,8 +59,11 @@ export function CallCard({
               Start {lastName(l.swap.player_in.name)}
               {l.swap.player_out && (
                 <>
-                  , sit{" "}
-                  <s className="font-bold text-on-brand/60 decoration-2">{lastName(l.swap.player_out.name)}</s>
+                  ,{" "}
+                  {/* "sit Harvey" wraps as one piece, never leaving the name alone on a line. */}
+                  <span className="whitespace-nowrap">
+                    sit <s className="font-bold text-on-brand/60 decoration-2">{lastName(l.swap.player_out.name)}</s>
+                  </span>
                 </>
               )}
               <span className="mt-px block font-sans text-[0.8rem] font-semibold tracking-normal text-on-brand/75">
@@ -125,9 +128,13 @@ function platform(link: { label: string } | null): string {
 
 function MoveLine({ move, className }: { move: Schemas["MoveOut"]; className?: string }) {
   return (
-    <div className={cn("flex items-center gap-1.5 rounded-md bg-on-brand/[.08] px-2 py-1.5 text-[0.92rem] font-bold", className)}>
-      <span aria-hidden>↳</span> Move <b className="font-extrabold">{lastName(move.player.name)}</b> from{" "}
-      {slotLabel(move.from_slot)} to {slotLabel(move.to_slot)}
+    <div className={cn("flex items-baseline gap-1.5 rounded-md bg-on-brand/[.08] px-2 py-1.5 text-[0.92rem] font-bold", className)}>
+      <span aria-hidden>↳</span>
+      {/* One text run: flex gaps would otherwise double the spaces between the words. */}
+      <span>
+        Move <b className="font-extrabold">{lastName(move.player.name)}</b> from {slotLabel(move.from_slot)} to{" "}
+        {slotLabel(move.to_slot)}
+      </span>
     </div>
   );
 }

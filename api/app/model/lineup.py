@@ -20,7 +20,7 @@ Players who may not play (model 2.0.0; owner's rules 2026-12-01, ADR-082):
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -257,6 +257,20 @@ def optimal_lineup(roster_slots: Sequence[str], players: Sequence[LineupPlayer])
         values = {p.player_id: _value(p, decided) for p in players}
         assigned = _assign(starting, players, values, late)
 
+    # ADR-126: a swap under MIN_SWAP_GAIN is noise. Keep its starter where he is and choose the
+    # lineup again, so the best lineup, its total and the win chance match the call. A starter
+    # worth nothing (out, on bye) or an empty slot is always worth filling.
+    pinned: set[int] = set()
+    while True:
+        small = [s for s in suggest_swaps(starting, assigned, players, values)
+                 if s.gain < MIN_SWAP_GAIN and s.player_out is not None
+                 and values[s.player_out] > 0]  # fmt: skip
+        if not small:
+            break
+        pinned |= {s.player_out for s in small if s.player_out is not None}
+        pool = [replace(p, locked=True) if p.player_id in pinned else p for p in players]
+        assigned = _assign(starting, pool, values, late)
+
     slots = list(zip(starting, assigned, strict=True))
     current_points = sum(values[p.player_id] for p in players if p.current_slot in ELIGIBLE)
     optimal_points = sum(values[pid] for pid in assigned if pid is not None)
@@ -266,20 +280,11 @@ def optimal_lineup(roster_slots: Sequence[str], players: Sequence[LineupPlayer])
         if pid is not None and by_id[pid].current_slot in ELIGIBLE
         and by_id[pid].current_slot != slot and not by_id[pid].locked
     ]  # fmt: skip
-    swaps = suggest_swaps(starting, assigned, players, values)
-    # ADR-126: a swap under MIN_SWAP_GAIN is noise. Leave it out, and with it the move that only
-    # made room for it (the starter moving into the benched player's slot from the incoming one's).
-    hidden = [s for s in swaps if s.gain < MIN_SWAP_GAIN]
-    slot_of = {pid: slot for slot, pid in slots if pid is not None}
-    moves = [
-        m for m in moves
-        if not any(m.to_slot == s.slot and m.from_slot == slot_of.get(s.player_in) for s in hidden)
-    ]  # fmt: skip
     return LineupResult(
         slots=slots,
         current_points=round(current_points, 2),
         optimal_points=round(optimal_points, 2),
-        swaps=[s for s in swaps if s.gain >= MIN_SWAP_GAIN],
+        swaps=suggest_swaps(starting, assigned, players, values),
         moves=moves,
         plans=_plans(starting, assigned, players, decided, late),
     )

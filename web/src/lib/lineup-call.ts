@@ -97,10 +97,12 @@ export interface WeekResult {
 
 /**
  * The finished week's one line (ADR-125): what the user scored against what we projected, and
- * the result. Null until every starter's game is over (a bye counts as over).
+ * the result. Null until every starter's game on both teams is over (a bye counts as over).
  */
 export function weekResult(lineup: Lineup, matchup: Schemas["MatchupOut"] | undefined): WeekResult | null {
-  const done = lineup.starters.every((p) => p.game_status === "final" || p.game_status === "bye");
+  const over = (p: Schemas["PlayerLine"]) => p.game_status === "final" || p.game_status === "bye";
+  // Both teams' games: a Monday-night opponent can still change the result.
+  const done = lineup.starters.every(over) && (matchup?.opponent?.starters ?? []).every(over);
   if (!done || !matchup || matchup.me.score == null) return null;
   const scored = matchup.me.score;
   const them = matchup.opponent?.score ?? null;

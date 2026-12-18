@@ -25,8 +25,11 @@ export default function LineupPage() {
   const teams = useTeams(league?.platform === "espn" ? leagueId : null);
   const check = useCheckBack(leagueId);
   const desktop = useIsDesktop();
-  const [open, setOpen] = useState<Line | null>(null);
-  const close = useCallback(() => setOpen(null), []);
+  // The tapped player's id, for this league and week only: his line is looked up on each render
+  // so the sheet follows live updates and never shows a player from another league or week.
+  const [tapped, setTapped] = useState<{ id: number; leagueId: number | null; week: number | null } | null>(null);
+  const close = useCallback(() => setTapped(null), []);
+  const tap = useCallback((p: Line) => setTapped({ id: p.player_id, leagueId, week }), [leagueId, week]);
 
   const espnTeam = teams.data?.find((t) => t.id === league?.my_team_id)?.external_id ?? null;
   const link = league ? platformLink(league, espnTeam) : null;
@@ -36,6 +39,11 @@ export default function LineupPage() {
       <TitleRow title="Lineup" week />
       <Gate query={lineup} noRoster={(l) => l.starters.length === 0 && l.bench.length === 0}>
         {(l) => {
+          const roster = [...l.starters, ...l.bench];
+          const open =
+            tapped && tapped.leagueId === leagueId && tapped.week === week
+              ? (roster.find((p) => p.player_id === tapped.id) ?? null)
+              : null;
           // Desktop: the right column opens on the player the call starts (ADR-128).
           const shown = open ?? (desktop ? (l.swaps[0]?.player_in ?? l.starters[0] ?? null) : null);
           const result = weekResult(l, matchup.data);
@@ -53,7 +61,7 @@ export default function LineupPage() {
                   )}
                 </div>
                 {!result && <QuestionableAdvice plans={l.questionable} />}
-                <Roster lineup={l} selected={desktop ? shown?.player_id : undefined} onOpen={setOpen} />
+                <Roster lineup={l} selected={desktop ? shown?.player_id : undefined} onOpen={tap} />
                 <UnscoredLine rules={matchup.data?.unsupported_rules ?? []} />
               </div>
               {shown && leagueId != null && week != null && desktop && (
@@ -161,7 +169,8 @@ function useCheckBack(leagueId: number | null) {
   return {
     arm: () => setArmed(true),
     start,
-    checking: refresh.isPending || (jobId != null && !isFinished(job.data)),
-    failed: refresh.isError || status === "failed",
+    // A job lookup that fails (worker restarted, API down) is a failed check, not an endless spin.
+    checking: refresh.isPending || (jobId != null && !isFinished(job.data) && !job.isError),
+    failed: refresh.isError || job.isError || status === "failed",
   };
 }
