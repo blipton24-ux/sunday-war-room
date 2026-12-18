@@ -142,6 +142,24 @@ test.describe("phone layout", () => {
     await expect(sheet).toHaveCount(0);
   });
 
+  // Regression: ISSUE-001 — found by /qa on 2026-12-18. Only a 13px strip at the top of the sheet
+  // took the swipe, so pulling down by the name did nothing.
+  test("the sheet closes on a swipe down from the top 44px, not just the 13px grab handle", async ({ page }) => {
+    await page.goto("/lineup");
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    const top = (await sheet.boundingBox())!.y;
+    const cdp = await page.context().newCDPSession(page);
+    const x = 120;
+    const touch = (type: string, y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x, y }] });
+    await touch("touchStart", top + 28); // 28px down: outside the old strip, inside the new zone
+    for (let i = 1; i <= 10; i++) await touch("touchMove", top + 28 + i * 40);
+    await touch("touchEnd");
+    await expect(sheet).toHaveCount(0);
+  });
+
   test("the call's Open Sleeper button is easy to tap", async ({ page }) => {
     await page.goto("/lineup");
     const open = page.getByRole("link", { name: /Open Sleeper/ });
