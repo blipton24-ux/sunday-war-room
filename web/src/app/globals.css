@@ -211,6 +211,27 @@
   animation: fade-up 150ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* The player sheet (DESIGN.md: 300 ms) and its scrim. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@utility animate-sheet-up {
+  animation: sheet-up 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@utility animate-fade-in {
+  animation: fade-in 200ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

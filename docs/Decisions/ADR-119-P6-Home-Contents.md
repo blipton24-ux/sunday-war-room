@@ -16,7 +16,7 @@ With Home as an attention list (ADR-118), the owner chose what can appear on it,
 | Best trade idea | "Give Etienne, get Mayfield: +1.3 pts/wk" | Already computed | Yes |
 | Player news | "Hockenson (Q): limited Friday, Rotowire, 2h ago" | Already computed | Yes |
 | Locks soon | "Chase plays Thursday 8:15 pm, lineup locks in 3h" | Already computed | Yes |
-| All leagues on one Home | "Rehe: 2 swaps. Tamarack Way: you're set." | Medium | Yes |
+| All leagues on one Home | "Fixture League: 2 swaps. Office League: you're set." | Medium | Yes |
 | Last week's recap | "Week 9 final: won 152-84. Best call: starting Love (60.4)" | Small | Yes |
 | Bye-week planner | "Week 11: 3 starters on bye" | Small | No |
 | Playoff chances | "68% to make the playoffs" | Large | Yes, as a ring ([ADR-120](ADR-120-P6-Home-Rings.md)) |

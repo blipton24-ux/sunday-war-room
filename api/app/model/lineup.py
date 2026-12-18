@@ -20,7 +20,7 @@ Players who may not play (model 2.0.0; owner's rules 2026-12-01, ADR-082):
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -151,6 +151,7 @@ INELIGIBLE = -1e6  # an ineligible pairing; never chosen while any eligible opti
 
 CHANCE_LINE = 0.5  # under this chance to play, ranked by the chance-weighted value
 STATUS_LEAD = timedelta(minutes=90)  # inactives are named this long before kickoff
+MIN_SWAP_GAIN = 0.5  # points: smaller swaps are noise against a range of about +/-8 (ADR-126)
 FLEX_SLOTS = frozenset({"FLEX", "SUPER_FLEX", "REC_FLEX", "WRRB_FLEX"})
 FLEX_BONUS = 1e-3  # a tie-break only: far below any real difference in points
 CURRENT_BONUS = 1e-6  # keep the current starter when everything else is equal
@@ -255,6 +256,20 @@ def optimal_lineup(roster_slots: Sequence[str], players: Sequence[LineupPlayer])
     if decided:
         values = {p.player_id: _value(p, decided) for p in players}
         assigned = _assign(starting, players, values, late)
+
+    # ADR-126: a swap under MIN_SWAP_GAIN is noise. Keep its starter where he is and choose the
+    # lineup again, so the best lineup, its total and the win chance match the call. A starter
+    # worth nothing (out, on bye) or an empty slot is always worth filling.
+    pinned: set[int] = set()
+    while True:
+        small = [s for s in suggest_swaps(starting, assigned, players, values)
+                 if s.gain < MIN_SWAP_GAIN and s.player_out is not None
+                 and values[s.player_out] > 0]  # fmt: skip
+        if not small:
+            break
+        pinned |= {s.player_out for s in small if s.player_out is not None}
+        pool = [replace(p, locked=True) if p.player_id in pinned else p for p in players]
+        assigned = _assign(starting, pool, values, late)
 
     slots = list(zip(starting, assigned, strict=True))
     current_points = sum(values[p.player_id] for p in players if p.current_slot in ELIGIBLE)

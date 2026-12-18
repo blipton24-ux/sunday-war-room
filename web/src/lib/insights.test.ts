@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, initials, lastName, timeAgo } from "./format";
-import { bestPoints, explanation, headlinePoints, headsUp, injuryLabel, matchupStatus, topPerformers, vibe } from "./insights";
+import { bestPoints, explanation, headlinePoints, injuryLabel, matchupStatus, vibe } from "./insights";
 import { tint } from "./teams";
 
 type Line = Schemas["PlayerLine"];
@@ -33,13 +33,6 @@ function line(over: Partial<Line> & Pick<Line, "player_id" | "name">): Line {
   };
 }
 
-function lineup(starters: Line[], swaps: Schemas["SwapOut"][] = []): Schemas["LineupOut"] {
-  return {
-    league_id: 1, week: 10, as_of: null, model_version: "1.0.0", starters, bench: [], optimal: [],
-    swaps, moves: [], questionable: [], current_points: 0, optimal_points: 0,
-    win_probability_current: null, win_probability_optimal: null,
-  }; // prettier-ignore
-}
 
 describe("injuryLabel", () => {
   it("shows the chance he plays when model 2.0.0 knows it", () => {
@@ -100,35 +93,6 @@ describe("matchupStatus", () => {
   ])("%f -> %s", (p, label) => {
     expect(matchupStatus(p).label).toBe(label);
   });
-});
-
-describe("headsUp", () => {
-  it("puts problems first and names the best replacement", () => {
-    const bye = line({ player_id: 1, name: "Jordan Addison", slot: "FLEX", game_status: "bye", projection: null });
-    const q = line({ player_id: 2, name: "Isiah Pacheco", position: "RB", injury_status: "Questionable" });
-    const boom = line({ player_id: 3, name: "Amon-Ra St. Brown", game_status: "final", actual_points: 26.3 });
-    const jennings = line({ player_id: 9, name: "Jauan Jennings", slot: "BN" });
-    const alerts = headsUp(lineup([boom, q, bye], [{ slot: "FLEX", player_in: jennings, player_out: bye, gain: 12 }]));
-    expect(alerts.map((a) => a.key)).toEqual(["bye-1", "q-2", "boom-3"]);
-    expect(alerts[0]!.title).toBe("Jordan Addison is on bye in your FLEX");
-    expect(alerts[0]!.detail).toContain("Jauan Jennings (12.0 proj)");
-    expect(alerts[2]!.title).toBe("Brown boomed");
-  }); // prettier-ignore
-
-  it("says nothing about a healthy, upcoming lineup", () => {
-    expect(headsUp(lineup([line({ player_id: 1, name: "A" })]))).toEqual([]);
-  });
-});
-
-describe("topPerformers", () => {
-  it("ranks by actual points when final, else projection, and skips byes", () => {
-    const players = [
-      line({ player_id: 1, name: "A", projection: { ...line({ player_id: 0, name: "" }).projection!, points: 20 } }),
-      line({ player_id: 2, name: "B", game_status: "final", actual_points: 30 }),
-      line({ player_id: 3, name: "C", game_status: "bye", projection: null }),
-    ];
-    expect(topPerformers(players).map((p) => p.player_id)).toEqual([2, 1]);
-  }); // prettier-ignore
 });
 
 describe("live game day (P2)", () => {

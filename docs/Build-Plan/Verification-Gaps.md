@@ -35,6 +35,14 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-52 | **"Couldn't update" banner**: a refresh that fails while data is on screen keeps the data and offers Retry | Hard to make only the refresh fail in the shared test stack | Stop the API with a screen open, then wait for the next poll or pull to refresh | By hand | Open |
 | V-53 | **The restyled emails** (light laminate card, Volt button) in real inboxes | No Resend key yet (V-13) | With V-13 | By hand | Open |
 
+## Not yet seen working: P6 step 3 Lineup build (2026-12-17)
+| # | Gap | Why it's open | How to check | When | Status |
+|---|---|---|---|---|---|
+| V-54 | **Coming back from Sleeper on a real phone** (ADR-124): tap Open Sleeper, make the swap in the Sleeper app, switch back; the card says "Checking Sleeper…" and then shows "You're set" | The E2E test fires the "page visible again" event by hand; a real app switch (and the installed app) wasn't tried | On an iPhone and an Android phone, with the Sleeper app installed, on a week with a swap | By hand, real phone | Open |
+| V-55 | **Open ESPN goes to the right team page** (`fantasy.espn.com/football/team?leagueId=…&teamId=…&seasonId=…`) | Only the link's text is tested (unit test); no real ESPN page opened | Tap Open ESPN on the owner's league with a swap showing | By hand | Open |
+| V-56 | **The quiet states on screen**: "You're set", the finished week's result line, the Questionable advice row, and the "Couldn't update" banner after a failed check | The E2E league is mid-Sunday with two swaps and no Questionable plan; these are tested as logic only (`weekResult`, `callLines`) | A week with no swaps, a finished past week, and a week with a Questionable starter; stop the API after tapping Open Sleeper | By hand, next game days | Open |
+| V-57 | **Swiping the player sheet down** on real touch | Playwright can't drag touches reliably (as V-50) | Open a player on a phone and swipe the top strip down | By hand, real phone | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
@@ -93,6 +101,7 @@ Everything ESPN-shaped was written from earlier knowledge of the API and tested 
 | V-46 | Model 2.0.0 in shadow (P4 step 10c, ADR-081): the running worker's hourly sync writes 2.0.0 rows beside 1.0.0 for a real league, both freeze at a real kickoff, both get graded after the games, and the Tuesday refresh queues a retrain that the gate judges | Checked only by tests and a one-off run on the owner's league (week 13, latest stored roster); the worker has not run it on a schedule | Run the worker through a game week; compare frozen and graded rows of both versions (superseded 2026-12-16: 2.0.0 shipped on a 2026 backtest, ADR-087; week 13 was seen frozen and graded live) |
 | V-47 | Late injuries on a real Sunday (P4 step 10d, ADR-074): `late_injury_job` sees inactives for teams kicking off within two hours, sets the game-day status, and the recomputed projections show 0 before kickoff; the Sleeper fetch runs at 11:45 Eastern | ESPN's feed was seen carrying inactives 71-80 minutes before kickoff (2026-11-29) and reading it works (2026-12-01); the poll itself is tested only with recorded shapes | Run the worker through a Sunday; compare game-day statuses with the announced inactives |
 | V-48 | Player news on the screens through a game week (P4 step 10f, ADR-083): `news_job` on the worker's schedule archives new notes every 3 hours, midweek practice notes show as this week's news, and a player's line switches to the next week's note after his game | One real refresh run by hand (701 players, 6,196 notes) and tests on recorded shapes; the schedule and the screens (10g) not yet seen | Run the worker through a game week and look at the lines in the browser |
+| V-50 | Home's rows the test league never shows (ADR-121, ADR-122): a questionable starter with its call time, "News on your players", "Other leagues" with a second league (its line, dot color, and moving right after "Before kickoff" when it has a deadline today), "You're set", a league needing reconnect, and the Monday/Tuesday order with last week first | The rules are unit-tested (`web/src/lib/home.test.ts`, `api/tests/unit/test_home.py`) and the endpoint tested with two leagues; the end-to-end league has one league, no questionable plan and no news | Look at Home on the owner's two real leagues on a Sunday morning and on a Tuesday |
 
 ## Verified
 | ID | What | When | How |
