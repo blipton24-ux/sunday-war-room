@@ -200,10 +200,20 @@ body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text)
 .dstrip .sw{margin-right:-8px}
 .dbody .lg{margin-top:0!important}
 .dbody{flex:1;overflow:auto;padding:18px 24px;display:grid;grid-template-columns:minmax(0,640px) 340px;gap:24px;align-content:start}
+
+/* scroll: the grown box score collapses into the slim strip (ADR-129) */
+.sa{flex:1;min-height:0;position:relative;display:flex}
+.sa>.body{flex:1}
+.morph{position:absolute;top:0;left:0;right:0;z-index:3;overflow:hidden;background:var(--surface);border-bottom:1px solid var(--line)}
+.morph .strip{border-bottom:0}
+.morph .mg{position:absolute;left:0;right:0;bottom:0;transform-origin:50% 100%}
+.morph .ms{position:absolute;left:0;right:0;bottom:0;opacity:0;pointer-events:none}
+.morph.slimmed .ms{pointer-events:auto}
+.morph.slimmed .mg{pointer-events:none}
 </style>
 </head>
 <body>
-<div class="top"><div><h1>Matchup · final look (V2 box score)</h1><p>Week 14, Fixture League: you (Gridiron Gang) against Riverside. The strip grows into the box score and shrinks back when you scroll. Scroll inside a phone for the rest of it.</p></div>
+<div class="top"><div><h1>Matchup · final look (V2 box score)</h1><p>Week 14, Fixture League: you (Gridiron Gang) against Riverside. The strip grows into the box score; scroll inside a phone and it shrinks into the slim strip, which stays pinned. Let go part way and it settles; tap the slim strip to go back up.</p></div>
 <div class="ctl"><div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div></div>
 
 <section class="group"><h2>Sunday 2:40 pm: the grown scoreboard</h2><p class="lede">Left: landing on Matchup, the strip grown. Middle: scrolled into the rows, the strip back to slim and pinned, benches opened, and the banner for when game clocks are down. Right: before kickoff, projected.</p><div class="row" id="sun"></div></section>
@@ -312,6 +322,8 @@ function grown(s) {
   }
   return `<div class="strip g" role="button" aria-label="${label}">${hd}${mid}${need}</div>`;
 }
+// phones: the grown box score over the rows, collapsing into the slim strip as the rows scroll
+const morph = (s) => `<div class="morph"><div class="mg">${grown(s)}</div><div class="ms" aria-hidden="true">${slim(s.a.score, s.b.score, s.tag, s.tag==="FINAL"?null:s.pct, s.a.me?"You":s.a.name, s.b.name)}</div></div>`;
 const ME = {name:"Gridiron Gang", ini:"GG", rec:"9–4", me:true};
 const RS = {name:"Riverside", ini:"RS", rec:"8–5"};
 const S_LIVE = () => ({a:{...ME,score:"55.5",proj:"121.4"}, b:{...RS,score:"37.0",proj:"116.8"}, tag:"LIVE", pct:61});
@@ -324,7 +336,9 @@ const tabs = (on=2) => `<div class="tabs">
   ${[["Home",'<path d="M4 11 12 4l8 7v9H4z"/>'],["Lineup",'<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/>'],["Matchup",'<path d="m5 5 14 14M19 5 5 19"/>']].map(([n,d],i)=>`<div class="${i===on?"on":""}"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">${d}</svg></i>${n}</div>`).join("")}
   <div><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</div></div>`;
 const head = (wk="Week 14", note="Fixture League") => `<div class="tr"><h1 class="title">Matchup</h1><div class="wk"><span>‹</span>${wk}<span>›</span></div></div><p class="note">${note}</p>`;
-const phone = (top, content, o={}) => `<div class="phone"><div class="sb"><span>${o.time||"2:40"}</span><span>●●● ▮</span></div>${top}<div class="body">${content}</div>${tabs()}${o.over||""}</div>`;
+const phone = (top, content, o={}) => top.startsWith('<div class="morph"')
+  ? `<div class="phone"><div class="sb"><span>${o.time||"2:40"}</span><span>●●● ▮</span></div><div class="sa">${top}<div class="body">${content}</div></div>${tabs()}${o.over||""}</div>`
+  : `<div class="phone"><div class="sb"><span>${o.time||"2:40"}</span><span>●●● ▮</span></div>${top}<div class="body">${content}</div>${tabs()}${o.over||""}</div>`;
 
 // Monday night: everything final but Vaki (MNF)
 const mon = (D) => { const M = JSON.parse(JSON.stringify(D)); for (const k of KEYS) for (const p of M[k]) if (p) { if (p.st[0]!=="bye") p.st = ["fin", p.st[0]==="up"? p.st[1]*1.05 : p.st[1]*1.6, ""]; p.ball=false; }
@@ -348,14 +362,14 @@ function render() {
   const live = h2h(rowsOf(L, KEYS));
   const P = {}; for (const k of KEYS) P[k] = L[k].map(p => ({...p, st:["up", p.st[0]==="up"?p.st[1]:p.st[1]+6.3, p.st[0]==="up"?p.st[2]:"1:00"], ball:false}));
   document.getElementById("sun").innerHTML =
-    `<div class="ver"><h3>Landing on Matchup</h3><p>The strip grown: both teams, the score large, "proj" under each, Volt for your share of the bar. Your rows below; the leader in each row is bold.</p>${phone(grown(S_LIVE()), live + fold("23.0","14.5",false) + unscored + league(LEAGUE))}</div>` +
+    `<div class="ver"><h3>Landing on Matchup</h3><p>The strip grown: both teams, the score large, "proj" under each, Volt for your share of the bar. Your rows below; the leader in each row is bold.</p>${phone(morph(S_LIVE()), live + fold("23.0","14.5",false) + unscored + league(LEAGUE))}</div>` +
     `<div class="ver"><h3>Scrolled: strip slim and pinned</h3><p>The rows scroll under the slim strip, which keeps the score in view; tap it to jump back up. Benches opened. The muted banner shows only when game clocks are down.</p>${phone(slim("55.5","37.0","LIVE",61),
       `<div class="banner">Game clocks are down: time left is estimated. Scores are live.</div>` + h2h(rowsOf(L, KEYS.slice(4))) + fold("23.0","14.5",true) + h2h(BENCH, null).replace('class="h2h"','class="h2h" style="margin-top:6px"') + unscored)}</div>` +
-    `<div class="ver"><h3>11:30 am, before kickoff</h3><p>PROJ: the large numbers are the projected totals. Rows show each projection and kickoff time.</p>${phone(grown(S_PROJ()), h2h(rowsOf(P, KEYS)) + fold("44.2","39.0",false) + unscored, {time:"11:30"})}</div>`;
+    `<div class="ver"><h3>11:30 am, before kickoff</h3><p>PROJ: the large numbers are the projected totals. Rows show each projection and kickoff time.</p>${phone(morph(S_PROJ()), h2h(rowsOf(P, KEYS)) + fold("44.2","39.0",false) + unscored, {time:"11:30"})}</div>`;
   const M = mon(L), F = fin(L);
   document.getElementById("end").innerHTML =
-    `<div class="ver"><h3>Monday 9:04 pm, one game left</h3><p>Only Vaki is left (and your kicker, in the same game). The line under the bar says what has to happen and updates as he scores.</p>${phone(grown(S_MON()), h2h(rowsOf(M, KEYS)) + fold("31.0","22.8",false), {time:"9:04"})}</div>` +
-    `<div class="ver"><h3>Week 13, final</h3><p>"Won by 68.4" where the win chance was; no separate result line. Rows show final points.</p>${phone(grown(S_FIN()), h2h(rowsOf(F, KEYS)) + fold("29.4","31.0",false) + unscored, {time:"Tue 9:41"})}</div>` +
+    `<div class="ver"><h3>Monday 9:04 pm, one game left</h3><p>Only Vaki is left (and your kicker, in the same game). The line under the bar says what has to happen and updates as he scores.</p>${phone(morph(S_MON()), h2h(rowsOf(M, KEYS)) + fold("31.0","22.8",false), {time:"9:04"})}</div>` +
+    `<div class="ver"><h3>Week 13, final</h3><p>"Won by 68.4" where the win chance was; no separate result line. Rows show final points.</p>${phone(morph(S_FIN()), h2h(rowsOf(F, KEYS)) + fold("29.4","31.0",false) + unscored, {time:"Tue 9:41"})}</div>` +
     `<div class="ver"><h3>Week 15, first-round bye</h3><p>No game for you: one plain line, then the playoff games lead. The strip stays slim with your projected total.</p>${phone(slim("118.2",null,"PROJ",null),
       head("Week 15") + `<div class="plain"><b>No game for you this week</b><span>First-round bye. You play the lower seed left in Week 16.</span></div>` +
       league([["Office Guy","131.6","Red Zone","124.9","PROJ",55],["Fixture Five","128.3","Hail Marys","117.0","PROJ",62]], "Playoffs, round 1 (projected)", "Week 15"), {time:"Sun 11:02"})}</div>`;
@@ -370,7 +384,7 @@ function render() {
     DEF:[pl("Steelers","Pittsburgh Steelers","PIT","@CIN",["live",2.0,"3rd 4:12"]), pl("Broncos","Denver Broncos","DEN","vs LV",["up",8.0,"4:05"])] };
   Object.assign(TEAM,{LV:"#000000",ARI:"#97233F",NO:"#9F8958",DEN:"#FB4F14",PIT:"#101820",HOU:"#03202F"});
   document.getElementById("other").innerHTML =
-    `<div class="ver"><h3>Office Guy vs Pat's Team</h3><p>Opened from Around the league: the strip grows to their scoreboard, the same rows. "Back to my matchup" returns.</p>${phone(grown({a:{name:"Office Guy",ini:"OG",rec:"10–3",score:"102.3",proj:"139.5"}, b:{name:"Pat's Team",ini:"PT",rec:"6–7",score:"98.1",proj:"128.0"}, tag:"LIVE", pct:58, foot:`<div class="gft"><b>Office Guy 58% to win</b><span>Pat's Team 42%</span></div>`}),
+    `<div class="ver"><h3>Office Guy vs Pat's Team</h3><p>Opened from Around the league: the strip grows to their scoreboard, the same rows. "Back to my matchup" returns.</p>${phone(morph({a:{name:"Office Guy",ini:"OG",rec:"10–3",score:"102.3",proj:"139.5"}, b:{name:"Pat's Team",ini:"PT",rec:"6–7",score:"98.1",proj:"128.0"}, tag:"LIVE", pct:58, foot:`<div class="gft"><b>Office Guy 58% to win</b><span>Pat's Team 42%</span></div>`}),
       `<a class="back" style="margin:0 0 4px">‹ Back to my matchup</a>` + h2h(rowsOf(O, KEYS), ["Office Guy","Pat's Team"]) + fold("18.2","26.0",false))}</div>` +
     `<div class="ver"><h3>Tap Riverside's Garrett Wilson</h3><p>The shared player sheet slides up; his team is named in the header line. Swipe down or Close to return.</p>${phone(slim("55.5","37.0","LIVE",61), h2h(rowsOf(L, KEYS)), {over:'<div class="scrim"></div>' + SHEET()})}</div>`;
   WIDE = true; const liveWide = h2h(rowsOf(L, KEYS)); WIDE = false;
@@ -382,13 +396,44 @@ function render() {
     <div>${league(LEAGUE)}</div></div></div></div>`;
 }
 document.querySelectorAll("#look button").forEach(b => b.onclick = () => {
-  LOOK = +b.dataset.v; document.querySelectorAll("#look button").forEach(x => x.classList.toggle("on", x === b)); render();
+  LOOK = +b.dataset.v; document.querySelectorAll("#look button").forEach(x => x.classList.toggle("on", x === b)); render(); wireMorphs();
 });
 document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
   document.documentElement.dataset.theme = b.dataset.t;
   document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b));
 });
-render();
+
+// The collapse: the header's height follows the scroll 1:1, so its bottom edge stays on the first row.
+// The box score fades out over the middle of the way, then the slim strip fades in and settles into place; let go part way
+// and it settles fully open or fully slim. Tapping the slim strip scrolls back to the top.
+const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+function wireMorphs() {
+  document.querySelectorAll(".sa").forEach(sa => {
+    const m = sa.querySelector(".morph"), body = sa.querySelector(".body"), g = m.querySelector(".mg"), sl = m.querySelector(".ms");
+    let t, D = 1;
+    const draw = () => {
+      const gh = g.offsetHeight; D = gh - sl.offsetHeight;
+      body.style.paddingTop = (gh + 14) + "px";
+      const p = Math.min(1, Math.max(0, body.scrollTop / D));
+      m.style.height = (gh - D * p) + "px";
+      const clamp = (v) => Math.min(1, Math.max(0, v));
+      const out = clamp((p - .3) / .4), inn = clamp((p - .72) / .28);   // one after the other, never both
+      g.style.opacity = 1 - out;
+      sl.style.opacity = inn;
+      sl.style.transform = `translateY(${(1 - inn) * 8}px)`;
+      const done = p >= 1;
+      m.classList.toggle("slimmed", done);
+      g.setAttribute("aria-hidden", done); sl.setAttribute("aria-hidden", !done);
+    };
+    body.addEventListener("scroll", () => {
+      draw(); clearTimeout(t);
+      t = setTimeout(() => { const y = body.scrollTop; if (y > 0 && y < D) body.scrollTo({top: y < D / 2 ? 0 : D, behavior: reduce.matches ? "auto" : "smooth"}); }, 140);
+    }, {passive: true});
+    sl.addEventListener("click", () => body.scrollTo({top: 0, behavior: reduce.matches ? "auto" : "smooth"}));
+    draw(); document.fonts.ready.then(draw);
+  });
+}
+render(); wireMorphs();
 const q = new URLSearchParams(location.search);
 if (q.get("look")) document.querySelector(`#look button[data-v="${q.get("look")}"]`).click();
 if (q.get("theme")) document.querySelector(`#theme button[data-t=${q.get("theme")}]`).click();
