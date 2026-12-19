@@ -5,7 +5,7 @@ import { CalendarClock, KeyRound, RefreshCw, UserRound } from "lucide-react";
 import Link from "next/link";
 
 import { useLeague } from "@/components/league-context";
-import { WeekStepper } from "@/components/shell/header";
+import { WeekStepper } from "@/components/shell/week-stepper";
 import {
   EmptyState,
   ErrorState,

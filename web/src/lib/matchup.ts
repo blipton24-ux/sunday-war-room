@@ -122,6 +122,10 @@ export function needsLine(m: Matchup): Need | null {
   const small = smallFor(first);
   const names = (ps: Line[]) => ps.map((p) => lastName(p.name)).join(" and ");
 
+  if (gap === 0 && (mine.length === 0 || theirs.length === 0)) {
+    const side = mine.length > 0 ? mine : theirs;
+    return { text: `${names(side)} ${side.length === 1 ? "decides" : "decide"} it: all square`, small };
+  }
   if (theirs.length === 0) {
     if (gap < 0) return { text: `${names(mine)} did it: up ${f1(-gap)}`, small };
     const verb = mine.length === 1 ? "needs" : "need";

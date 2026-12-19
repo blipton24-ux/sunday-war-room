@@ -165,12 +165,13 @@ export function GrownLayer({
     const slim = slimRef.current;
     if (!el || !body || !header || !slim) return;
     let extra = 0;
+    let bodyH = 0;
     let settle: ReturnType<typeof setTimeout> | undefined;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const draw = () => {
       const p = extra > 0 ? clamp(window.scrollY / extra) : 1;
-      el.style.height = `${body.offsetHeight - extra * p}px`;
+      el.style.height = `${bodyH - extra * p}px`;
       const out = clamp((p - 0.3) / 0.4);
       const inn = clamp((p - 0.72) / 0.28);
       body.style.opacity = String(1 - out);
@@ -181,18 +182,31 @@ export function GrownLayer({
       slim.inert = !collapsed;
     };
     const measure = () => {
-      extra = Math.max(0, body.offsetHeight - header.clientHeight);
+      bodyH = body.offsetHeight;
+      extra = Math.max(0, bodyH - header.clientHeight);
       onSpace(extra);
       draw();
     };
-    const onScroll = () => {
-      draw();
+    // Settle open or slim once the scrolling has stopped and no finger is down (a held-still drag
+    // sends no scroll events and must not be snapped under the finger).
+    let touching = false;
+    const later = () => {
       clearTimeout(settle);
       settle = setTimeout(() => {
+        if (touching) return;
         const y = window.scrollY;
         if (y > 0 && y < extra)
           window.scrollTo({ top: y < extra / 2 ? 0 : extra, behavior: reduce.matches ? "auto" : "smooth" });
       }, 140);
+    };
+    const onScroll = () => {
+      draw();
+      later();
+    };
+    const down = () => (touching = true);
+    const up = () => {
+      touching = false;
+      later();
     };
 
     measure();
@@ -200,9 +214,15 @@ export function GrownLayer({
     ro.observe(body);
     ro.observe(header);
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up, { passive: true });
+    window.addEventListener("touchcancel", up, { passive: true });
     return () => {
       ro.disconnect();
       window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("touchcancel", up);
       clearTimeout(settle);
       slim.style.opacity = "";
       slim.style.transform = "";

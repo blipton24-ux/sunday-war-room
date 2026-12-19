@@ -178,6 +178,13 @@ describe("needsLine", () => {
       "Pacheco did it: they're up 2.3",
     );
   });
+  it("says all square when the live scores are tied and one side has the players left", () => {
+    expect(needsLine(mk([live("Travis Kelce", 3)], [], 100, 100))?.text).toBe("Kelce decides it: all square");
+    expect(needsLine(mk([], [upcoming("Isiah Pacheco", 9)], 100, 100))?.text).toBe("Pacheco decides it: all square");
+    expect(
+      needsLine(mk([upcoming("Travis Kelce", 9), upcoming("Rice Rashee", 7)], [], 100, 100))?.text,
+    ).toBe("Kelce and Rashee decide it: all square");
+  });
   it("has no line when three or more starters are left, or none", () => {
     expect(needsLine(mk([upcoming("A", 1), upcoming("B", 1)], [upcoming("C", 1)], 100, 100))).toBeNull();
     expect(needsLine(mk([], [], 100, 90))).toBeNull();

@@ -414,7 +414,12 @@ async def scoreboard_view(
     ]
     team_ids = {t for r in rows for t in (r.home_team_id, r.away_team_id) if t is not None}
     teams = {t.id: t for t in await db.scalars(select(Team).where(Team.id.in_(team_ids)))}
-    entries = {t: _slot_order(league, await _roster(db, t, week)) for t in team_ids}
+    by_team: dict[int, list[RosterEntry]] = {t: [] for t in team_ids}
+    for e in await db.scalars(
+        select(RosterEntry).where(RosterEntry.team_id.in_(team_ids), RosterEntry.week == week)
+    ):
+        by_team[e.team_id].append(e)
+    entries = {t: _slot_order(league, es) for t, es in by_team.items()}
     w = await load_week(
         db, league, week, {e.player_id for es in entries.values() for e in es}, preview=preview
     )

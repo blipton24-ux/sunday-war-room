@@ -97,7 +97,6 @@ function Scores({
 }) {
   const state = gameState(m);
   const { mine, theirs, projected } = boardScores(m);
-  const mineIsUser = m.me.team_id === me;
   const myLabel = m.me.team_id === me ? "You" : m.me.name;
   const theirLabel = m.opponent ? (m.opponent.team_id === me ? "You" : m.opponent.name) : null;
   const chance = m.outlook?.win_probability;
@@ -176,7 +175,6 @@ function WinBar({ chance, label }: { chance: number; label: string }) {
   );
 }
 
-export { WeekStepper } from "./week-stepper";
 
 /** Starts a league sync and reports how it went; used by the More menu and the sidebar. */
 export function useRefreshAction(): { refresh: () => void; busy: boolean } {

@@ -80,5 +80,3 @@ export function PlayerAvatar({
     </span>
   );
 }
-
-/** A fantasy team's circular badge: two letters on its color. */
