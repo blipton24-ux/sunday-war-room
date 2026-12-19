@@ -83,22 +83,3 @@ export function PlayerAvatar({
     </span>
   );
 }
-
-/** A fantasy team's circular badge: two letters on its color. */
-export function TeamBadge({ name, avatarUrl, color }: { name: string; avatarUrl?: string | null; color: string }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span
-      className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full font-display text-sm font-extrabold text-white shadow-[0_0_0_2px_var(--scrim)]"
-      style={{ background: color }}
-    >
-      {avatarUrl && !failed ? (
-        // Sleeper avatars are not in the image allow-list; a plain img keeps them out of our cache.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={avatarUrl} alt="" className="size-full object-cover" onError={() => setFailed(true)} />
-      ) : (
-        initials(name)
-      )}
-    </span>
-  );
-}

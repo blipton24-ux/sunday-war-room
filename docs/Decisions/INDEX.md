@@ -130,6 +130,12 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-126 Swaps under half a point are not shown](ADR-126-P6-Swaps-Under-Half-A-Point-Hidden.md): 0.5-point cutoff on Lineup and Home (U-18)
 - [ADR-127 The player sheet is built with Lineup](ADR-127-P6-Player-Sheet-Built-With-Lineup.md): built in step 3; desktop opens on the call's player
 - [ADR-128 Lineup design: call lines with slot tags](ADR-128-P6-Lineup-Design.md): V1 lines, a slot tag on each, moves inside the call under their swap
+- [ADR-129 On Matchup the score strip grows into the scoreboard](ADR-129-P6-Matchup-Strip-Grows-Into-The-Scoreboard.md): grows on Matchup, shrinks and pins on scroll; Volt for you, grey for them; "Won by" when final (U-21)
+- [ADR-130 Tapping the score strip opens Matchup](ADR-130-P6-Tapping-The-Strip-Opens-Matchup.md): from any screen; the logo still goes Home
+- [ADR-131 Matchup rows: mirrored plain rows, folded benches](ADR-131-P6-Matchup-Mirrored-Rows-And-Benches.md): leader bold, other muted; every player opens the sheet
+- [ADR-132 Around the league](ADR-132-P6-Matchup-Around-The-League.md): the week's other matchups, tap to open; desktop right column (U-08)
+- [ADR-133 Matchup live lines](ADR-133-P6-Matchup-Live-Lines.md): "Kelce needs 7.7 to win"; no players-left count or big days; clocks-down banner
+- [ADR-134 Matchup design: the box score, rows right under it](ADR-134-P6-Matchup-Design.md): V2 box score; week switcher in the scoreboard, side names on the rows; desktop full-width box score
 - [ADR-140 Waivers leads with one call](ADR-140-P6-Waivers-Leads-With-One-Call.md): the best lineup add as one card, then the list; Rest of season / This week switch kept
 - [ADR-141 Waivers also shows bench upgrades](ADR-141-P6-Waivers-Bench-Upgrades.md): beat the weakest bench player by 1+ pt/wk, keep a backup RB and WR; lineup adds need 0.5+ pt/wk
 - [ADR-142 No middle dots between words](ADR-142-P6-No-Middle-Dots.md): sentences, commas or labelled columns; numbers not in pill tags

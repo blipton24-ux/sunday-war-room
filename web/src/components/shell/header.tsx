@@ -1,12 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
-import { gameState } from "@/components/matchup";
+import { useMatchupFocus } from "@/components/matchup-focus";
 import { useToast } from "@/components/ui/toast";
 import type { Schemas } from "@/lib/api/client";
 import { isApiError } from "@/lib/api/client";
@@ -16,72 +16,130 @@ import {
   useMatchup,
   useRefreshLeague,
 } from "@/lib/api/queries";
-import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
+import { boardScores, gameState } from "@/lib/matchup";
 
+import { GrownLayer } from "./grown-strip";
 import { Logo } from "./logo";
+import { StateTag } from "./state-tag";
 
 /**
  * The score strip on top of every screen (ADR-112): logo, your score and your opponent's, a
  * LIVE / FINAL / PROJ tag, the win chance and a thin Volt win bar. Before games start it shows
  * projected totals. On a phone it sits under the status bar; on desktop it spans the top of the
- * main area, next to the sidebar.
+ * main area, next to the sidebar. Tapping the scores opens Matchup (ADR-130); on Matchup it is
+ * the grown scoreboard first and collapses into this slim strip as you scroll (ADR-129).
  */
 export function ScoreStrip() {
-  const { leagueId, week } = useLeague();
-  const matchup = useMatchup(leagueId, week);
-  const hasRoster = (matchup.data?.me.starters.length ?? 0) > 0;
+  const { league, leagueId, week } = useLeague();
+  const onMatchup = usePathname() === "/matchup";
+  const { teamId } = useMatchupFocus();
+  const matchup = useMatchup(leagueId, week, onMatchup ? teamId : null);
+  const m = matchup.data;
+  const hasRoster = (m?.me.starters.length ?? 0) > 0;
+  const grown = onMatchup && hasRoster && m?.opponent != null;
+  const header = useRef<HTMLElement>(null);
+  const slim = useRef<HTMLDivElement>(null);
+  const [space, setSpace] = useState(0);
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-raised pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3.5 px-4 lg:px-8">
-        <Link
-          href="/"
-          aria-label="No Huddle, home"
-          className="grid size-11 shrink-0 place-items-center lg:hidden"
-        >
-          <Logo size={28} />
-        </Link>
-        {/* A week with no roster yet (a future week) is not a bye: show nothing (QA ISSUE-001). */}
-        {hasRoster ? <Scores m={matchup.data!} /> : <span className="h-8 flex-1" aria-hidden />}
-      </div>
-      {hasRoster && matchup.data?.outlook && (
-        <WinBar
-          chance={matchup.data.outlook.win_probability}
-          label={`${pct(matchup.data.outlook.win_probability)} chance to win`}
-        />
-      )}
-    </header>
+    <>
+      <header
+        ref={header}
+        className="sticky top-0 z-40 border-b border-line bg-raised pt-[env(safe-area-inset-top)]"
+      >
+        <div ref={slim} className="relative z-10">
+          <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3.5 px-4 lg:px-8">
+            <Link
+              href="/"
+              aria-label="No Huddle, home"
+              className="grid size-11 shrink-0 place-items-center lg:hidden"
+            >
+              <Logo size={28} />
+            </Link>
+            {/* A week with no roster yet (a future week) is not a bye: show nothing (QA ISSUE-001). */}
+            {hasRoster ? (
+              <Scores m={m!} me={league?.my_team_id} onMatchup={onMatchup} />
+            ) : (
+              <span className="h-8 flex-1" aria-hidden />
+            )}
+          </div>
+          {hasRoster && m?.outlook && (
+            <WinBar
+              chance={m.outlook.win_probability}
+              label={`${pct(m.outlook.win_probability)} chance to win`}
+            />
+          )}
+        </div>
+        {grown && (
+          <GrownLayer
+            m={m!}
+            userTeamId={league?.my_team_id}
+            headerRef={header}
+            slimRef={slim}
+            onSpace={setSpace}
+          />
+        )}
+      </header>
+      {grown && <div aria-hidden style={{ height: space }} />}
+    </>
   );
 }
 
-function Scores({ m }: { m: Schemas["MatchupOut"] }) {
+/** The scores in the slim strip: one tap target that opens Matchup, or on Matchup scrolls up. */
+function Scores({
+  m,
+  me,
+  onMatchup,
+}: {
+  m: Schemas["MatchupOut"];
+  me: number | null | undefined;
+  onMatchup: boolean;
+}) {
   const state = gameState(m);
-  const scored =
-    state != null || (m.me.score ?? 0) > 0 || (m.opponent?.score ?? 0) > 0;
-  const mine = scored ? m.me.score : m.me.projected_total;
-  const theirs = scored ? m.opponent?.score : m.opponent?.projected_total;
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-3.5">
-      <Side label="You" value={mine} />
+  const { mine, theirs, projected } = boardScores(m);
+  const myLabel = m.me.team_id === me ? "You" : m.me.name;
+  const theirLabel = m.opponent ? (m.opponent.team_id === me ? "You" : m.opponent.name) : null;
+  const chance = m.outlook?.win_probability;
+  // Spoken: "Matchup: You 84.2 Riverside 71.0 LIVE 61% to win". Only extra words are hidden ones,
+  // so the link's name always contains the text on screen (WCAG label in name).
+  const body = (
+    <>
+      <span className="sr-only">Matchup: </span>
+      <Side label={myLabel} value={mine} />
       {m.opponent ? (
-        <Side label={m.opponent.name} value={theirs} />
+        <Side label={theirLabel!} value={theirs} />
       ) : (
         <span className="text-sm text-ink-lo">Bye week</span>
       )}
       <span className="ml-auto flex shrink-0 items-center gap-2 text-[0.78rem] text-ink-lo">
-        <StateTag state={state} projected={!scored} />
-        {m.outlook && (
+        <StateTag state={state} projected={projected} />
+        {chance != null && (
           <>
-            <b className="stat text-base text-ink">
-              {pct(m.outlook.win_probability)}
-            </b>
-            <span className="hidden sm:inline">to win</span>
+            <b className="stat text-base text-ink">{pct(chance)}</b>
+            <span className="sr-only sm:not-sr-only">to win</span>
           </>
         )}
       </span>
-    </div>
+    </>
+  );
+  const cls = "flex h-14 min-w-0 flex-1 items-center gap-3.5 text-left";
+  return onMatchup ? (
+    <button
+      type="button"
+      onClick={() => window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" })}
+      className={cls}
+    >
+      {body}
+      <span className="sr-only">. Back to the top</span>
+    </button>
+  ) : (
+    <Link href="/matchup" className={cls}>
+      {body}
+    </Link>
   );
 }
+
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Side({
   label,
@@ -100,29 +158,6 @@ function Side({
   );
 }
 
-/** LIVE and FINAL from the games; PROJ before anything has been scored. Words, never color alone. */
-function StateTag({
-  state,
-  projected,
-}: {
-  state: "live" | "final" | null;
-  projected: boolean;
-}) {
-  if (state === "live")
-    return (
-      <span className="rounded-sm bg-brand px-1.5 py-px font-display text-[0.62rem] font-extrabold text-on-brand">
-        LIVE
-      </span>
-    );
-  const word = state === "final" ? "FINAL" : projected ? "PROJ" : null;
-  if (!word) return null;
-  return (
-    <span className="rounded-sm border-[1.5px] border-current px-1 font-display text-[0.58rem] font-extrabold">
-      {word}
-    </span>
-  );
-}
-
 function WinBar({ chance, label }: { chance: number; label: string }) {
   return (
     <div className="mx-auto max-w-[1600px] px-4 pb-2 lg:px-8">
@@ -132,7 +167,7 @@ function WinBar({ chance, label }: { chance: number; label: string }) {
         className="h-[5px] overflow-hidden rounded-full bg-overlay"
       >
         <div
-          className="h-full bg-brand"
+          className="h-full bg-brand shadow-[inset_0_0_0_1px_var(--accent)]"
           style={{ width: `${Math.round(chance * 100)}%` }}
         />
       </div>
@@ -140,51 +175,6 @@ function WinBar({ chance, label }: { chance: number; label: string }) {
   );
 }
 
-/**
- * Previous / this week / next week, beside each page title (ADR-112). Each arrow is a 44 px
- * touch target; tapping the week returns to the league's current week.
- */
-export function WeekStepper() {
-  const { week, setWeek, league } = useLeague();
-  if (week == null) return null;
-  const current = league?.current_week;
-  const step =
-    "grid size-11 shrink-0 place-items-center text-ink-lo hover:text-ink disabled:opacity-30";
-  return (
-    <div className="flex shrink-0 items-center">
-      <button
-        aria-label="Previous week"
-        disabled={week <= 1}
-        onClick={() => setWeek(week - 1)}
-        className={step}
-      >
-        <ChevronLeft className="size-[18px]" />
-      </button>
-      <button
-        onClick={() => current && setWeek(current)}
-        title={
-          current && week !== current ? `Back to week ${current}` : undefined
-        }
-        className={cn(
-          "nums min-h-11 font-display text-[0.95rem] font-extrabold",
-          current &&
-            week !== current &&
-            "text-accent underline underline-offset-4",
-        )}
-      >
-        Week {week}
-      </button>
-      <button
-        aria-label="Next week"
-        disabled={week >= 18}
-        onClick={() => setWeek(week + 1)}
-        className={step}
-      >
-        <ChevronRight className="size-[18px]" />
-      </button>
-    </div>
-  );
-}
 
 /** Starts a league sync and reports how it went; used by the More menu and the sidebar. */
 export function useRefreshAction(): { refresh: () => void; busy: boolean } {

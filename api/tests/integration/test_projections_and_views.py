@@ -180,6 +180,63 @@ async def test_matchup_and_lineup_screens(
     assert len(d["recent_games"]) == 5 and d["recent_games"][0]["week"] == 8  # ADR-128
 
 
+async def test_matchup_shows_both_benches_and_says_it_is_mine(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """ADR-131: benches folded under the starters, for both sides."""
+    league, h = world["league"], auth_headers(world["user"].id)
+    await compute_projections(db, league, 9, now=BEFORE)
+    m = (await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9", headers=h)).json()
+    assert m["mine"] is True
+    for side in (m["me"], m["opponent"]):
+        assert side["bench"], side["name"]
+        starters = {p["player_id"] for p in side["starters"]}
+        assert not starters & {p["player_id"] for p in side["bench"]}
+        assert all(p["projection"] is not None for p in side["bench"] if p["game_status"] != "bye")
+
+
+async def test_scoreboard_lists_every_game_of_the_week(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """ADR-132: Around the league, every matchup with scores, projections and the chance."""
+    league, h = world["league"], auth_headers(world["user"].id)
+    await compute_projections(db, league, 9, now=BEFORE)
+    resp = await client.get(f"/api/v1/leagues/{league.id}/scoreboard?week=9", headers=h)
+    assert resp.status_code == 200, resp.text
+    b = resp.json()
+    teams = (await db.scalars(select(Team).where(Team.league_id == league.id))).all()
+    assert b["week"] == 9 and len(b["games"]) == len(teams) // 2
+    assert sum(g["mine"] for g in b["games"]) == 1
+    mine = next(g for g in b["games"] if g["mine"])
+    assert world["team"].id in (mine["home"]["team_id"], mine["away"]["team_id"])
+    for g in b["games"]:
+        assert g["state"] == "upcoming"
+        assert 0 <= g["win_probability"] <= 1
+        assert g["home"]["projected_total"] > 0 and g["away"]["projected_total"] > 0
+        assert g["home"]["record"] and g["home"]["name"]
+
+
+async def test_any_pair_in_the_league_opens_from_either_team(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    league, h = world["league"], auth_headers(world["user"].id)
+    await compute_projections(db, league, 9, now=BEFORE)
+    board = (await client.get(f"/api/v1/leagues/{league.id}/scoreboard?week=9", headers=h)).json()
+    other = next(g for g in board["games"] if not g["mine"])
+    url = f"/api/v1/leagues/{league.id}/matchup?week=9&team_id={other['home']['team_id']}"
+    m = (await client.get(url, headers=h)).json()
+    assert m["mine"] is False
+    assert m["me"]["team_id"] == other["home"]["team_id"]
+    assert m["opponent"]["team_id"] == other["away"]["team_id"]
+    assert m["outlook"]["win_probability"] == pytest.approx(other["win_probability"], abs=1e-4)
+    # The user's own team through team_id is still theirs.
+    url = f"/api/v1/leagues/{league.id}/matchup?week=9&team_id={world['team'].id}"
+    assert (await client.get(url, headers=h)).json()["mine"] is True
+    # A team from no league of theirs is not found.
+    bad = await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9&team_id=999999", headers=h)
+    assert bad.status_code == 404
+
+
 async def test_screens_need_my_team(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:

@@ -1,51 +1,100 @@
 "use client";
 
-import { useLeague } from "@/components/league-context";
-import { HeadToHead, MatchupBoard } from "@/components/matchup";
-import { Gate, TitleRow } from "@/components/screen";
-import { Section } from "@/components/ui/primitives";
-import { useMatchup } from "@/lib/api/queries";
-import { timeAgo } from "@/lib/format";
+import { useCallback, useState } from "react";
 
+import { useLeague } from "@/components/league-context";
+import { UnscoredLine } from "@/components/lineup-call";
+import { AroundTheLeague, BackToMine, Benches, HeadToHead } from "@/components/matchup";
+import { useMatchupFocus } from "@/components/matchup-focus";
+import { PlayerPanel, PlayerSheet, useIsDesktop } from "@/components/player/player-sheet";
+import { Gate } from "@/components/screen";
+import type { Schemas } from "@/lib/api/client";
+import { useMatchup, useScoreboard } from "@/lib/api/queries";
+import { benchOf } from "@/lib/matchup";
+
+type Line = Schemas["PlayerLine"];
+
+/**
+ * Matchup (spec docs/Specs/Matchup-Screen.md): the scoreboard is the score strip grown at the top
+ * (shell), then the starters head to head, Benches folded, the unscored-rules line and Around the
+ * league. On desktop the league list sits in the right column; a tapped player's sheet replaces it
+ * there until it is closed.
+ */
 export default function MatchupPage() {
-  const { leagueId, week } = useLeague();
-  const matchup = useMatchup(leagueId, week);
-  const m = matchup.data;
+  const { league, leagueId, week } = useLeague();
+  const focus = useMatchupFocus();
+  const matchup = useMatchup(leagueId, week, focus.teamId);
+  const board = useScoreboard(leagueId, week);
+  const desktop = useIsDesktop();
+  // The tapped player, for this league and week only; his line is looked up on each render so the
+  // sheet follows live updates and never shows a player from another league or week.
+  const [tapped, setTapped] = useState<{ id: number; leagueId: number | null; week: number | null } | null>(null);
+  const close = useCallback(() => setTapped(null), []);
+  const tap = useCallback((p: Line) => setTapped({ id: p.player_id, leagueId, week }), [leagueId, week]);
+  const games = board.data?.games ?? [];
+
   return (
-    <>
-      <TitleRow
-        title="Matchup"
-        week
-        note={
-          m &&
-          (m.live
-            ? `live, updated ${timeAgo(m.scores_updated_at ?? m.as_of)}`
-            : `scores as of ${timeAgo(m.as_of)}`)
-        }
-      />
+    <div className="mt-1">
+      <h1 className="sr-only">Matchup</h1>
       <Gate query={matchup} noRoster={(m) => m.me.starters.length === 0}>
-        {(m) => (
-          <>
-            {m.clock_source === "kickoff_estimate" && (
-              <p className="px-1 text-xs text-ink-lo">
-                Game clocks are unavailable right now, so time left is estimated
-                from kickoff. Scores are still live.
-              </p>
-            )}
-            <MatchupBoard matchup={m} />
-            <Section title="Starters">
-              <HeadToHead matchup={m} />
-            </Section>
-            {m.unsupported_rules.length > 0 && (
-              <p className="px-1 text-xs text-ink-lo">
-                Not scored yet in projections: {m.unsupported_rules.join(", ")}.
-                These league rules need stats our data source doesn&apos;t
-                provide.
-              </p>
-            )}
-          </>
-        )}
+        {(m) => {
+          const everyone = [
+            ...m.me.starters,
+            ...benchOf(m.me),
+            ...(m.opponent?.starters ?? []),
+            ...benchOf(m.opponent ?? undefined),
+          ];
+          const open =
+            tapped && tapped.leagueId === leagueId && tapped.week === week
+              ? (everyone.find((p) => p.player_id === tapped.id) ?? null)
+              : null;
+          const league_ = (
+            <AroundTheLeague
+              games={games}
+              week={m.week}
+              onOpen={(teamId) => {
+                focus.open(teamId);
+                close();
+                window.scrollTo({ top: 0 });
+              }}
+            />
+          );
+          return (
+            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
+              <div className="flex min-w-0 flex-col">
+                {m.clock_source === "kickoff_estimate" && (
+                  <p role="status" className="mb-3 rounded-md border border-line bg-raised px-3 py-2 text-[0.84rem] text-ink-lo">
+                    Game clocks are down: time left is estimated. Scores are live.
+                  </p>
+                )}
+                {focus.teamId != null && <BackToMine onBack={focus.back} />}
+                {m.opponent ? (
+                  <>
+                    <HeadToHead matchup={m} userTeamId={league?.my_team_id} onOpen={tap} />
+                    <Benches matchup={m} userTeamId={league?.my_team_id} onOpen={tap} />
+                  </>
+                ) : (
+                  <p className="rounded-[10px] border border-line bg-raised px-3 py-3 text-[0.9rem] text-ink-mid">
+                    No game for you this week.
+                  </p>
+                )}
+                <UnscoredLine rules={m.unsupported_rules} />
+                <div className="lg:hidden">{league_}</div>
+              </div>
+              <div className="hidden lg:block">
+                {open && desktop && leagueId != null && week != null ? (
+                  <PlayerPanel key={open.player_id} player={open} leagueId={leagueId} week={week} onClose={close} />
+                ) : (
+                  league_
+                )}
+              </div>
+              {open && !desktop && leagueId != null && week != null && (
+                <PlayerSheet player={open} leagueId={leagueId} week={week} onClose={close} />
+              )}
+            </div>
+          );
+        }}
       </Gate>
-    </>
+    </div>
   );
 }
