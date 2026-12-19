@@ -124,6 +124,12 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-120 Three rings at the top of Home](ADR-120-P6-Home-Rings.md): Lineup, Strength, Playoffs (the playoff simulation is its own step)
 - [ADR-121 Home design: gauges, ordered list, no week switcher](ADR-121-P6-Home-Design.md): gauges with plain labels, one swap card, order by day and urgency, two-column desktop
 - [ADR-122 How Home is built](ADR-122-P6-Home-Build-Choices.md): one `/home` endpoint, best call in the recap, strength from best lineup rest of season, trade idea at +1 pt/wk
+- [ADR-123 Lineup leads with the call](ADR-123-P6-Lineup-Leads-With-The-Call.md): the call, advice, Starters, Bench; no score card or posters; "You're set"; finished-week line; unscored line
+- [ADR-124 Lineup opens the platform and checks back](ADR-124-P6-Lineup-Open-The-Platform-And-Check-Back.md): Open Sleeper / ESPN on the call card, a refresh on return
+- [ADR-125 Lineup rows: live points, tags only on rows that change](ADR-125-P6-Lineup-Rows-Live-Points-And-Tags.md): points so far, clock and lock once a game starts (U-04)
+- [ADR-126 Swaps under half a point are not shown](ADR-126-P6-Swaps-Under-Half-A-Point-Hidden.md): 0.5-point cutoff on Lineup and Home (U-18)
+- [ADR-127 The player sheet is built with Lineup](ADR-127-P6-Player-Sheet-Built-With-Lineup.md): built in step 3; desktop opens on the call's player
+- [ADR-128 Lineup design: call lines with slot tags](ADR-128-P6-Lineup-Design.md): V1 lines, a slot tag on each, moves inside the call under their swap
 - [ADR-140 Waivers leads with one call](ADR-140-P6-Waivers-Leads-With-One-Call.md): the best lineup add as one card, then the list; Rest of season / This week switch kept
 - [ADR-141 Waivers also shows bench upgrades](ADR-141-P6-Waivers-Bench-Upgrades.md): beat the weakest bench player by 1+ pt/wk, keep a backup RB and WR; lineup adds need 0.5+ pt/wk
 - [ADR-142 No middle dots between words](ADR-142-P6-No-Middle-Dots.md): sentences, commas or labelled columns; numbers not in pill tags

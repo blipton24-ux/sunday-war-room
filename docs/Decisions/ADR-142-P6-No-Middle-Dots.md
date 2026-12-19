@@ -23,6 +23,6 @@ Option A, as a DESIGN.md rule: no middle dots or bullets between words in the ap
 - Labelled columns let numbers be compared down a list, which a dotted line can't do.
 
 ## Trade-offs accepted
-Existing screens still use the dot; each screen drops it in its own P6 loop (backlog U-28).
+Existing screens still use the dot; each screen drops it in its own P6 loop (backlog U-29).
 
 Related: `DESIGN.md` (repo root, Do's and Don'ts) · [Waivers screen spec](../Specs/Waivers-Screen.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Decisions index](INDEX.md)

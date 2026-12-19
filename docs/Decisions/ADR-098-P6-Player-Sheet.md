@@ -24,6 +24,6 @@ Tapping any player anywhere opens one player sheet over the current screen (rang
 - One component instead of a different detail view per screen.
 
 ## Trade-offs accepted
-Built in P6 step 9; U-20 lands there.
+Built in P6 step 3 with Lineup ([ADR-127](ADR-127-P6-Player-Sheet-Built-With-Lineup.md), 2026-12-17); step 9 adds it to the other screens, and U-20 lands there.
 
 Related: [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Design System](../Specs/Design-System.md) · [ADR-095](ADR-095-P6-UI-Before-P5.md) · [ADR-084](ADR-084-P4-Explanations-As-Directions-With-Facts.md) · [Decisions index](INDEX.md)

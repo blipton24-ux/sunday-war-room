@@ -33,7 +33,7 @@ export function ScoreStrip() {
   const hasRoster = (matchup.data?.me.starters.length ?? 0) > 0;
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-raised pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3.5 px-4">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3.5 px-4 lg:px-8">
         <Link
           href="/"
           aria-label="No Huddle, home"
@@ -125,7 +125,7 @@ function StateTag({
 
 function WinBar({ chance, label }: { chance: number; label: string }) {
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-2">
+    <div className="mx-auto max-w-[1600px] px-4 pb-2 lg:px-8">
       <div
         role="img"
         aria-label={label}
