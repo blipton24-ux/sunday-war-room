@@ -43,6 +43,14 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-56 | **The quiet states on screen**: "You're set", the finished week's result line, the Questionable advice row, and the "Couldn't update" banner after a failed check | The E2E league is mid-Sunday with two swaps and no Questionable plan; these are tested as logic only (`weekResult`, `callLines`) | A week with no swaps, a finished past week, and a week with a Questionable starter; stop the API after tapping Open Sleeper | By hand, next game days | Open |
 | V-57 | **Swiping the player sheet down** on real touch | Playwright can't drag touches reliably (as V-50) | Open a player on a phone and swipe the top strip down | By hand, real phone | Open |
 
+## Not yet seen working: P6 step 4 Matchup build (2026-12-19)
+| # | Gap | Why it's open | How to check | When | Status |
+|---|---|---|---|---|---|
+| V-58 | **The scoreboard shrinking on a real phone** (ADR-129): the board follows your finger, the slim strip fades in, a half-way stop settles open or slim, and nothing jumps on iPhone's bounce at the top or under the status bar | Playwright scrolls by script; it can't feel the drag, the bounce or the notch | Open Matchup on a phone, scroll slowly, let go half way, scroll to the very top and pull | By hand, real phone | Open |
+| V-59 | **Live Sunday**: the projected total never reads below the live score (backlog U-07), and Around the league's scores, chances and LIVE tags move with the games | The E2E world has one frozen game clock | Watch Matchup through a real game window | A Sunday with games | Open |
+| V-60 | **States not seen in the browser** (QA 2026-12-19 saw the past weeks, a future week and 320 to 1280 in both themes: all fine): the "needs 7.7 to win" line, a finished week's "Won by" on the board, the clocks-down banner, no opponent ("No game for you this week") | The seeded league is mid-Sunday with an opponent; the wording is unit tested but the screens were not driven | Seed a Monday night, a finished week and a bye week, or wait for them | Monday night, a bye week | Open |
+| V-61 | **Reading it with a screen reader**: one sentence per row ("RB: S. Barkley 12.4, live, ... against B. Robinson, projected 17.6"), the slim strip's "Matchup: ..." line, Back to my matchup | Axe checks names and roles, not how it sounds | VoiceOver or TalkBack through Matchup | By hand | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|

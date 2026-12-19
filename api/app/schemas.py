@@ -197,6 +197,7 @@ class TeamSide(Schema):
     score: float | None  # as of the last Sleeper sync
     projected_total: float  # final games' actual points + everyone else's projection
     starters: list[PlayerLine]
+    bench: list[PlayerLine] = []  # Matchup's folded Benches (ADR-131)
 
 
 class WinOutlook(Schema):
@@ -214,6 +215,8 @@ class MatchupOut(Schema):
     model_version: str
     me: TeamSide
     opponent: TeamSide | None  # None = no opponent this week
+    # False when the user opened another pair in the league from Around the league (ADR-132).
+    mine: bool = True
     outlook: WinOutlook | None
     unsupported_rules: list[str]
     # P2 live game day: any starter's game in progress; screens poll while this is true.
@@ -221,6 +224,31 @@ class MatchupOut(Schema):
     # Where "time left" comes from: ESPN's game clock, or (if it's down) kickoff time.
     clock_source: Literal["scoreboard", "kickoff_estimate"] | None = None
     scores_updated_at: datetime | None = None
+
+
+class ScoreboardTeam(Schema):
+    team_id: int
+    name: str
+    avatar_url: str | None
+    record: str
+    score: float | None
+    projected_total: float
+
+
+class ScoreboardGame(Schema):
+    """One matchup of the week on Around the league (ADR-132)."""
+
+    home: ScoreboardTeam
+    away: ScoreboardTeam
+    win_probability: float  # the home team's chance, 0-1
+    state: Literal["upcoming", "live", "final"]
+    mine: bool  # the user's own matchup
+
+
+class ScoreboardOut(Schema):
+    league_id: int
+    week: int
+    games: list[ScoreboardGame]  # the user's own game first, then the league's order
 
 
 class SwapOut(Schema):

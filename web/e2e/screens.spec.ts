@@ -180,31 +180,6 @@ test.describe("Lineup", () => {
 });
 
 
-test.describe("Matchup", () => {
-  test("shows the scoreboard, the projected winner and both lineups side by side", async ({ page }) => {
-    const matchup = await api(page, "/api/v1/leagues/1/matchup?week=9");
-    await page.goto("/matchup");
-    await expect(page.getByRole("heading", { name: "Matchup" })).toBeVisible();
-    await expect(page.getByText(MY_TEAM, { exact: true }).first()).toBeVisible();
-    await expect(page.getByText(matchup.opponent.name, { exact: true }).first()).toBeVisible();
-    // A game is still in progress, so it shows a projection with a win chance, not a final result.
-    await expect(page.getByText("Projected to win")).toBeVisible();
-    await expect(page.getByText(/\d+% win chance/)).toBeVisible();
-    await expect(page.getByText("Live").first()).toBeVisible();
-    // Nine starters on each side, joined by their slot.
-    await expect(page.getByText("Jordan Love").first()).toBeVisible();
-    for (const slot of ["QB", "RB", "WR", "TE", "FLEX", "DST"]) {
-      await expect(page.getByText(slot, { exact: true }).first()).toBeVisible();
-    }
-    await expect(page.getByText(/live, updated/)).toBeVisible(); // a game is on (P2 live)
-  });
-
-  test("tells you about league rules it can't score yet", async ({ page }) => {
-    await page.goto("/matchup");
-    await expect(page.getByText(/Not scored yet in projections: .*st_ff/)).toBeVisible();
-  });
-});
-
 test.describe("Accuracy", () => {
   test("explains the grading and shows real results by position and week", async ({ page }) => {
     await page.goto("/accuracy");
@@ -267,7 +242,7 @@ test.describe("Weeks", () => {
     await page.goto("/matchup");
     await page.getByRole("button", { name: "Previous week" }).click();
     await expect(page.getByRole("button", { name: "Week 8" })).toBeVisible();
-    await expect(page.getByText(/Final|won|Projected to win/).first()).toBeVisible();
+    await expect(page.getByText(/Won by|Lost by|Tied|% to win/).first()).toBeVisible();
     await expect(page.getByText(MY_TEAM, { exact: true }).first()).toBeVisible();
   });
 });

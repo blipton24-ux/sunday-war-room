@@ -141,6 +141,24 @@ async def test_live_matchup_blends_points_so_far_with_time_left(
     assert 0.0 <= body["outlook"]["win_probability"] <= 1.0
 
 
+async def test_live_scoreboard_matches_the_users_own_matchup(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Around the league (ADR-132) shows the same live projected totals as the matchup."""
+    await live_world(db, world, with_clock=True)
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    board = (await client.get(f"/api/v1/leagues/{lid}/scoreboard?week=9", headers=h)).json()
+    mine = board["games"][0]
+    assert mine["mine"] is True and mine["state"] == "live"
+    m = (await client.get(f"/api/v1/leagues/{lid}/matchup?week=9", headers=h)).json()
+    me_home = mine["home"]["team_id"] == m["me"]["team_id"]
+    side = mine["home"] if me_home else mine["away"]
+    assert side["projected_total"] == pytest.approx(m["me"]["projected_total"], abs=0.01)
+    chance = mine["win_probability"] if me_home else 1 - mine["win_probability"]
+    assert chance == pytest.approx(m["outlook"]["win_probability"], abs=1e-3)
+
+
 async def test_without_the_scoreboard_time_left_comes_from_kickoff(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:

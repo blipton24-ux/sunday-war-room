@@ -282,9 +282,31 @@ export interface paths {
         };
         /**
          * Get Matchup
-         * @description Head-to-head: both lineups with projections and ranges, win probability, scores.
+         * @description Head-to-head: both lineups and benches with projections and ranges, win probability,
+         *     scores. The user's own matchup unless `team_id` names another team in the league.
          */
         get: operations["get_matchup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leagues/{league_id}/scoreboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Scoreboard
+         * @description Every matchup of the week: scores, projected totals and the win chance (Around the
+         *     league, ADR-132).
+         */
+        get: operations["get_scoreboard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -820,6 +842,11 @@ export interface components {
             model_version: string;
             me: components["schemas"]["TeamSide"];
             opponent: components["schemas"]["TeamSide"] | null;
+            /**
+             * Mine
+             * @default true
+             */
+            mine: boolean;
             outlook: components["schemas"]["WinOutlook"] | null;
             /** Unsupported Rules */
             unsupported_rules: string[];
@@ -1081,6 +1108,47 @@ export interface components {
             /** Over Last Starter */
             over_last_starter?: number | null;
         };
+        /**
+         * ScoreboardGame
+         * @description One matchup of the week on Around the league (ADR-132).
+         */
+        ScoreboardGame: {
+            home: components["schemas"]["ScoreboardTeam"];
+            away: components["schemas"]["ScoreboardTeam"];
+            /** Win Probability */
+            win_probability: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "upcoming" | "live" | "final";
+            /** Mine */
+            mine: boolean;
+        };
+        /** ScoreboardOut */
+        ScoreboardOut: {
+            /** League Id */
+            league_id: number;
+            /** Week */
+            week: number;
+            /** Games */
+            games: components["schemas"]["ScoreboardGame"][];
+        };
+        /** ScoreboardTeam */
+        ScoreboardTeam: {
+            /** Team Id */
+            team_id: number;
+            /** Name */
+            name: string;
+            /** Avatar Url */
+            avatar_url: string | null;
+            /** Record */
+            record: string;
+            /** Score */
+            score: number | null;
+            /** Projected Total */
+            projected_total: number;
+        };
         /** SetMyTeamIn */
         SetMyTeamIn: {
             /** My Team Id */
@@ -1139,6 +1207,11 @@ export interface components {
             projected_total: number;
             /** Starters */
             starters: components["schemas"]["PlayerLine"][];
+            /**
+             * Bench
+             * @default []
+             */
+            bench: components["schemas"]["PlayerLine"][];
         };
         /** TradeEvaluateIn */
         TradeEvaluateIn: {
@@ -2341,6 +2414,8 @@ export interface operations {
             query?: {
                 /** @description Defaults to the current week */
                 week?: number | null;
+                /** @description Any team in the league: open its matchup (ADR-132) */
+                team_id?: number | null;
             };
             header?: never;
             path: {
@@ -2357,6 +2432,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MatchupOut"];
+                };
+            };
+            /** @description Missing, invalid or expired token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found (also returned for another user's league) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not ready yet (e.g. first sync unfinished, or no team chosen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_scoreboard: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the current week */
+                week?: number | null;
+            };
+            header?: never;
+            path: {
+                league_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScoreboardOut"];
                 };
             };
             /** @description Missing, invalid or expired token */

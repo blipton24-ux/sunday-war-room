@@ -89,7 +89,7 @@ test.describe("phone layout", () => {
     await page.getByRole("link", { name: "Lineup" }).tap();
     await expect(page).toHaveURL(/\/lineup$/);
     await expect(page.getByRole("heading", { name: "Lineup" })).toBeVisible();
-    await page.getByRole("link", { name: "Matchup" }).tap();
+    await page.getByRole("link", { name: "Matchup", exact: true }).tap();
     await expect(page).toHaveURL(/\/matchup$/);
   });
 
@@ -194,8 +194,8 @@ test.describe("phone layout", () => {
 
   test("the matchup board keeps both teams and scores readable", async ({ page }) => {
     await page.goto("/matchup");
-    await expect(page.getByText("Projected to win")).toBeVisible();
-    for (const text of ["Team 1", "Jordan Love"]) await expect(page.getByText(text).first()).toBeVisible();
+    await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible();
+    for (const text of ["Team 1", "J. Love"]) await expect(page.getByText(text).first()).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
 });
@@ -253,4 +253,75 @@ test.describe("200% zoom (320 CSS px wide)", () => {
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
     });
   }
+});
+
+// Matchup on a phone (ADR-129, ADR-134): the strip grows into the scoreboard, shrinks into the slim
+// strip as the rows scroll, and the rows stay right under it the whole way.
+test.describe("the Matchup scoreboard on a phone", () => {
+  test("shrinks into the slim strip as you scroll, and tapping it goes back up", async ({ page }) => {
+    await page.goto("/matchup");
+    const toTop = page.getByRole("button", { name: /Back to the top/ });
+    // The slim strip is not reachable (inert) while the board is grown, and the board is while slim.
+    const inert = (sel: string) =>
+      page.evaluate((s) => (document.querySelector(s) as HTMLElement).inert, sel);
+    await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible(); // the grown board
+    await expect.poll(() => inert("header > div.relative")).toBe(true);
+
+    // Half way: the rows keep the same distance below the board while it shrinks.
+    const gaps = await page.evaluate(async () => {
+      const layer = document.querySelector("header > div.absolute")!;
+      const card = document.querySelector('section[aria-label="Starters head to head"]')!;
+      const gap = () => card.getBoundingClientRect().top - layer.getBoundingClientRect().bottom;
+      const before = gap();
+      window.scrollTo(0, 60);
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return { before, during: gap(), height: layer.getBoundingClientRect().height };
+    });
+    expect(Math.abs(gaps.during - gaps.before), "gap under the board while it shrinks").toBeLessThanOrEqual(2);
+
+    await page.evaluate(() => window.scrollTo(0, 800));
+    await expect.poll(() => inert("header > div.relative")).toBe(false);
+    await expect(toTop).toBeVisible();
+    expect((await toTop.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, "phone-matchup-scrolled");
+
+    await toTop.click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => inert("header > div.relative")).toBe(true);
+    await shot(page, "phone-matchup-grown");
+  });
+
+  test("a half-way scroll settles open or slim, never stuck in between", async ({ page }) => {
+    await page.goto("/matchup");
+    await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible();
+    const extra = await page.evaluate(() => {
+      const layer = document.querySelector("header > div.absolute") as HTMLElement;
+      return layer.getBoundingClientRect().height - document.querySelector("header")!.clientHeight;
+    });
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(extra * 0.3));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.evaluate((y) => window.scrollTo(0, y), Math.round(extra * 0.7));
+    await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(Math.round(extra));
+  });
+
+  test("tapping a player opens the sheet; the opponent's rows are tappable too", async ({ page }) => {
+    await page.goto("/matchup");
+    const rows = page.getByRole("group", { name: /^QB: / });
+    const mine = rows.getByRole("button").first();
+    expect((await mine.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    await rows.getByRole("button").nth(1).tap(); // the opponent's quarterback
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByRole("button", { name: "Close" }).tap();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  test("Around the league rows are a comfortable tap, and the page fits at 320px", async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto("/matchup");
+    const league = page.getByRole("region", { name: "Around the league" });
+    await league.scrollIntoViewIfNeeded();
+    expect((await league.getByRole("button").first().boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
 });

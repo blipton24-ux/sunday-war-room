@@ -48,6 +48,9 @@ from app.schemas import (
     PlayerProjectionOut,
     ProjectionOut,
     QuestionablePlanOut,
+    ScoreboardGame,
+    ScoreboardOut,
+    ScoreboardTeam,
     SwapOut,
     TeamSide,
     WinOutlook,
@@ -277,11 +280,24 @@ async def _side(
         name=team.name,
         owner_name=team.owner_name,
         avatar_url=team.avatar_url,
-        record=f"{team.wins}-{team.losses}" + (f"-{team.ties}" if team.ties else ""),
+        record=_record(team),
         score=score,
         projected_total=projected_total(starters),
         starters=starters,
+        bench=[player_line(w, e.player_id, e.slot) for e in entries if not e.is_starter],
     )
+
+
+def _record(team: Team) -> str:
+    return f"{team.wins}-{team.losses}" + (f"-{team.ties}" if team.ties else "")
+
+
+def _row_points(row: Matchup) -> dict[int, float]:
+    """The platform's points so far for every player in one matchup row."""
+    out: dict[int, float] = {}
+    for pts in (row.home_player_points or {}, row.away_player_points or {}):
+        out.update({int(pid): float(v) for pid, v in pts.items()})
+    return out
 
 
 def outlook(mine: list[PlayerLine], theirs: list[PlayerLine]) -> WinOutlook:
@@ -320,9 +336,17 @@ async def matchup_view(
     week: int | None,
     *,
     preview: bool = False,
+    team_id: int | None = None,
 ) -> MatchupOut:
+    """The user's matchup, or with `team_id` any pair in the league seen from that team
+    (Around the league, ADR-132)."""
     week = _resolve_week(league, week)
-    my_id = _my_team_id(m)
+    user_team = _my_team_id(m)
+    my_id = user_team if team_id is None else team_id
+    if team_id is not None:
+        team = await db.get(Team, team_id)
+        if team is None or team.league_id != league.id:
+            raise NotFound("Team not found")
     row = await db.scalar(
         select(Matchup).where(
             Matchup.league_id == league.id,
@@ -338,8 +362,7 @@ async def matchup_view(
         opp_id = row.away_team_id if mine_home else row.home_team_id
         my_score = row.home_score if mine_home else row.away_score
         opp_score = row.away_score if mine_home else row.home_score
-        for pts in (row.home_player_points or {}, row.away_player_points or {}):
-            live_points.update({int(pid): float(v) for pid, v in pts.items()})
+        live_points = _row_points(row)
 
     my_entries = await _roster(db, my_id, week)
     opp_entries = await _roster(db, opp_id, week) if opp_id else []
@@ -362,10 +385,77 @@ async def matchup_view(
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
         me=me,
         opponent=opponent,
+        mine=user_team in (my_id, opp_id),
         outlook=outlook(me.starters, opponent.starters) if opponent else None,
         unsupported_rules=sorted(check_rules(league.scoring_rules).unsupported),
         **_live_flags(w, me.starters + (opponent.starters if opponent else []), row),
     )
+
+
+async def scoreboard_view(
+    db: AsyncSession,
+    league: League,
+    m: LeagueMembership,
+    week: int | None,
+    *,
+    preview: bool = False,
+) -> ScoreboardOut:
+    """Every matchup of the week with scores, projected totals and the home team's chance
+    (Around the league, ADR-132). One week load for the whole league."""
+    week = _resolve_week(league, week)
+    rows = [
+        r
+        for r in await db.scalars(
+            select(Matchup)
+            .where(Matchup.league_id == league.id, Matchup.week == week)
+            .order_by(Matchup.id)
+        )
+        if r.away_team_id is not None
+    ]
+    team_ids = {t for r in rows for t in (r.home_team_id, r.away_team_id) if t is not None}
+    teams = {t.id: t for t in await db.scalars(select(Team).where(Team.id.in_(team_ids)))}
+    by_team: dict[int, list[RosterEntry]] = {t: [] for t in team_ids}
+    for e in await db.scalars(
+        select(RosterEntry).where(RosterEntry.team_id.in_(team_ids), RosterEntry.week == week)
+    ):
+        by_team[e.team_id].append(e)
+    entries = {t: _slot_order(league, es) for t, es in by_team.items()}
+    w = await load_week(
+        db, league, week, {e.player_id for es in entries.values() for e in es}, preview=preview
+    )
+    for r in rows:
+        w.live_points.update(_row_points(r))
+
+    def starters(team_id: int) -> list[PlayerLine]:
+        return [player_line(w, e.player_id, e.slot) for e in entries[team_id] if e.is_starter]
+
+    def side(team_id: int, score: float | None, lines: list[PlayerLine]) -> ScoreboardTeam:
+        t = teams[team_id]
+        return ScoreboardTeam(team_id=t.id, name=t.name, avatar_url=t.avatar_url,
+                              record=_record(t), score=score,
+                              projected_total=projected_total(lines))  # fmt: skip
+
+    games = []
+    for r in rows:
+        assert r.away_team_id is not None
+        home, away = starters(r.home_team_id), starters(r.away_team_id)
+        everyone = [ln for ln in home + away if ln.game_status != "bye"]
+        state = (
+            "live" if any(ln.game_status == "in_progress" for ln in everyone)
+            else "final" if everyone and all(ln.game_status == "final" for ln in everyone)
+            else "upcoming"
+        )  # fmt: skip
+        games.append(
+            ScoreboardGame(
+                home=side(r.home_team_id, r.home_score, home),
+                away=side(r.away_team_id, r.away_score, away),
+                win_probability=outlook(home, away).win_probability,
+                state=state,
+                mine=m.my_team_id in (r.home_team_id, r.away_team_id),
+            )
+        )
+    games.sort(key=lambda g: not g.mine)
+    return ScoreboardOut(league_id=league.id, week=week, games=games)
 
 
 async def lineup_view(
