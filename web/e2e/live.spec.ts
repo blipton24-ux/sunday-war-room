@@ -7,9 +7,9 @@ import { expect, test } from "@playwright/test";
 test.describe("Live game day", () => {
   test("the matchup shows it's live, with the game clock and points so far", async ({ page }) => {
     await page.goto("/matchup");
-    await expect(page.getByText(/live, updated/)).toBeVisible();
+    await expect(page.getByText("LIVE", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/4:12 - 3rd/).first()).toBeVisible(); // Chase's game clock
-    await expect(page.getByText(/Game clocks are unavailable/)).toHaveCount(0);
+    await expect(page.getByText(/Game clocks are down/)).toHaveCount(0);
   });
 
   test("the API reports live state and the screen polls while it lasts", async ({ page }) => {
@@ -28,7 +28,7 @@ test.describe("Live game day", () => {
   test("while live, the Matchup screen asks for fresh scores on its own", async ({ page }) => {
     test.setTimeout(90_000); // one 45-second poll
     await page.goto("/matchup");
-    await expect(page.getByText(/live, updated/)).toBeVisible();
+    await expect(page.getByText("LIVE", { exact: true }).first()).toBeVisible();
     const again = page.waitForRequest((r) => r.url().includes("/matchup"), { timeout: 60_000 });
     await expect(again).resolves.toBeTruthy();
   });

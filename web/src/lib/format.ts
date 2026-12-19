@@ -31,6 +31,11 @@ export function timeAgo(iso: string | null | undefined, now: Date = new Date()):
   return `${Math.floor(seconds / 86400)}d ago`;
 }
 
+/** "9-4" -> "9–4": the API's record with an en dash, the one way every screen shows it. */
+export function recordLabel(record: string): string {
+  return record.replace(/-/g, "–");
+}
+
 /** "Amon-Ra St. Brown" -> "AS"; "Steelers" -> "ST"; at most two letters. */
 export function initials(name: string): string {
   const words = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w));

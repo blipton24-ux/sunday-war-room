@@ -16,7 +16,9 @@ export const keys = {
   home: ["home"] as const,
   leagues: ["leagues"] as const,
   teams: (leagueId: number) => ["teams", leagueId] as const,
-  matchup: (leagueId: number, week: number) => ["matchup", leagueId, week] as const,
+  matchup: (leagueId: number, week: number, teamId: number | null = null) =>
+    ["matchup", leagueId, week, teamId] as const,
+  scoreboard: (leagueId: number, week: number) => ["scoreboard", leagueId, week] as const,
   lineup: (leagueId: number, week: number) => ["lineup", leagueId, week] as const,
   accuracy: (leagueId: number) => ["accuracy", leagueId] as const,
   player: (playerId: number, leagueId: number, week: number) =>
@@ -126,15 +128,35 @@ export function useTeams(leagueId: number | null) {
 /** While a game in the matchup is live, re-fetch every 45 s (ADR-045); otherwise never. */
 export const LIVE_REFETCH_MS = 45_000;
 
-export function useMatchup(leagueId: number | null, week: number | null) {
+/** The user's matchup, or with `teamId` any pair in the league seen from that team (ADR-132). */
+export function useMatchup(leagueId: number | null, week: number | null, teamId: number | null = null) {
   return useQuery({
-    queryKey: keys.matchup(leagueId ?? 0, week ?? 0),
+    queryKey: keys.matchup(leagueId ?? 0, week ?? 0, teamId),
     enabled: leagueId != null && week != null,
     refetchInterval: (q) => (q.state.data?.live ? LIVE_REFETCH_MS : false),
     refetchIntervalInBackground: false, // a hidden tab doesn't poll
     queryFn: () =>
       unwrap(
         browserApi.GET("/api/v1/leagues/{league_id}/matchup", {
+          params: {
+            path: { league_id: leagueId! },
+            query: { week: week!, ...(teamId != null && { team_id: teamId }) },
+          },
+        }),
+      ),
+  });
+}
+
+/** Around the league: every matchup of the week (ADR-132). Polls while any game is live. */
+export function useScoreboard(leagueId: number | null, week: number | null) {
+  return useQuery({
+    queryKey: keys.scoreboard(leagueId ?? 0, week ?? 0),
+    enabled: leagueId != null && week != null,
+    refetchInterval: (q) => (q.state.data?.games.some((g) => g.state === "live") ? LIVE_REFETCH_MS : false),
+    refetchIntervalInBackground: false,
+    queryFn: () =>
+      unwrap(
+        browserApi.GET("/api/v1/leagues/{league_id}/scoreboard", {
           params: { path: { league_id: leagueId! }, query: { week: week! } },
         }),
       ),

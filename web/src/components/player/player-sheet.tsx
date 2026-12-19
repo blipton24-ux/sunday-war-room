@@ -115,9 +115,32 @@ export function PlayerSheet({
 }
 
 /** Desktop: the same content as a panel in the right column. */
-export function PlayerPanel({ player, leagueId, week }: { player: Line; leagueId: number; week: number }) {
+export function PlayerPanel({
+  player,
+  leagueId,
+  week,
+  onClose,
+}: {
+  player: Line;
+  leagueId: number;
+  week: number;
+  /** Matchup shows a Close that brings its league list back; Lineup's panel is always open. */
+  onClose?: () => void;
+}) {
   return (
     <aside aria-label={player.name} className="sticky top-4 rounded-[10px] bg-raised p-4 shadow-card">
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-1 top-1 grid size-11 place-items-center rounded-full text-ink-lo"
+        >
+          <span className="grid size-[30px] place-items-center rounded-full bg-overlay">
+            <X aria-hidden className="size-4" />
+          </span>
+        </button>
+      )}
       <PlayerSheetBody player={player} leagueId={leagueId} week={week} />
     </aside>
   );
