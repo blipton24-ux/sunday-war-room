@@ -1324,6 +1324,12 @@ export interface components {
         /** WaiverPlayer */
         WaiverPlayer: {
             player: components["schemas"]["PlayerRef"];
+            /**
+             * Section
+             * @default lineup
+             * @enum {string}
+             */
+            section: "lineup" | "bench";
             /** Gain */
             gain: number;
             /** Gain Per Week */
@@ -1340,6 +1346,8 @@ export interface components {
             /** On Waivers Until */
             on_waivers_until: string | null;
             drop: components["schemas"]["PlayerRef"] | null;
+            /** Drop Points Per Week */
+            drop_points_per_week?: number | null;
             /** Bid Low */
             bid_low: number | null;
             /** Bid High */

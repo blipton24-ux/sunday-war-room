@@ -35,7 +35,7 @@ test.describe("Home (ADR-118 to ADR-122)", () => {
     await page.goto("/");
     const improve = page.locator("section", { has: page.getByRole("heading", { name: "Improve your team" }) });
     await expect(improve.getByText(/Jaydon Blue is (a free agent|on waivers)/)).toBeVisible();
-    await expect(improve.getByText(/pts\/wk to your lineup/)).toBeVisible();
+    await expect(improve.getByText(/a week to your lineup/)).toBeVisible();
     const recap = page.locator("section", { has: page.getByRole("heading", { name: "Last week" }) });
     await expect(recap.getByText(/^Week 8: [\d.]+ to [\d.]+$/)).toBeVisible();
     await expect(recap.getByText(/Now \d+–\d+/)).toBeVisible();
@@ -152,7 +152,7 @@ test.describe("Lineup", () => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Jordan Love/ }).click();
     const sheet = sheetOf(page, /Jordan Love/);
-    await expect(sheet.getByText(/points scored · projected [\d.]+/)).toBeVisible();
+    await expect(sheet.getByText(/points scored, projected [\d.]+/)).toBeVisible();
     await expect(sheet.getByRole("img", { name: /, scored [\d.]+$/ })).toBeVisible();
   });
 
@@ -230,9 +230,10 @@ test.describe("Weeks", () => {
     await expect(page.getByRole("heading", { name: "Week 10 isn't here yet" })).toBeVisible();
     // ISSUE-001 (QA 2026-12-17): an empty future week is not a bye, and nobody has played yet.
     await expect(page.locator("header").getByText("Bye week")).toHaveCount(0);
+    // Home is always the current week (ADR-118), so the chosen week does not follow it there.
     await page.getByRole("link", { name: "Home" }).first().click();
-    await expect(page.getByRole("heading", { name: "Week 10 isn't here yet" })).toBeVisible();
-    await expect(page.getByText(/All your starters have played/)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Week 10 isn't here yet" })).toHaveCount(0);
     await page.getByRole("link", { name: "Lineup" }).first().click();
     await page.getByRole("button", { name: "Back to Week 9" }).click();
     await expect(page.getByRole("region", { name: "The call" })).toBeVisible();

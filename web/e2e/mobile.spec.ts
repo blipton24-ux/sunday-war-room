@@ -192,6 +192,22 @@ test.describe("phone layout", () => {
     await shot(page, "phone-lineup-call");
   });
 
+  test("Waivers: the best add opens the player sheet, and the Add button stays easy to tap", async ({ page }) => {
+    await page.goto("/waivers");
+    const card = page.getByRole("region", { name: "Best add" });
+    const open = card.getByRole("button", { name: /Jaydon Blue/ });
+    expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    expect((await card.getByRole("link", { name: /on Sleeper/ }).boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    await open.tap();
+    const sheet = page.getByRole("dialog", { name: /Jaydon Blue/ });
+    await expect(sheet.getByRole("heading", { name: /Jaydon Blue/ })).toBeVisible();
+    await expect(sheet.getByText(/points projected|No projection yet/)).toBeVisible();
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, "phone-waivers-sheet");
+    await sheet.getByRole("button", { name: "Close" }).tap();
+    await expect(sheet).toHaveCount(0);
+  });
+
   test("the matchup board keeps both teams and scores readable", async ({ page }) => {
     await page.goto("/matchup");
     await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible();

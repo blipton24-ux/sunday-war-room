@@ -20,6 +20,7 @@ export function PlayerAvatar({
   slot,
   size = 46,
   mirror = false,
+  onBrand = false,
 }: {
   name: string;
   team: string | null;
@@ -28,6 +29,8 @@ export function PlayerAvatar({
   slot?: string;
   size?: number;
   mirror?: boolean;
+  /** On a Volt card: a plain surface disc, since a team tint over Volt muddies the initials. */
+  onBrand?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
   const color = teamColor(team);
@@ -39,8 +42,8 @@ export function PlayerAvatar({
         style={{
           width: size,
           height: size,
-          background: tint(color, 0.25),
-          boxShadow: `inset 0 0 0 1.5px ${tint(color, 0.4)}`,
+          background: onBrand ? "var(--raised)" : tint(color, 0.25),
+          boxShadow: `inset 0 0 0 1.5px ${onBrand ? color : tint(color, 0.4)}`,
         }}
       >
         {imageUrl && !failed ? (

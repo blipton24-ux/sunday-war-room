@@ -342,7 +342,11 @@ class PlayerRef(Schema):
 
 class WaiverPlayer(Schema):
     player: PlayerRef
-    gain: float  # weighted points my best lineup gains over the horizon, after the drop
+    # lineup: he improves my best lineup; bench: he beats my weakest bench player (ADR-141)
+    section: Literal["lineup", "bench"] = "lineup"
+    # lineup: weighted points my best lineup gains over the horizon, after the drop;
+    # bench: his weighted points minus the dropped bench player's
+    gain: float
     gain_per_week: float
     points_per_week: float  # the player's own projection, averaged over the horizon
     # points per week over the last starter league-wide at his position (ADR-077)
@@ -350,6 +354,7 @@ class WaiverPlayer(Schema):
     status: Literal["free_agent", "waivers"]
     on_waivers_until: datetime | None  # approximate; platforms run waivers at set times
     drop: PlayerRef | None  # who to drop to make room (None: an open roster spot)
+    drop_points_per_week: float | None = None  # the dropped player's own points per week
     bid_low: int | None  # FAAB leagues only: a guide, not a prediction
     bid_high: int | None
 

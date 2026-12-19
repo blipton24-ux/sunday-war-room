@@ -3,7 +3,7 @@
  * only lays them out.
  */
 import type { Schemas } from "@/lib/api/client";
-import { f1, kickoffLabel, lastName } from "@/lib/format";
+import { f1, kickoffLabel, lastName, timeAgo } from "@/lib/format";
 import { isOut } from "@/lib/insights";
 
 type Gauges = Schemas["HomeGauges"];
@@ -167,10 +167,31 @@ export function otherLeagueLine(
   if (l.swaps.length) return { text: `${plural(l.swaps.length, "swap")} to make`, tone: "warn" };
   const q = l.questionable[0];
   if (q) {
-    const due = q.status_due ? ` · ${timeLabel(q.status_due, now)}` : "";
+    const due = q.status_due ? `, ${timeLabel(q.status_due, now)}` : "";
     return { text: `${questionableTitle(q)}${due}`, tone: "warn" };
   }
   const ideas = +!!l.waiver + +!!l.trade;
   if (ideas) return { text: `${plural(ideas, "thing")} to look at`, tone: "warn" };
   return { text: "you're set", tone: "good" };
+}
+
+/** The waiver tip's second line: the gain, who goes and the bid, as sentences (ADR-142). */
+export function waiverSub(w: Pick<Schemas["WaiverPlayer"], "gain_per_week" | "drop" | "bid_low" | "bid_high">): string {
+  const first = `Adds ${f1(w.gain_per_week)} a week to your lineup.`;
+  const bid =
+    w.bid_low == null || w.bid_high == null
+      ? null
+      : w.bid_low === w.bid_high
+        ? `bid $${w.bid_low}`
+        : `bid $${w.bid_low}–${w.bid_high}`;
+  const move = [w.drop ? `Drop ${lastName(w.drop.name)}` : null, bid].filter(Boolean).join(", ");
+  return move ? `${first} ${move}.` : first;
+}
+
+export function tradeSub(t: Pick<Schemas["TradeIdeaOut"], "other_team_name" | "my_change_per_week">): string {
+  return `With ${t.other_team_name}, adds ${f1(t.my_change_per_week)} a week for you.`;
+}
+
+export function newsSub(player: { name: string }, published: string, now: Date = new Date()): string {
+  return `${player.name}, reported by Rotowire ${timeAgo(published, now)}`;
 }

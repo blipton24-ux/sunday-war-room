@@ -174,7 +174,7 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
         label: FACTOR_LABEL[f.name] ?? f.name,
         note: f.note,
       }));
-  const game = player.game_status === "bye" ? "Bye" : [player.opponent, kickoffLabel(player.kickoff_at)].filter(Boolean).join(" · ");
+  const game = player.game_status === "bye" ? "Bye" : [player.opponent, kickoffLabel(player.kickoff_at)].filter(Boolean).join(", ");
 
   return (
     <div>
@@ -184,7 +184,8 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
           <h2 className="truncate font-display text-[1.3rem] font-extrabold tracking-[-0.01em]">{player.name}</h2>
           <span className="mt-0.5 flex items-center gap-1.5 text-[0.84rem] text-ink-lo">
             {player.nfl_team && <TeamChip team={player.nfl_team} />}
-            {positionLabel(player.position)} · {game}
+            {positionLabel(player.position)}
+            {game ? `, ${game}` : ""}
           </span>
         </div>
       </div>
@@ -197,14 +198,14 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
             </b>
             <span className="text-[0.86rem] text-ink-lo">
               {player.actual_points != null
-                ? `points scored · projected ${f1(pr.points)}`
-                : `points projected${usual ? ` · his usual is ${f1(usual.value)}` : ""}`}
+                ? `points scored, projected ${f1(pr.points)}`
+                : `points projected${usual ? `, his usual is ${f1(usual.value)}` : ""}`}
             </span>
           </div>
           <SheetRange p10={pr.p10} points={pr.points} p90={pr.p90} actual={player.actual_points} />
           <p className="mt-1 text-[0.8rem] text-ink-lo">8 times in 10, he lands in this range.</p>
         </>
-      ) : (
+      ) : detail.isLoading ? null : (
         <p className="mt-4 text-[0.9rem] text-ink-lo">{player.game_status === "bye" ? "On bye this week." : "No projection yet."}</p>
       )}
 
@@ -248,7 +249,7 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
               {player.news.story && player.news.story !== player.news.headline && (
                 <p className="mt-1 text-[0.84rem] text-ink-lo">{player.news.story}</p>
               )}
-              <small className="block text-[0.8rem] text-ink-lo">Rotowire · {timeAgo(player.news.published)}</small>
+              <small className="block text-[0.8rem] text-ink-lo">Rotowire, {timeAgo(player.news.published)}</small>
             </div>
           )}
         </>

@@ -190,6 +190,8 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 - Don't use navy, gradients, glows, italic or condensed display type, or pill buttons.
 - Don't box lists in cards, nest cards, or add icons in colored circles.
 - Don't use Volt for "good": good is `success` green; Volt means brand and action.
+- Don't join words with middle dots or bullets ("RB · DAL · 14.1 pts/wk"): they read as machine-made. Write a short sentence or use a comma ("RB, Dallas. Drop Allgeier."), or give each fact its own labelled column ([ADR-142](docs/Decisions/ADR-142-P6-No-Middle-Dots.md)).
+- Don't put plain numbers in outlined pill tags; tags are for status words (START, Q, LIVE). Numbers go in labelled columns.
 
 ## Motion
 
@@ -210,4 +212,6 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-17 | Settings moved into the league menu on desktop | Owner decision (ADR-117): account and app options together, like a desktop account menu |
 | 2026-12-17 | Home: gauges, ordered to-do list, no week switcher | Owner decision after three mockup rounds (ADR-118 to ADR-121) |
 | 2026-12-18 | Desktop uses the window: max width 1280 to 1600 px, flexible main column, right column scrolls on its own | Owner request: the content left huge margins on a large monitor (ADR-104 updated) |
+| 2026-12-18 | Waivers: Volt call card with number columns, player sheet on the desktop right | Owner decision after three mockup rounds (ADR-140 to ADR-143) |
+| 2026-12-18 | No middle dots between words; numbers in labelled columns, not pill tags | Owner decision (ADR-142): dot-joined facts and pill tags read as machine-made |
 | 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |

@@ -4788,6 +4788,15 @@
           "player": {
             "$ref": "#/components/schemas/PlayerRef"
           },
+          "section": {
+            "type": "string",
+            "enum": [
+              "lineup",
+              "bench"
+            ],
+            "title": "Section",
+            "default": "lineup"
+          },
           "gain": {
             "type": "number",
             "title": "Gain"
@@ -4840,6 +4849,17 @@
                 "type": "null"
               }
             ]
+          },
+          "drop_points_per_week": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop Points Per Week"
           },
           "bid_low": {
             "anyOf": [

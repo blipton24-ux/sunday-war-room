@@ -1,17 +1,17 @@
 "use client";
 
 import { TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
-import { PlayerAvatar } from "@/components/player/avatar";
+import { useIsDesktop } from "@/components/player/player-sheet";
 import { Gate, TitleRow } from "@/components/screen";
-import { Card, Chip, EmptyState, Section } from "@/components/ui/primitives";
+import { EmptyState } from "@/components/ui/primitives";
+import { CallCard, TeamSet, WaiverPanel, WaiverRows, WaiverSheet } from "@/components/waivers";
 import type { Schemas } from "@/lib/api/client";
 import { useWaivers, type WaiverHorizon } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
-import { f1, overLastStarter } from "@/lib/format";
-import { positionLabel } from "@/lib/positions";
+import { rulesLine, splitWaivers, waiverLink } from "@/lib/waivers";
 
 type Waivers = Schemas["WaiversOut"];
 type Row = Schemas["WaiverPlayer"];
@@ -22,34 +22,75 @@ export default function WaiversPage() {
   const waivers = useWaivers(leagueId, horizon);
 
   return (
-    <Gate query={waivers}>
-      {(w) => (
-        <>
-          <TitleRow title="Waivers" note={horizonNote(w)} />
-          <HorizonToggle value={horizon} onChange={setHorizon} />
-          <RulesCard w={w} />
-          <WaiverList w={w} />
-        </>
-      )}
-    </Gate>
+    // Desktop: a fixed-height area under the score strip, so the list and the player panel scroll
+    // on their own (the same frame as Lineup).
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8rem)]">
+      <TitleRow title="Waivers" />
+      <Gate query={waivers}>
+        {(w) => <WaiversView w={w} horizon={horizon} onHorizon={setHorizon} leagueId={leagueId} />}
+      </Gate>
+    </div>
   );
 }
 
-function horizonNote(w: Waivers): string {
-  if (w.horizon === "week") return `week ${w.week} only`;
-  const weeks = w.horizon_weeks;
-  if (weeks.length === 0) return "season over";
-  const span = `weeks ${weeks[0]}–${weeks[weeks.length - 1]}`;
-  return w.playoff_weeks.length ? `${span}, playoff weeks count 1.5×` : span;
+function WaiversView({
+  w,
+  horizon,
+  onHorizon,
+  leagueId,
+}: {
+  w: Waivers;
+  horizon: WaiverHorizon;
+  onHorizon: (h: WaiverHorizon) => void;
+  leagueId: number | null;
+}) {
+  const desktop = useIsDesktop();
+  // The tapped player's id for this league only; his row is looked up on each render, so the
+  // sheet never shows a player who left the list (the horizon switch changes it).
+  const [tapped, setTapped] = useState<{ id: number; leagueId: number | null } | null>(null);
+  const close = useCallback(() => setTapped(null), []);
+  const tap = useCallback((r: Row) => setTapped({ id: r.player.player_id, leagueId }), [leagueId]);
+
+  const { call, bench } = splitWaivers(w.players);
+  const open =
+    tapped && tapped.leagueId === leagueId ? (w.players.find((p) => p.player.player_id === tapped.id) ?? null) : null;
+  // Desktop: the right column opens on the best add (ADR-143).
+  const shown = open ?? (desktop && w.ready ? (call ?? bench[0] ?? null) : null);
+  const selected = desktop ? shown?.player.player_id : undefined;
+  const week = w.week;
+
+  return (
+    <div
+      className={cn(
+        "lg:min-h-0 lg:flex-1",
+        shown && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-8",
+      )}
+    >
+      <div
+        data-testid="waivers-column"
+        className="flex min-w-0 flex-col gap-4 lg:-mx-1 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-2 lg:scrollbar-none [&>*]:shrink-0"
+      >
+        <p className="-mt-1 text-[0.84rem] leading-snug text-ink-lo">{rulesLine(w)}</p>
+        <HorizonSwitch value={horizon} onChange={onHorizon} />
+        <WaiverBody w={w} selected={selected} onOpen={tap} />
+      </div>
+      {shown && leagueId != null && desktop && (
+        <WaiverPanel key={shown.player.player_id} player={shown.player} leagueId={leagueId} week={week} />
+      )}
+      {open && leagueId != null && !desktop && (
+        <WaiverSheet player={open.player} leagueId={leagueId} week={week} onClose={close} />
+      )}
+    </div>
+  );
 }
 
-function HorizonToggle({ value, onChange }: { value: WaiverHorizon; onChange: (h: WaiverHorizon) => void }) {
+function HorizonSwitch({ value, onChange }: { value: WaiverHorizon; onChange: (h: WaiverHorizon) => void }) {
   const options: [WaiverHorizon, string][] = [
     ["ros", "Rest of season"],
     ["week", "This week"],
   ];
   return (
-    <div role="group" aria-label="Value over" className="flex rounded-full bg-raised p-1">
+    <div role="group" aria-label="Value over" className="flex max-w-[340px] rounded-full border border-line bg-raised p-[3px]">
       {options.map(([key, label]) => (
         <button
           key={key}
@@ -57,8 +98,8 @@ function HorizonToggle({ value, onChange }: { value: WaiverHorizon; onChange: (h
           aria-pressed={value === key}
           onClick={() => onChange(key)}
           className={cn(
-            "min-h-11 flex-1 rounded-full px-3 text-sm font-bold text-ink-mid transition-colors",
-            value === key && "bg-overlay text-ink",
+            "min-h-11 flex-1 rounded-full px-3 text-sm font-bold text-ink-lo transition-colors",
+            value === key && "bg-overlay text-ink shadow-card",
           )}
         >
           {label}
@@ -68,43 +109,16 @@ function HorizonToggle({ value, onChange }: { value: WaiverHorizon; onChange: (h
   );
 }
 
-function RulesCard({ w }: { w: Waivers }) {
-  let text: React.ReactNode;
-  if (w.waiver_kind === "faab") {
-    text = (
-      <>
-        <b className="text-ink">FAAB:</b> ${w.faab_remaining ?? 0} of ${w.faab_budget ?? 0} left. Bid ranges are a
-        guide from how much each player adds to your lineup.
-      </>
-    );
-  } else if (w.waiver_kind === "none") {
-    text = <>This league has no waivers: every free agent can be added right away.</>;
-  } else {
-    const order = w.waiver_kind === "reverse_standings" ? "reverse standings" : "rolling priority";
-    text = (
-      <>
-        <b className="text-ink">Waiver priority ({order}):</b>{" "}
-        {w.my_waiver_position ? <>you claim #{w.my_waiver_position}.</> : null}
-      </>
-    );
-  }
-  return (
-    <Card>
-      <p className="text-sm text-ink-mid">
-        {text}
-        {w.clear_days > 0 && (
-          <>
-            {" "}
-            Dropped players stay on waivers for {w.clear_days} day{w.clear_days === 1 ? "" : "s"}.
-          </>
-        )}{" "}
-        Make the move in your fantasy app.
-      </p>
-    </Card>
-  );
-}
-
-function WaiverList({ w }: { w: Waivers }) {
+function WaiverBody({
+  w,
+  selected,
+  onOpen,
+}: {
+  w: Waivers;
+  selected: number | undefined;
+  onOpen: (r: Row) => void;
+}) {
+  const { league } = useLeague();
   if (!w.ready) {
     return (
       <EmptyState icon={TrendingUp} title="Projecting free agents">
@@ -112,67 +126,38 @@ function WaiverList({ w }: { w: Waivers }) {
       </EmptyState>
     );
   }
-  const helpful = w.players.filter((p) => p.gain > 0);
-  if (helpful.length === 0) {
-    return (
-      <EmptyState icon={TrendingUp} title="Your lineup is set">
-        No free agent would improve your best lineup {w.horizon === "week" ? "this week" : "for the rest of the season"}.
-      </EmptyState>
-    );
-  }
+  const { call, lineup, bench } = splitWaivers(w.players);
+  if (!call && bench.length === 0) return <TeamSet week={w.horizon === "week"} />;
+  const week = w.horizon === "week";
   return (
-    <Section title="Best adds for your lineup">
-      <ol className="flex flex-col gap-1.5">
-        {helpful.map((p, i) => (
-          <WaiverRow key={p.player.player_id} row={p} rank={i + 1} />
-        ))}
-      </ol>
-    </Section>
+    <div>
+      {call && (
+        <CallCard
+          row={call}
+          w={w}
+          platform={league?.platform ?? ""}
+          href={league ? waiverLink(league) : null}
+          selected={selected === undefined ? undefined : selected === call.player.player_id}
+          onOpen={onOpen}
+        />
+      )}
+      <WaiverRows title="Improve your lineup" rows={lineup} selected={selected} onOpen={onOpen} />
+      <WaiverRows
+        title="Upgrade your bench"
+        rows={bench}
+        selected={selected}
+        onOpen={onOpen}
+        empty={`No free agent beats your bench by a point a week${week ? " this week" : ""}.`}
+      />
+      <p className="mt-3.5 text-center text-[0.8rem] text-ink-lo">{footnote(w)}</p>
+    </div>
   );
 }
 
-function untilLabel(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleString(undefined, { weekday: "short", hour: "numeric", minute: "2-digit" });
-}
-
-function WaiverRow({ row, rank }: { row: Row; rank: number }) {
-  const p = row.player;
-  return (
-    <li className="animate-fade-up rounded-[10px] bg-raised py-2.5 pl-2.5 pr-3.5" style={{ animationDelay: `${Math.min(rank, 12) * 35}ms` }}>
-      <div className="flex items-center gap-3">
-        <PlayerAvatar name={p.name} team={p.nfl_team} position={p.position} imageUrl={p.headshot_url} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[0.95rem] font-semibold">{p.name}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.72rem] text-ink-lo">
-            <span>
-              {positionLabel(p.position)} · {p.nfl_team ?? "FA"} · {f1(row.points_per_week)} pts/wk
-            </span>
-            {overLastStarter(row.over_last_starter, p.position) && (
-              <span className="nums text-ink-mid">{overLastStarter(row.over_last_starter, p.position)}</span>
-            )}
-            {p.injury_status && <Chip tone="warn">{p.injury_status}</Chip>}
-          </div>
-        </div>
-        <div className="text-right">
-          <div className="nums font-display text-lg font-extrabold text-good">+{f1(row.gain_per_week)}</div>
-          <div className="text-[0.66rem] text-ink-lo">pts/wk to your lineup</div>
-        </div>
-      </div>
-      <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-[3.6rem]">
-        {row.status === "waivers" && row.on_waivers_until ? (
-          <Chip tone="warn">On waivers until about {untilLabel(row.on_waivers_until)}</Chip>
-        ) : (
-          <Chip tone="good">Free agent · add now</Chip>
-        )}
-        {row.bid_low != null && row.bid_high != null && (
-          <Chip tone="accent">
-            Bid ${row.bid_low}
-            {row.bid_high !== row.bid_low ? `–${row.bid_high}` : ""}
-          </Chip>
-        )}
-        {row.drop && <Chip tone="neutral">Drop {row.drop.name}</Chip>}
-      </div>
-    </li>
-  );
+function footnote(w: Waivers): string {
+  if (w.horizon === "week") return `Scores and Adds are points in week ${w.week}.`;
+  const weeks = w.horizon_weeks;
+  if (weeks.length === 0) return "The season is over.";
+  const span = `Scores and Adds are points a week over weeks ${weeks[0]}–${weeks[weeks.length - 1]}`;
+  return w.playoff_weeks.length ? `${span}, playoff weeks counting 1.5 times.` : `${span}.`;
 }
