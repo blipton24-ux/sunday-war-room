@@ -7,7 +7,7 @@ import pytest
 from arq import Retry
 from arq.connections import RedisSettings, create_pool
 from arq.worker import Worker
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
@@ -140,6 +140,40 @@ async def test_sync_job_first_run_backfills_history(db: AsyncSession, ctx: dict[
     assert sorted(weeks) == list(range(1, 10))
     await db.refresh(run)
     assert run.status == "done"
+
+
+async def test_sync_job_refetches_past_weeks_not_synced_after_they_ended(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    """The worker runs on game days only, so a week can end with no sync, or with only a
+    mid-Sunday one. Each sync fetches every past week after the last one it stored once over."""
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+    await sync_league_job(ctx, run.id, league.id)
+    await db.refresh(league)
+    assert league.final_through_week == 8  # week 9 is current
+
+    # Say weeks 5 to 8 were last seen mid-game: week 5's roster is gone and 4 is the last final.
+    team_ids = select(Team.id).where(Team.league_id == league.id)
+    await db.execute(
+        delete(RosterEntry).where(RosterEntry.week == 5, RosterEntry.team_id.in_(team_ids))
+    )
+    league.final_through_week = 4
+    await db.commit()
+
+    run = await create_run(db, "sync_league", league_id=league.id)
+    await sync_league_job(ctx, run.id, league.id)
+
+    week5 = await db.scalar(
+        select(func.count())
+        .select_from(RosterEntry)
+        .where(RosterEntry.week == 5, RosterEntry.team_id.in_(team_ids))
+    )
+    assert week5 and week5 > 0
+    await db.refresh(league)
+    assert league.final_through_week == 8
 
 
 async def test_sync_job_transient_failure_requeues(db: AsyncSession, ctx: dict[str, Any]) -> None:

@@ -101,7 +101,7 @@ export type Need = { text: string; small: string };
 const toPlay = (p: Line) => p.game_status === "upcoming" || p.game_status === "in_progress";
 
 function smallFor(p: Line): string {
-  if (p.game_status === "in_progress") return `${f1(p.live_points ?? 0)} so far · ${p.game_detail ?? ""}`.replace(/ · $/, "");
+  if (p.game_status === "in_progress") return p.game_detail ? `${f1(p.live_points ?? 0)} so far, ${p.game_detail}` : `${f1(p.live_points ?? 0)} so far`;
   return kickoffTime(p.kickoff_at);
 }
 

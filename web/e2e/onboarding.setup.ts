@@ -68,8 +68,8 @@ test("connecting a real account lists its league, picks the team, and opens Home
   // Each league syncs in the background; the team list appears when its sync finishes.
   await expect(page.getByRole("heading", { name: "Which team is yours?" })).toBeVisible();
   // "Team 1" must not also match "Team 10", "Team 11"...: the name is followed by its manager.
-  const myTeam = page.getByRole("button", { name: new RegExp(`^${MY_TEAM} manager1 · you`) });
-  await expect(myTeam).toBeVisible(); // marked "· you": the team the Sleeper account owns
+  const myTeam = page.getByRole("button", { name: new RegExp(`^${MY_TEAM} manager1 \\(you\\)`) });
+  await expect(myTeam).toBeVisible(); // marked "(you)": the team the Sleeper account owns
   await expect(page.getByRole("button", { name: /Go to my war room|Pick a team in each league/ })).toBeDisabled();
   await myTeam.click();
   await expect(page.getByText("saved")).toBeVisible();

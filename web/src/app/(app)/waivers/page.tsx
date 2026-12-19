@@ -9,7 +9,7 @@ import { Gate, TitleRow } from "@/components/screen";
 import { EmptyState } from "@/components/ui/primitives";
 import { CallCard, TeamSet, WaiverPanel, WaiverRows, WaiverSheet } from "@/components/waivers";
 import type { Schemas } from "@/lib/api/client";
-import { useWaivers, type WaiverHorizon } from "@/lib/api/queries";
+import { useRankValues, useWaivers, type WaiverHorizon } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { rulesLine, splitWaivers, waiverLink } from "@/lib/waivers";
 
@@ -18,7 +18,8 @@ type Row = Schemas["WaiverPlayer"];
 
 export default function WaiversPage() {
   const { leagueId } = useLeague();
-  const [horizon, setHorizon] = useState<WaiverHorizon>("ros");
+  // Opens on this week (ADR-145, amending ADR-140).
+  const [horizon, setHorizon] = useState<WaiverHorizon>("week");
   const waivers = useWaivers(leagueId, horizon);
 
   return (
@@ -86,8 +87,8 @@ function WaiversView({
 
 function HorizonSwitch({ value, onChange }: { value: WaiverHorizon; onChange: (h: WaiverHorizon) => void }) {
   const options: [WaiverHorizon, string][] = [
-    ["ros", "Rest of season"],
-    ["week", "This week"],
+    ["week", "This Week"],
+    ["ros", "Rest of Season"],
   ];
   return (
     <div role="group" aria-label="Value over" className="flex max-w-[340px] rounded-full border border-line bg-raised p-[3px]">
@@ -118,7 +119,8 @@ function WaiverBody({
   selected: number | undefined;
   onOpen: (r: Row) => void;
 }) {
-  const { league } = useLeague();
+  const { league, leagueId } = useLeague();
+  const ranks = useRankValues(leagueId);
   if (!w.ready) {
     return (
       <EmptyState icon={TrendingUp} title="Projecting free agents">
@@ -129,22 +131,36 @@ function WaiverBody({
   const { call, lineup, bench } = splitWaivers(w.players);
   if (!call && bench.length === 0) return <TeamSet week={w.horizon === "week"} />;
   const week = w.horizon === "week";
+  const platform = league?.platform ?? "";
+  const href = league ? waiverLink(league) : null;
   return (
     <div>
       {call && (
         <CallCard
           row={call}
           w={w}
-          platform={league?.platform ?? ""}
-          href={league ? waiverLink(league) : null}
+          platform={platform}
+          href={href}
+          ranked={ranks.get(call.player.player_id)}
           selected={selected === undefined ? undefined : selected === call.player.player_id}
           onOpen={onOpen}
         />
       )}
-      <WaiverRows title="Improve your lineup" rows={lineup} selected={selected} onOpen={onOpen} />
+      <WaiverRows
+        title="Improve your lineup"
+        rows={lineup}
+        ranks={ranks}
+        platform={platform}
+        href={href}
+        selected={selected}
+        onOpen={onOpen}
+      />
       <WaiverRows
         title="Upgrade your bench"
         rows={bench}
+        ranks={ranks}
+        platform={platform}
+        href={href}
         selected={selected}
         onOpen={onOpen}
         empty={`No free agent beats your bench by a point a week${week ? " this week" : ""}.`}
@@ -154,7 +170,12 @@ function WaiverBody({
   );
 }
 
+/** What the numbers are: Scores and Adds follow the switch; Value is always rest of season. */
 function footnote(w: Waivers): string {
+  return `${span(w)} Value is 0 to 100 over the rest of the season.`;
+}
+
+function span(w: Waivers): string {
   if (w.horizon === "week") return `Scores and Adds are points in week ${w.week}.`;
   const weeks = w.horizon_weeks;
   if (weeks.length === 0) return "The season is over.";

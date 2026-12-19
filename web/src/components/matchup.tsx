@@ -44,6 +44,7 @@ function Half({
         className={cn(
           "nums block font-sans text-[1.05rem]",
           lead ? "font-extrabold text-ink" : "font-semibold text-ink-lo",
+          c.kind === "final" && "text-accent", // finished scores are Volt (ADR-145)
           c.kind === "upcoming" && "font-normal",
           c.kind === "upcoming" && lead && "font-semibold",
         )}
@@ -87,7 +88,8 @@ function Half({
       onClick={() => onOpen(p)}
       aria-haspopup="dialog"
       className={cn(
-        "flex min-h-[54px] min-w-0 items-center gap-2 py-1.5 text-left hover:bg-overlay/60",
+        // Its own padded, rounded box, so the highlight never touches the number (ADR-145).
+        "-mx-1 my-1 flex min-h-[56px] min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-overlay/60",
         right && "flex-row-reverse",
       )}
     >
@@ -187,7 +189,7 @@ export function Benches({
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 px-3 text-[0.9rem]">
         <b className="font-display font-extrabold">Benches</b>
         <span className="nums min-w-0 flex-1 truncate text-[0.84rem] text-ink-lo">
-          {name(m.me)} {f1(t.mine)} · {name(opp)} {f1(t.theirs)}
+          {name(m.me)} {f1(t.mine)}, {name(opp)} {f1(t.theirs)}
           {t.projected && " (projected)"}
         </span>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-lo transition-transform group-open:rotate-180" />

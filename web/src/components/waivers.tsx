@@ -12,8 +12,7 @@ import { usePlayerProjection } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { f1, signed } from "@/lib/format";
 import { ordinal } from "@/lib/home";
-import { positionLabel } from "@/lib/positions";
-import { actionLabel, bidText, lineFromRef, rowLine, statusText } from "@/lib/waivers";
+import { actionLabel, bidText, lineFromRef, rankText, rowLine, statusText } from "@/lib/waivers";
 
 type Row = Schemas["WaiverPlayer"];
 type Waivers = Schemas["WaiversOut"];
@@ -44,11 +43,14 @@ export function CallCard({
   w,
   platform,
   href,
+  ranked,
   selected,
   onOpen,
 }: {
   row: Row;
   w: Waivers;
+  /** His Rankings line (rank and value), when Rankings lists him. */
+  ranked?: Schemas["RankedPlayer"];
   platform: string;
   href: string | null;
   /** Desktop: whether this player is the one shown on the right. Undefined on a phone. */
@@ -83,7 +85,7 @@ export function CallCard({
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[1.35rem] font-extrabold leading-none tracking-tight">{p.name}</span>
           <span className="mt-1 block text-[0.84rem] font-semibold opacity-75">
-            {positionLabel(p.position)}, {p.nfl_team ?? "free agent"}.{row.drop ? ` Drop ${row.drop.name}.` : ""}
+            {rankText(p.position, ranked?.position_rank)}, {p.nfl_team ?? "free agent"}.{row.drop ? ` Drop ${row.drop.name}.` : ""}
           </span>
         </span>
         <span className="block text-right font-display font-black leading-none">
@@ -91,10 +93,16 @@ export function CallCard({
           <small className="text-[0.7rem] font-bold opacity-70">a week</small>
         </span>
       </button>
-      <div className="grid grid-cols-3 border-t-[1.5px] border-on-brand/20 pt-2">
+      <div
+        className={cn(
+          "grid border-t-[1.5px] border-on-brand/20 pt-2",
+          ranked?.value != null ? "grid-cols-4" : "grid-cols-3",
+        )}
+      >
         {first && <Fact {...first} />}
         <Fact label="He scores" value={f1(row.points_per_week)} />
         {third && <Fact {...third} />}
+        {ranked?.value != null && <Fact label="Value" value={String(ranked.value)} />}
       </div>
       {href ? (
         <a
@@ -113,61 +121,104 @@ export function CallCard({
   );
 }
 
-/** One section: a header naming the number columns, then a row per player. */
+type Ranks = Map<number, Schemas["RankedPlayer"]>;
+
+/**
+ * One section: a header naming the number columns, then a row per player (at most 3, ADR-145).
+ * Each row opens his sheet, and has its own compact Add button to the platform.
+ */
 export function WaiverRows({
   title,
   rows,
   empty,
+  ranks,
+  platform,
+  href,
   selected,
   onOpen,
 }: {
   title: string;
   rows: Row[];
   empty?: string;
+  ranks: Ranks;
+  platform: string;
+  href: string | null;
   /** Desktop: the id of the player shown on the right. Undefined on a phone. */
   selected?: number;
   onOpen: (r: Row) => void;
 }) {
   if (rows.length === 0 && !empty) return null;
+  // The row's number columns and the Add button; the header uses the same widths so they line up.
+  // Narrow phones drop the avatar so the name keeps its room.
+  const head = "text-right text-[0.72rem] font-bold text-ink-lo";
   return (
     <section aria-label={title} className="mt-5">
-      <div className="mb-1.5 grid grid-cols-[1fr_54px_48px] items-end pr-3">
-        <h3 className="font-display text-[0.98rem] font-extrabold">{title}</h3>
-        <span className="text-right text-[0.72rem] font-bold text-ink-lo">Scores</span>
-        <span className="text-right text-[0.72rem] font-bold text-ink-lo">Adds</span>
+      <div className="mb-1.5 grid grid-cols-[1fr_38px_42px_34px_48px] items-end gap-x-1.5 pr-2">
+        <h3 className={cn("font-display text-[0.98rem] font-extrabold", rows.length === 0 && "col-span-full")}>{title}</h3>
+        {rows.length > 0 && (
+          <>
+            <span className={head}>Scores</span>
+            <span className={head}>Adds</span>
+            <span className={head}>Value</span>
+            <span />
+          </>
+        )}
       </div>
       <Card className="overflow-hidden p-0">
         {rows.length === 0 ? (
           <p className="p-3 text-[0.88rem] text-ink-lo">{empty}</p>
         ) : (
           <ul>
-            {rows.map((r) => (
-              <li key={r.player.player_id} className="border-line [&+&]:border-t">
-                <button
-                  type="button"
-                  onClick={() => onOpen(r)}
-                  aria-haspopup={selected === undefined ? "dialog" : undefined}
-                  aria-current={selected === r.player.player_id || undefined}
+            {rows.map((r) => {
+              const ranked = ranks.get(r.player.player_id);
+              const action = actionLabel(r, platform);
+              return (
+                <li
+                  key={r.player.player_id}
                   className={cn(
-                    "grid min-h-[60px] w-full grid-cols-[40px_1fr_54px_48px] items-center gap-x-2.5 px-3 py-2.5 text-left",
+                    "flex items-center gap-x-1.5 border-line pr-2 [&+&]:border-t",
                     selected === r.player.player_id && "bg-overlay shadow-[inset_3px_0_0_var(--ink-hi)]",
                   )}
                 >
-                <Avatar r={r} />
-                <span className="min-w-0">
-                  <b className="block truncate text-[0.95rem] font-bold leading-tight">
-                    {r.player.name}
-                    <span className="ml-1.5 text-[0.8rem] font-semibold text-ink-lo">
-                      {positionLabel(r.player.position)}
+                  <button
+                    type="button"
+                    onClick={() => onOpen(r)}
+                    aria-haspopup={selected === undefined ? "dialog" : undefined}
+                    aria-current={selected === r.player.player_id || undefined}
+                    className="grid min-h-[60px] min-w-0 flex-1 grid-cols-[1fr_38px_42px_34px] items-center gap-x-1.5 py-2.5 pl-3 text-left min-[480px]:grid-cols-[40px_1fr_38px_42px_34px]"
+                  >
+                    <span className="mr-1 hidden min-[480px]:block">
+                      <Avatar r={r} />
                     </span>
-                  </b>
-                  <span className="mt-0.5 block text-[0.82rem] leading-snug text-ink-lo">{rowLine(r)}</span>
-                </span>
-                <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{f1(r.points_per_week)}</span>
-                <span className="nums text-right font-extrabold text-good">+{f1(r.gain_per_week)}</span>
-                </button>
-              </li>
-            ))}
+                    <span className="min-w-0">
+                      <b className="block text-[0.95rem] font-bold leading-tight">
+                        {r.player.name}
+                        <span className="nums ml-1.5 whitespace-nowrap text-[0.8rem] font-semibold text-ink-lo">
+                          {rankText(r.player.position, ranked?.position_rank)}
+                        </span>
+                      </b>
+                      <span className="mt-0.5 block text-[0.82rem] leading-snug text-ink-lo">{rowLine(r)}</span>
+                    </span>
+                    <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{f1(r.points_per_week)}</span>
+                    <span className="nums text-right font-extrabold text-good">+{f1(r.gain_per_week)}</span>
+                    <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{ranked?.value ?? "–"}</span>
+                  </button>
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${action}: ${r.player.name}`}
+                      className="grid h-11 w-12 shrink-0 place-items-center rounded-md border border-line text-[0.8rem] font-bold text-ink hover:bg-overlay"
+                    >
+                      {action.split(" ")[0]}
+                    </a>
+                  ) : (
+                    <span className="w-12 shrink-0" />
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </Card>

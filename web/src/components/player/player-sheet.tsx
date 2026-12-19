@@ -8,7 +8,7 @@ import { X } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Schemas } from "@/lib/api/client";
-import { usePlayerProjection } from "@/lib/api/queries";
+import { usePlayerProjection, useRankValues } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { f1, kickoffLabel, timeAgo } from "@/lib/format";
 import { explanation } from "@/lib/insights";
@@ -165,6 +165,7 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
   const pr = detail.data?.player.projection ?? player.projection;
   const why = pr && detail.data ? explanation(pr.points, detail.data.factors, player.position) : null;
   const usual = detail.data?.factors.find((f) => f.name === "usual");
+  const ranked = useRankValues(leagueId).get(player.player_id);
   // Model 2.x reasons are arrows from his usual (ADR-084); 1.0.0 (kickers, fallback) has factors.
   const reasons: { key: string; up: boolean | null; label: string; note: string }[] = why
     ? why.reasons
@@ -189,11 +190,12 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
           </span>
         </div>
       </div>
+      {ranked && <RankStrip ranked={ranked} />}
 
       {pr && player.game_status !== "bye" ? (
         <>
           <div className="mb-1 mt-4 flex items-baseline gap-2.5">
-            <b className="font-display text-[2rem] font-black tracking-[-0.02em]">
+            <b className={cn("font-display text-[2rem] font-black tracking-[-0.02em]", player.actual_points != null && "text-accent")}>
               {f1(player.actual_points ?? pr.points)}
             </b>
             <span className="text-[0.86rem] text-ink-lo">
@@ -232,7 +234,7 @@ function PlayerSheetBody({ player, leagueId, week }: { player: Line; leagueId: n
       )}
 
       {detail.data && detail.data.recent_games.length > 0 && (
-        <LastFive games={detail.data.recent_games} projected={pr?.points ?? null} />
+        <LastFive games={detail.data.recent_games} />
       )}
 
       {(player.news || player.practice) && (
@@ -323,14 +325,36 @@ function SheetRange({ p10, points, p90, actual }: { p10: number; points: number;
   );
 }
 
-/** Last 5 games (ADR-128): muted bars, the value on each, this week's projection dashed. */
-function LastFive({ games, projected }: { games: readonly Schemas["GameLine"][]; projected: number | null }) {
-  const g = lastGames(games, projected);
+/** Position rank and 0-100 value over the rest of the season, as labelled numbers (ADR-145). */
+function RankStrip({ ranked }: { ranked: Schemas["RankedPlayer"] }) {
+  const pos = positionLabel(ranked.player.position);
+  return (
+    <dl className="mt-3 grid grid-cols-2 rounded-[10px] bg-overlay px-3 py-2">
+      <div>
+        <dt className="text-[0.72rem] font-bold text-ink-lo">Rank</dt>
+        <dd className="nums font-display text-base font-extrabold">
+          {pos}
+          {ranked.position_rank}
+        </dd>
+      </div>
+      {ranked.value != null && (
+        <div className="border-l-[1.5px] border-line pl-3">
+          <dt className="text-[0.72rem] font-bold text-ink-lo">Value</dt>
+          <dd className="nums font-display text-base font-extrabold">{ranked.value}</dd>
+        </div>
+      )}
+    </dl>
+  );
+}
+
+/** Last 5 games (ADR-128): muted bars, the value on each, his average dashed (ADR-145). */
+function LastFive({ games }: { games: readonly Schemas["GameLine"][] }) {
+  const g = lastGames(games);
   const PLOT = 78; // px for the tallest bar, leaving room for its value above
   const label =
     "Last games: " +
     g.games.map((x) => `Week ${x.week} ${x.opponent ?? ""} ${f1(x.points)} points`).join("; ") +
-    (projected != null ? `. This week projected ${f1(projected)}.` : ".");
+    `. Average ${f1(g.average)}.`;
   return (
     <>
       <h3 className="mb-1.5 mt-[18px] flex items-baseline justify-between font-display text-[0.95rem] font-extrabold">
@@ -345,9 +369,7 @@ function LastFive({ games, projected }: { games: readonly Schemas["GameLine"][];
               <i className="block w-full max-w-10 rounded-t bg-ink-lo opacity-80" style={{ height: Math.max(2, x.height * PLOT) }} />
             </div>
           ))}
-          {g.projection != null && (
-            <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-ink" style={{ bottom: g.projection * PLOT }} />
-          )}
+          <div className="pointer-events-none absolute inset-x-0 border-t-2 border-dashed border-ink" style={{ bottom: g.averageHeight * PLOT }} />
         </div>
         <div className="mt-1 flex gap-2" aria-hidden>
           {g.games.map((x) => (
@@ -358,12 +380,10 @@ function LastFive({ games, projected }: { games: readonly Schemas["GameLine"][];
             </span>
           ))}
         </div>
-        {projected != null && (
-          <p className="mt-1.5 flex items-center gap-1.5 text-[0.72rem] font-bold" aria-hidden>
-            <i className="inline-block w-4 border-t-2 border-dashed border-ink" />
-            this week {f1(projected)}
-          </p>
-        )}
+        <p className="mt-1.5 flex items-center gap-1.5 text-[0.72rem] font-bold" aria-hidden>
+          <i className="inline-block w-4 border-t-2 border-dashed border-ink" />
+          average {f1(g.average)}
+        </p>
       </div>
     </>
   );

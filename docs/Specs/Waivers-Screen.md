@@ -12,7 +12,7 @@ Waivers answers "who should I pick up, and who do I let go?": first the free age
 A manager on Tuesday or Wednesday, before waivers run, deciding claims and FAAB bids; sometimes on Saturday, streaming a kicker or defense for one week.
 
 ## Behaviour
-- **Rest of season / This week** switch at the top, Rest of season first (as in P2, ADR-047).
+- **This Week / Rest of Season** switch at the top, opening on This Week (ADR-145; was Rest of season first, ADR-047).
 - **The call first**: one card with the best lineup move: who to add, who to drop, the FAAB bid range or claim position, "add now" or "on waivers until Wed 9:00", and the points per week it adds ([ADR-140](../Decisions/ADR-140-P6-Waivers-Leads-With-One-Call.md)).
 - **Improve your lineup**: the other free agents who add at least 0.5 points a week to the best lineup, best first, each with the same facts in a shorter row ([ADR-141](../Decisions/ADR-141-P6-Waivers-Bench-Upgrades.md), amended).
 - **Upgrade your bench**: free agents who would not start but beat the weakest bench player of a comparable position (RB, WR and TE together; QB, K and D/ST each their own) by at least 1 point a week, shown as a swap ("Add Dowdle 6.8/wk, drop Otton 2.1/wk"). A suggested drop never leaves the roster without a backup RB or WR; QB, TE, K and D/ST backups can be dropped ([ADR-141](../Decisions/ADR-141-P6-Waivers-Bench-Upgrades.md)).
@@ -22,7 +22,7 @@ A manager on Tuesday or Wednesday, before waivers run, deciding claims and FAAB 
 ## Design
 Approved 2026-12-18 ([ADR-143](../Decisions/ADR-143-P6-Waivers-Design.md); mockup `mockups/p6-waivers-r3.html`, earlier rounds `p6-waivers.html` and `p6-waivers-r2.html`).
 
-- **Phone**: title, rules line in a sentence, Rest of season / This week switch, the Volt call card (bid or claim place, what he scores, points over the last starter, "Add on Sleeper" or "Claim on ESPN"), then "Improve your lineup" and "Upgrade your bench" with Scores and Adds columns. Tapping a row opens the player sheet.
+- **Phone**: title, rules line in a sentence, This Week / Rest of Season switch, the Volt call card (bid or claim place, what he scores, points over the last starter, "Add on Sleeper" or "Claim on ESPN"), then "Improve your lineup" and "Upgrade your bench", at most 3 rows each, with Scores, Adds and Value columns, the position rank by each name and a compact Add button on every row (ADR-145). Tapping a row opens the player sheet.
 - **Desktop**: left column title, rules, switch, call card and both lists; right column the player sheet, opening on the best add and switching on a click, for research before adding.
 - **Writing**: no middle dots between words; each row's second line is one sentence ([ADR-142](../Decisions/ADR-142-P6-No-Middle-Dots.md)).
 - **States**: "Projecting free agents" while free agents are not projected; "Your team is set" when nobody adds 0.5 a week to the lineup or 1 a week to the bench; a bench section with nobody says so in one line.

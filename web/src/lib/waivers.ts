@@ -6,6 +6,7 @@
 import type { Schemas } from "./api/client";
 import { kickoffLabel, platformName } from "./format";
 import { ordinal, plural } from "./home";
+import { positionLabel } from "./positions";
 
 type Row = Schemas["WaiverPlayer"];
 type Waivers = Schemas["WaiversOut"];
@@ -81,7 +82,15 @@ export function splitWaivers(players: Row[]): { call: Row | null; lineup: Row[];
   const lineup = players.filter((p) => p.section === "lineup");
   return {
     call: lineup[0] ?? null,
-    lineup: lineup.slice(1),
-    bench: players.filter((p) => p.section === "bench"),
+    lineup: lineup.slice(1, 1 + PER_LIST),
+    bench: players.filter((p) => p.section === "bench").slice(0, PER_LIST),
   };
+}
+
+/** Rows per list under the call; anything further down is on Rankings (ADR-145). */
+export const PER_LIST = 3;
+
+/** "RB12": his position and rank there, from Rankings; just the position when unranked. */
+export function rankText(position: string | null, rank: number | undefined): string {
+  return `${positionLabel(position)}${rank ?? ""}`;
 }

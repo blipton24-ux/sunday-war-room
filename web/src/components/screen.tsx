@@ -18,7 +18,7 @@ import { platformName } from "@/lib/format";
 
 /**
  * Page title (ADR-112): the title with the week switcher on the right when the screen is about
- * one week, and the league name (plus an optional note) underneath.
+ * one week, and an optional note underneath (no league name: ADR-145).
  */
 export function TitleRow({
   title,
@@ -30,20 +30,14 @@ export function TitleRow({
   /** Show the week switcher (Home, Lineup, Matchup). */
   week?: boolean;
 }) {
-  const { league } = useLeague();
   return (
     <div className="mt-1">
       <div className="flex min-h-11 items-center justify-between gap-3">
         <h1 className="page-title">{title}</h1>
         {week && <WeekStepper />}
       </div>
-      {(league || note) && (
-        <p className="mt-0.5 text-[0.84rem] text-ink-lo">
-          {league?.name}
-          {league && note && " · "}
-          {note}
-        </p>
-      )}
+      {/* The league name is not repeated under each title (ADR-145); a screen may add a note. */}
+      {note && <p className="mt-0.5 text-[0.84rem] text-ink-lo">{note}</p>}
     </div>
   );
 }

@@ -250,7 +250,8 @@ async def sync_league(
     )
     team_ids = {ext: tid for ext, tid in team_rows}
 
-    weeks = sorted(set(history_weeks) | {current_week})
+    history = sorted(set(history_weeks))
+    weeks = sorted(set(history) | {current_week})
     matchups_by_week = {w: await adapter.fetch_matchups(data, w) for w in weeks}
 
     spots = [s for t in teams for s in t.roster] + [
@@ -283,6 +284,8 @@ async def sync_league(
     await upsert_transactions(db, league.id, transactions)
 
     league.last_synced_at = datetime.now(UTC)
+    if history:
+        league.final_through_week = max(league.final_through_week or 0, max(history))
     await db.commit()
     log.info(
         "league_synced",

@@ -10,7 +10,7 @@ test.describe("Trades", () => {
   test("labels the league's trade rules", async ({ page }) => {
     await page.goto("/trades");
     await expect(page.getByRole("heading", { name: "Trades" })).toBeVisible();
-    await expect(page.getByText("this-season value only · deadline week 10")).toBeVisible();
+    await expect(page.getByText("this-season value only, deadline week 10")).toBeVisible();
   });
 
   test("ideas respond to the 'acceptable loss' slider", async ({ page }) => {

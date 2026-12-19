@@ -167,6 +167,9 @@ class League(Base):
     roster_slots: Mapped[list[str]] = mapped_column(JSONB, default=list)
     current_week: Mapped[int | None] = mapped_column(Integer)
     last_synced_at: Mapped[datetime | None] = mapped_column(TZ)
+    # The last past week synced after it ended (final scores, game-day lineups): later syncs
+    # fetch every week after it, so a week with no sync while it was over is filled in (ADR-145).
+    final_through_week: Mapped[int | None] = mapped_column(Integer)
     # app.adapters.base.WaiverRules / SeasonRules as JSON (ADR-046); {} until the first P2 sync.
     waiver_rules: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb")

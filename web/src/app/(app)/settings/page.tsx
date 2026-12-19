@@ -208,7 +208,7 @@ function LeagueSettings({ league }: { league: Schemas["LeagueOut"] }) {
         <div className="min-w-0">
           <div className="truncate font-semibold">{league.name}</div>
           <div className="text-xs text-ink-lo">
-            {platformName(league.platform)} · {league.season} · synced {timeAgo(league.last_synced_at)}
+            {platformName(league.platform)}, {league.season}, synced {timeAgo(league.last_synced_at)}
           </div>
           {league.needs_reconnect && (
             <Link href={espnConnectPath()} className="text-xs font-semibold text-warn underline">

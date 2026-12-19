@@ -50,7 +50,7 @@ function titleNote(r: Rosters): string {
   if (r.league_kind !== "redraft") parts.push("this-season value only");
   if (!r.trades_allowed) parts.push("trades are off in this league");
   else if (r.trade_deadline) parts.push(r.deadline_passed ? "trade deadline passed" : `deadline week ${r.trade_deadline}`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 // --------------------------------------------------------------------------- ideas
@@ -296,8 +296,8 @@ function TeamPicker({
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{p.name}</span>
                   <span className="text-[0.68rem] text-ink-lo">
-                    {positionLabel(p.position)} · {slotLabel(rp.slot)}
-                    {overLastStarter(rp.over_last_starter, p.position) && ` · ${overLastStarter(rp.over_last_starter, p.position)}`}
+                    {positionLabel(p.position)}, {slotLabel(rp.slot)}
+                    {overLastStarter(rp.over_last_starter, p.position) && `, ${overLastStarter(rp.over_last_starter, p.position)}`}
                   </span>
                 </span>
                 <span className="nums text-[0.72rem] text-ink-mid">{f1(rp.points_per_week)}/wk</span>

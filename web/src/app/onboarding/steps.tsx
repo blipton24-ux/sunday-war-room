@@ -129,7 +129,7 @@ export function LeaguesStep({
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{l.name}</span>
                 <span className="text-xs text-ink-lo">
-                  {l.total_teams ? `${l.total_teams} teams · ` : ""}
+                  {l.total_teams ? `${l.total_teams} teams, ` : ""}
                   {l.season || ""}
                 </span>
               </span>
@@ -232,7 +232,7 @@ function LeagueTeamPicker({ followed, onChosen }: { followed: Followed; onChosen
                 <span className="block truncate font-semibold">{t.name}</span>
                 <span className="block truncate text-[0.7rem] text-ink-lo">
                   {t.owner_name ?? "No manager"}
-                  {isMyTeam(t, mine) ? " · you" : ""}
+                  {isMyTeam(t, mine) ? " (you)" : ""}
                 </span>
               </span>
               <span className="nums text-xs text-ink-lo">

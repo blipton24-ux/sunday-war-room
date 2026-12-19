@@ -142,7 +142,7 @@ describe("needsLine", () => {
   it("names the user's last player when he alone can decide it", () => {
     expect(needsLine(mk([live("Sione Vaki", 2.1, "1st 9:12")], [], 118.3, 126.0))).toEqual({
       text: "Vaki needs 7.7 to win",
-      small: "2.1 so far · 1st 9:12",
+      small: "2.1 so far, 1st 9:12",
     });
   });
   it("says what the opponent's last player has to do", () => {
@@ -172,7 +172,7 @@ describe("needsLine", () => {
   it("calls it settled once the side with players left is already ahead", () => {
     expect(needsLine(mk([live("Travis Kelce", 3)], [], 130.3, 128))).toEqual({
       text: "Kelce did it: up 2.3",
-      small: "3.0 so far · 4:12 - 3rd",
+      small: "3.0 so far, 4:12 - 3rd",
     });
     expect(needsLine(mk([], [live("Isiah Pacheco", 3)], 128, 130.3))?.text).toBe(
       "Pacheco did it: they're up 2.3",
