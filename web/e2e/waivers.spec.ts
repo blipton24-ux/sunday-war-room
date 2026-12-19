@@ -13,7 +13,7 @@ test.describe("Waivers", () => {
     await expect(page.getByText(/^\$\d+ of \$100 left to bid\./)).toBeVisible();
 
     const call = page.getByRole("region", { name: "Best add" });
-    await expect(call.getByRole("heading", { name: BREAKOUT })).toBeVisible();
+    await expect(call.getByRole("button", { name: new RegExp(BREAKOUT) })).toBeVisible();
     await expect(call).toContainText(/\+\d+\.\d/);
     await expect(call.getByText(/^(Free agent, add now|On waivers until)/)).toBeVisible();
     await expect(call.getByText("Bid", { exact: true })).toBeVisible();

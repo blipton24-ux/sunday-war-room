@@ -39,8 +39,8 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
 | V-60 | **Waivers "This week" with data**, and the bench upgrade rules (backup RB and WR kept) on a real roster | The e2e seed has no 2.1.0 week projections for free agents, so This week shows "Projecting free agents"; the unit tests cover the rules | Open Waivers on a real synced league, tap This week; check a bench swap never drops the last RB or WR | Real league | Open |
-| V-62 | **The Waivers player sheet with a free agent who has a week projection**: points, range, the "Why" reasons and the last-5 chart together; and switching the desktop panel by clicking a lineup or bench row | The e2e seed has no week projection for free agents and only one add, so the sheet shows "No projection yet" and there is no second row to click | Open Waivers on a real league on a game week, tap the best add and a bench upgrade | Real league | Open |
 | V-61 | **"Add on Sleeper" / "Claim on ESPN" links** open the free-agent page | Links are built from the league id; the platforms' own pages were not opened | Tap the button on a real Sleeper and a real ESPN league | Real leagues | Open |
+| V-62 | **The Waivers player sheet with a free agent who has a week projection**: points, range, the "Why" reasons and the last-5 chart together; and switching the desktop panel by clicking a lineup or bench row | The e2e seed has no week projection for free agents and only one add, so the sheet shows "No projection yet" and there is no second row to click | Open Waivers on a real league on a game week, tap the best add and a bench upgrade | Real league | Open |
 
 ## Not yet seen working: P6 step 3 Lineup build (2026-12-17)
 | # | Gap | Why it's open | How to check | When | Status |

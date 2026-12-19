@@ -80,16 +80,16 @@ export function CallCard({
         className="my-1 flex min-h-11 w-full items-center gap-3 rounded-md py-2 text-left"
       >
         <Avatar r={row} onBrand />
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight">{p.name}</h2>
-          <p className="mt-1 text-[0.84rem] font-semibold opacity-75">
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[1.35rem] font-extrabold leading-none tracking-tight">{p.name}</span>
+          <span className="mt-1 block text-[0.84rem] font-semibold opacity-75">
             {positionLabel(p.position)}, {p.nfl_team ?? "free agent"}.{row.drop ? ` Drop ${row.drop.name}.` : ""}
-          </p>
-        </div>
-        <div className="text-right font-display font-black leading-none">
+          </span>
+        </span>
+        <span className="block text-right font-display font-black leading-none">
           <span className="nums block text-[1.75rem] tracking-tight">+{f1(row.gain_per_week)}</span>
           <small className="text-[0.7rem] font-bold opacity-70">a week</small>
-        </div>
+        </span>
       </button>
       <div className="grid grid-cols-3 border-t-[1.5px] border-on-brand/20 pt-2">
         {first && <Fact {...first} />}
@@ -154,7 +154,7 @@ export function WaiverRows({
                   )}
                 >
                 <Avatar r={r} />
-                <div className="min-w-0">
+                <span className="min-w-0">
                   <b className="block truncate text-[0.95rem] font-bold leading-tight">
                     {r.player.name}
                     <span className="ml-1.5 text-[0.8rem] font-semibold text-ink-lo">
@@ -162,7 +162,7 @@ export function WaiverRows({
                     </span>
                   </b>
                   <span className="mt-0.5 block text-[0.82rem] leading-snug text-ink-lo">{rowLine(r)}</span>
-                </div>
+                </span>
                 <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{f1(r.points_per_week)}</span>
                 <span className="nums text-right font-extrabold text-good">+{f1(r.gain_per_week)}</span>
                 </button>
