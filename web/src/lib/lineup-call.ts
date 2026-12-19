@@ -5,6 +5,7 @@
 import type { Schemas } from "@/lib/api/client";
 
 import { f1, lastName } from "./format";
+import { isOut } from "./insights";
 import { slotLabel } from "./positions";
 
 type Lineup = Schemas["LineupOut"];
@@ -77,13 +78,13 @@ export function rowTags(lineup: Lineup): Map<number, RowTag> {
 export function platformLink(
   league: Schemas["LeagueOut"],
   espnTeamId: string | null,
-): { label: string; href: string } | null {
+): { name: string; label: string; href: string } | null {
   if (league.platform === "sleeper") {
-    return { label: "Open Sleeper", href: `https://sleeper.com/leagues/${league.external_id}/team` };
+    return { name: "Sleeper", label: "Open Sleeper", href: `https://sleeper.com/leagues/${league.external_id}/team` };
   }
   if (league.platform === "espn" && espnTeamId) {
     const q = `leagueId=${league.external_id}&teamId=${espnTeamId}&seasonId=${league.season}`;
-    return { label: "Open ESPN", href: `https://fantasy.espn.com/football/team?${q}` };
+    return { name: "ESPN", label: "Open ESPN", href: `https://fantasy.espn.com/football/team?${q}` };
   }
   return null;
 }
@@ -91,8 +92,25 @@ export function platformLink(
 export interface WeekResult {
   outcome: "WON" | "LOST" | "TIED" | null;
   scored: number;
-  projected: number;
+  /** What we projected for his starters; null when none of them has a stored projection. */
+  projected: number | null;
   them: number | null;
+}
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+const rowsTotal = (lines: readonly Schemas["PlayerLine"][]) =>
+  round1(lines.reduce((s, p) => s + (p.actual_points ?? 0), 0));
+
+/**
+ * The platform's score, unless it disagrees badly with the finished rows shown under it (a
+ * score stored mid-week and never updated): then the rows' total, so the verdict matches them.
+ * Small differences stay: some scoring rules aren't projected, so the rows can run a little off.
+ * With no rows to compare against, the platform's score stands.
+ */
+function trustedScore(platform: number | null, lines: readonly Schemas["PlayerLine"][]): number | null {
+  if (platform == null || lines.length === 0) return platform;
+  const rows = rowsTotal(lines);
+  return Math.abs(platform - rows) <= Math.max(10, rows * 0.15) ? platform : rows;
 }
 
 /**
@@ -104,20 +122,20 @@ export function weekResult(lineup: Lineup, matchup: Schemas["MatchupOut"] | unde
   // Both teams' games: a Monday-night opponent can still change the result.
   const done = lineup.starters.every(over) && (matchup?.opponent?.starters ?? []).every(over);
   if (!done || !matchup || matchup.me.score == null) return null;
-  const scored = matchup.me.score;
-  const them = matchup.opponent?.score ?? null;
-  const projected = Math.round(lineup.starters.reduce((s, p) => s + (p.projection?.points ?? 0), 0) * 10) / 10;
+  const scored = trustedScore(matchup.me.score, lineup.starters) ?? 0;
+  const them = trustedScore(matchup.opponent?.score ?? null, matchup.opponent?.starters ?? []);
+  const projected = lineup.starters.some((p) => p.projection)
+    ? round1(lineup.starters.reduce((s, p) => s + (p.projection?.points ?? 0), 0))
+    : null;
   const outcome = them == null ? null : scored > them ? "WON" : scored < them ? "LOST" : "TIED";
   return { outcome, scored, projected, them };
 }
 
-const OUT_STATUSES = new Set(["out", "ir", "suspended", "pup", "nfi"]);
-
 /** The reason under a call line (ADR-128), from what the lineup already holds. */
-export function swapReason(swap: Swap): string {
+export function callReason(swap: Swap): string {
   const out = swap.player_out;
   if (!out) return `Your ${slotLabel(swap.slot)} spot is empty`;
-  if (out.injury_status && OUT_STATUSES.has(out.injury_status.toLowerCase())) return `${lastName(out.name)} is out`;
+  if (isOut(out.injury_status)) return `${lastName(out.name)} is out`;
   if (out.game_status === "bye") return `${lastName(out.name)} is on bye`;
   if (out.injury_status?.toLowerCase() === "doubtful") return `${lastName(out.name)} is doubtful`;
   const a = swap.player_in.projection?.points ?? 0;

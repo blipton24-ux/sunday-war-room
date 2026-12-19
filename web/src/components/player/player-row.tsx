@@ -5,15 +5,13 @@ import { Lock } from "lucide-react";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, kickoffLabel } from "@/lib/format";
-import { injuryLabel } from "@/lib/insights";
+import { injuryLabel, isOut } from "@/lib/insights";
 import type { RowTag } from "@/lib/lineup-call";
 import { teamChipColor } from "@/lib/teams";
 
 import { PlayerAvatar } from "./avatar";
 
 type Line = Schemas["PlayerLine"];
-
-const OUT = new Set(["out", "ir", "suspended", "pup", "nfi"]);
 
 /**
  * A player row (DESIGN.md, ADR-125): avatar with slot tag, name, team chip and game, a verdict
@@ -33,14 +31,17 @@ export function PlayerRow({
 }) {
   const live = player.game_status === "in_progress";
   const final = player.game_status === "final";
-  const out = !final && !live && OUT.has((player.injury_status ?? "").toLowerCase());
+  const out = !final && !live && isOut(player.injury_status);
   const injury = out ? null : injuryLabel(player.injury_status, player.projection?.p_play);
   const num = rowNumber(player, out);
   return (
     <button
       type="button"
       onClick={() => onOpen(player)}
-      aria-haspopup="dialog"
+      // Phone: the row opens a dialog. Desktop (`selected` is set): it picks the player shown in
+      // the side panel, so it says which one is shown instead.
+      aria-haspopup={selected === undefined ? "dialog" : undefined}
+      aria-current={selected || undefined}
       className={cn(
         "flex min-h-[58px] w-full items-center gap-3 px-3 py-[9px] text-left transition-colors hover:bg-overlay",
         selected && "bg-overlay shadow-[inset_3px_0_0_var(--ink-hi)]",

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 
-import { callLines, platformLink, rowTags, swapReason, weekResult } from "./lineup-call";
+import { callLines, callReason, platformLink, rowTags, weekResult } from "./lineup-call";
 
 type Line = Schemas["PlayerLine"];
 
@@ -107,6 +107,7 @@ describe("platformLink", () => {
 
   it("opens the user's team on Sleeper", () => {
     expect(platformLink(league("sleeper"), null)).toEqual({
+      name: "Sleeper",
       label: "Open Sleeper",
       href: "https://sleeper.com/leagues/998877/team",
     });
@@ -141,6 +142,28 @@ describe("weekResult", () => {
     expect(weekResult(l, matchup(152.4, 84.2))).toEqual({ outcome: "WON", scored: 152.4, projected: 141, them: 84.2 });
   });
 
+  // Regression: ISSUE-003 — found by /qa on 2026-12-18. A past week's stored matchup score was
+  // stale (0.0 against 2.5) while the rows showed 102.7 against 76.7, so the page said LOST.
+  it("uses the rows when the stored matchup score disagrees badly with them", () => {
+    const l = lineup({ starters: [fin(1, 102.7, 100)] });
+    const m = matchup(0, 2.5);
+    m.opponent!.starters = [fin(7, 76.7, 70)];
+    expect(weekResult(l, m)).toMatchObject({ outcome: "WON", scored: 102.7, them: 76.7 });
+  });
+
+  it("keeps the platform's score when it is close to the rows (unscored rules differ a little)", () => {
+    const l = lineup({ starters: [fin(1, 100, 90)] });
+    const m = matchup(103.5, 80);
+    m.opponent!.starters = [fin(7, 79, 70)];
+    expect(weekResult(l, m)).toMatchObject({ scored: 103.5, them: 80 });
+  });
+
+  // Regression: ISSUE-002 — a finished week with no stored projections said "Projected 0.0".
+  it("has no projected total when no starter has a projection", () => {
+    const noProj = { ...fin(1, 138.9, 0), projection: null };
+    expect(weekResult(lineup({ starters: [noProj] }), matchup(138.9, 130.7))?.projected).toBeNull();
+  });
+
   it("is null while the opponent still has a game to play (Monday night)", () => {
     const l = lineup({ starters: [fin(1, 152.4, 141)] });
     const m = matchup(152.4, 84.2);
@@ -159,27 +182,27 @@ describe("weekResult", () => {
   });
 });
 
-describe("swapReason", () => {
+describe("callReason", () => {
   const proj = (p: Line, points: number): Line => ({
     ...p, projection: { points, p10: 0, p50: points, p90: 0, frozen: false, computed_at: "", model_version: "2.1.0" },
   }); // prettier-ignore
 
   it("says the benched player is out", () => {
     const out = { ...mcconkey, injury_status: "Out" };
-    expect(swapReason({ slot: "WR", player_in: vaki, player_out: out, gain: 13.3 })).toBe("McConkey is out");
+    expect(callReason({ slot: "WR", player_in: vaki, player_out: out, gain: 13.3 })).toBe("McConkey is out");
   });
 
   it("says the benched player is on bye", () => {
     const bye = { ...mcconkey, game_status: "bye" as const };
-    expect(swapReason({ slot: "WR", player_in: vaki, player_out: bye, gain: 13.3 })).toBe("McConkey is on bye");
+    expect(callReason({ slot: "WR", player_in: vaki, player_out: bye, gain: 13.3 })).toBe("McConkey is on bye");
   });
 
   it("otherwise compares the two projections", () => {
     const s = { slot: "RB", player_in: proj(irving, 11), player_out: proj(etienne, 9.2), gain: 1.8 };
-    expect(swapReason(s)).toBe("Irving projects 11.0, Etienne 9.2");
+    expect(callReason(s)).toBe("Irving projects 11.0, Etienne 9.2");
   });
 
   it("fills an empty slot", () => {
-    expect(swapReason({ slot: "RB", player_in: proj(irving, 11), player_out: null, gain: 11 })).toBe("Your RB spot is empty");
+    expect(callReason({ slot: "RB", player_in: proj(irving, 11), player_out: null, gain: 11 })).toBe("Your RB spot is empty");
   });
 });

@@ -83,7 +83,7 @@ export function GrownBoard({ m, userTeamId }: { m: Matchup; userTeamId: number |
   const need = state === "live" ? needsLine(m) : null;
   const myLead = mine >= theirs;
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-3 pt-[calc(env(safe-area-inset-top)+6px)]">
+    <div className="mx-auto max-w-[1600px] px-4 pb-3 lg:px-8 pt-[calc(env(safe-area-inset-top)+6px)]">
       <div className="flex h-11 items-center gap-2.5">
         <Link href="/" aria-label="No Huddle, home" className="grid size-11 shrink-0 place-items-center lg:hidden">
           <Logo size={28} />

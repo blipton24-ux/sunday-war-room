@@ -31,17 +31,18 @@ const FACTOR_LABEL: Record<string, string> = {
   bye: "Bye",
 };
 
+// One media query for the page, made on first use; module-level functions so React keeps one
+// listener instead of re-subscribing on every render.
+let desktopQuery: MediaQueryList | null = null;
+const desktop = () => (desktopQuery ??= window.matchMedia(DESKTOP));
+function subscribeDesktop(cb: () => void) {
+  desktop().addEventListener("change", cb);
+  return () => desktop().removeEventListener("change", cb);
+}
+
 /** True at desktop widths (ADR-104), where the sheet is a right-hand column. */
 export function useIsDesktop(): boolean {
-  return useSyncExternalStore(
-    (cb) => {
-      const m = window.matchMedia(DESKTOP);
-      m.addEventListener("change", cb);
-      return () => m.removeEventListener("change", cb);
-    },
-    () => window.matchMedia(DESKTOP).matches,
-    () => false,
-  );
+  return useSyncExternalStore(subscribeDesktop, () => desktop().matches, () => false);
 }
 
 /** Phone: a modal sheet with a scrim, Close, Escape and swipe down. */
@@ -58,6 +59,9 @@ export function PlayerSheet({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [drag, setDrag] = useState<{ start: number; dy: number } | null>(null);
+  // Once touched, the entrance animation stays off: removing the inline `animation: none` at the
+  // end of a drag would restart it and the sheet would slide up from the bottom again.
+  const [touched, setTouched] = useState(false);
 
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
@@ -82,13 +86,19 @@ export function PlayerSheet({
         aria-modal="true"
         aria-label={player.name}
         tabIndex={-1}
-        className="animate-sheet-up absolute inset-x-0 bottom-0 top-[max(48px,12vh)] overflow-y-auto overscroll-contain rounded-t-[16px] bg-raised px-4 pb-8 pt-2 shadow-[var(--pop)] outline-none"
-        style={drag ? { transform: `translateY(${Math.max(0, drag.dy)}px)`, animation: "none" } : undefined}
+        className="animate-sheet-up absolute inset-x-0 bottom-0 top-[max(48px,12vh)] overflow-y-auto overscroll-contain rounded-t-[16px] bg-raised px-4 pb-8 pt-[25px] shadow-[var(--pop)] outline-none"
+        style={{
+          ...(touched && { animation: "none", transition: drag ? "none" : "transform 200ms ease-out" }),
+          ...(drag && { transform: `translateY(${Math.max(0, drag.dy)}px)` }),
+        }}
       >
-        {/* Swipe down on the top strip to close (ADR-098). */}
+        {/* Swipe down on the top strip to close (ADR-098). 44px tall so a thumb finds it. */}
         <div
-          className="-mx-4 -mt-2 touch-none px-4 pt-2"
-          onPointerDown={(e) => setDrag({ start: e.clientY, dy: 0 })}
+          className="absolute inset-x-0 top-0 z-10 h-11 touch-none"
+          onPointerDown={(e) => {
+            setTouched(true);
+            setDrag({ start: e.clientY, dy: 0 });
+          }}
           onPointerMove={(e) => drag && setDrag({ ...drag, dy: e.clientY - drag.start })}
           onPointerUp={() => {
             if (drag && drag.dy > 90) onClose();
@@ -96,13 +106,13 @@ export function PlayerSheet({
           }}
           onPointerCancel={() => setDrag(null)}
         >
-          <div className="mx-auto mb-3 h-[5px] w-[38px] rounded-full bg-line" aria-hidden />
+          <div className="mx-auto mt-2 h-[5px] w-[38px] rounded-full bg-line" aria-hidden />
         </div>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-2 top-2 grid size-12 place-items-center rounded-full text-ink-lo"
+          className="absolute right-2 top-2 z-20 grid size-12 place-items-center rounded-full text-ink-lo"
         >
           <span className="grid size-[30px] place-items-center rounded-full bg-overlay">
             <X aria-hidden className="size-4" />
@@ -128,7 +138,11 @@ export function PlayerPanel({
   onClose?: () => void;
 }) {
   return (
-    <aside aria-label={player.name} className="sticky top-4 rounded-[10px] bg-raised p-4 shadow-card">
+    // Fills its grid cell and scrolls on its own; the lineup beside it has its own scroll.
+    <aside
+      aria-label={player.name}
+      className="scrollbar-none relative h-full overflow-y-auto overscroll-contain rounded-[10px] bg-raised p-4 shadow-card"
+    >
       {onClose && (
         <button
           type="button"

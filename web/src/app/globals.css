@@ -220,6 +220,14 @@
     transform: none;
   }
 }
+/* A panel that still scrolls (wheel, touch, keys) but draws no scrollbar. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @utility animate-sheet-up {
   animation: sheet-up 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

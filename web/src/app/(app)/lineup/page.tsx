@@ -35,7 +35,9 @@ export default function LineupPage() {
   const link = league ? platformLink(league, espnTeam) : null;
 
   return (
-    <>
+    // Desktop: a fixed-height area under the score strip (about 70px with its progress bar) and the main padding (14px top,
+    // 40px bottom): the title row stays, and the two columns below scroll inside themselves.
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8rem)]">
       <TitleRow title="Lineup" week />
       <Gate query={lineup} noRoster={(l) => l.starters.length === 0 && l.bench.length === 0}>
         {(l) => {
@@ -48,8 +50,11 @@ export default function LineupPage() {
           const shown = open ?? (desktop ? (l.swaps[0]?.player_in ?? l.starters[0] ?? null) : null);
           const result = weekResult(l, matchup.data);
           return (
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
-              <div className="flex min-w-0 flex-col">
+            <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-8">
+              <div
+                data-testid="lineup-column"
+                className="flex min-w-0 flex-col lg:-mx-1 lg:-mt-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-2 lg:pt-1 lg:scrollbar-none [&>*]:shrink-0"
+              >
                 {check.failed && <StaleBanner asOf={null} onRetry={check.start} />}
                 <div className={check.failed ? "mt-2" : undefined}>
                   {result ? (
@@ -57,7 +62,7 @@ export default function LineupPage() {
                   ) : l.swaps.length > 0 || l.moves.length > 0 ? (
                     <CallCard lineup={l} link={link} checking={check.checking} onOpen={check.arm} />
                   ) : (
-                    <SetRow lineup={l} live={l.starters.filter((p) => p.game_status === "in_progress").length} />
+                    <SetRow lineup={l} />
                   )}
                 </div>
                 {!result && <QuestionableAdvice plans={l.questionable} />}
@@ -74,7 +79,7 @@ export default function LineupPage() {
           );
         }}
       </Gate>
-    </>
+    </div>
   );
 }
 
@@ -95,7 +100,7 @@ function Roster({
           key={p.player_id}
           player={p}
           tag={tags.get(p.player_id)}
-          selected={selected === p.player_id}
+          selected={selected === undefined ? undefined : selected === p.player_id}
           onOpen={onOpen}
         />
       ))}

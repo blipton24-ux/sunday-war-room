@@ -149,7 +149,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 ## Layout
 
 - **Phone (≤ 640 px):** one column, 14-16 px side padding. Top: a slim score strip on every screen (logo tile, "You" and opponent scores with small labels, LIVE or PROJ tag, win chance, 5 px Volt win bar). Then the page title with the week switcher on its right and the league name under it (Home shows the title alone and always the current week, [ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)); content; bottom tabs Home · Lineup · Matchup · More ([ADR-112](docs/Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-097](docs/Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Designed at 390 × 844 points.
-- **Desktop (≥ 1024 px):** left sidebar (logo, the football screens, and at the bottom the league button, whose menu holds Settings, refresh and sign out, [ADR-117](docs/Decisions/ADR-117-P6-Settings-In-League-Menu.md)), the same score strip across the top of the main area, main column up to 720 px, a right column for the player sheet and secondary context; max width 1280 px ([ADR-104](docs/Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
+- **Desktop (≥ 1024 px):** left sidebar (logo, the football screens, and at the bottom the league button, whose menu holds Settings, refresh and sign out, [ADR-117](docs/Decisions/ADR-117-P6-Settings-In-League-Menu.md)), the same score strip across the top of the main area, main column fills the space, a 380-420 px right column for the player sheet and secondary context that scrolls on its own; max width 1600 px, 32 px side padding ([ADR-104](docs/Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
 - **Density:** compact; 4 px base. Rows are 52-60 px tall with a 1 px `line` divider. Lists are plain rows under section headings; cards only for things you act on ([ADR-102](docs/Decisions/ADR-102-P6-Cards-Only-For-Things-You-Act-On.md)).
 - Every tap target is at least 44 px. Safe-area padding top and bottom.
 
@@ -209,4 +209,5 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-17 | Big scoreboard score in proportional figures | Owner decision (ADR-116): tabular figures put a digit-wide gap around the decimal point |
 | 2026-12-17 | Settings moved into the league menu on desktop | Owner decision (ADR-117): account and app options together, like a desktop account menu |
 | 2026-12-17 | Home: gauges, ordered to-do list, no week switcher | Owner decision after three mockup rounds (ADR-118 to ADR-121) |
+| 2026-12-18 | Desktop uses the window: max width 1280 to 1600 px, flexible main column, right column scrolls on its own | Owner request: the content left huge margins on a large monitor (ADR-104 updated) |
 | 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |

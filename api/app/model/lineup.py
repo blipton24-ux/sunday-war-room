@@ -20,7 +20,7 @@ Players who may not play (model 2.0.0; owner's rules 2026-12-01, ADR-082):
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 import numpy as np
@@ -186,16 +186,19 @@ def _assign(
     players: Sequence[LineupPlayer],
     value: dict[int, float],
     late: dict[int, float],
+    keep: frozenset[int] = frozenset(),
 ) -> list[int | None]:
+    """`keep`: starters held in their slot like locked ones (a swap too small to suggest)."""
     assigned: list[int | None] = [None] * len(starting)
-    # Locked starters keep their slot (one per slot, in order).
+    fixed = [p for p in players if p.locked or p.player_id in keep]
+    # Locked (and kept) starters keep their slot (one per slot, in order).
     for i, slot in enumerate(starting):
-        for p in players:
-            if p.locked and p.current_slot == slot and p.player_id not in assigned:
+        for p in fixed:
+            if p.current_slot == slot and p.player_id not in assigned:
                 assigned[i] = p.player_id
                 break
     open_slots = [i for i, pid in enumerate(assigned) if pid is None]
-    pool = [p for p in players if not p.locked and p.current_slot not in ("IR", "TAXI")]
+    pool = [p for p in players if p not in fixed and p.current_slot not in ("IR", "TAXI")]
     if open_slots and pool:
         # Columns: real players, then one "leave empty" column per open slot (weight 0).
         w = np.full((len(open_slots), len(pool) + len(open_slots)), INELIGIBLE)
@@ -260,16 +263,16 @@ def optimal_lineup(roster_slots: Sequence[str], players: Sequence[LineupPlayer])
     # ADR-126: a swap under MIN_SWAP_GAIN is noise. Keep its starter where he is and choose the
     # lineup again, so the best lineup, its total and the win chance match the call. A starter
     # worth nothing (out, on bye) or an empty slot is always worth filling.
-    pinned: set[int] = set()
+    keep: frozenset[int] = frozenset()
     while True:
-        small = [s for s in suggest_swaps(starting, assigned, players, values)
+        swaps = suggest_swaps(starting, assigned, players, values)
+        small = {s.player_out for s in swaps
                  if s.gain < MIN_SWAP_GAIN and s.player_out is not None
-                 and values[s.player_out] > 0]  # fmt: skip
+                 and values[s.player_out] > 0}  # fmt: skip
         if not small:
             break
-        pinned |= {s.player_out for s in small if s.player_out is not None}
-        pool = [replace(p, locked=True) if p.player_id in pinned else p for p in players]
-        assigned = _assign(starting, pool, values, late)
+        keep |= small
+        assigned = _assign(starting, players, values, late, keep)
 
     slots = list(zip(starting, assigned, strict=True))
     current_points = sum(values[p.player_id] for p in players if p.current_slot in ELIGIBLE)
@@ -284,7 +287,7 @@ def optimal_lineup(roster_slots: Sequence[str], players: Sequence[LineupPlayer])
         slots=slots,
         current_points=round(current_points, 2),
         optimal_points=round(optimal_points, 2),
-        swaps=suggest_swaps(starting, assigned, players, values),
+        swaps=swaps,
         moves=moves,
         plans=_plans(starting, assigned, players, decided, late),
     )

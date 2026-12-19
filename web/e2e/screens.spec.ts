@@ -91,6 +91,47 @@ test.describe("Lineup", () => {
   test("desktop opens the right column on the player the call starts (ADR-128)", async ({ page }) => {
     await page.goto("/lineup");
     await expect(sheetOf(page, /Harris/)).toBeVisible();
+    // Regression: ISSUE-004 — the row shown in the panel says so, and rows don't claim a dialog.
+    const shown = page.getByRole("button", { name: /Harris/ });
+    await expect(shown).toHaveAttribute("aria-current", "true");
+    await expect(shown).not.toHaveAttribute("aria-haspopup", /./);
+  });
+
+  test("desktop: the player card scrolls on its own, beside the lineup", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 520 });
+    await page.goto("/lineup");
+    const card = sheetOf(page, /Harris/);
+    await expect(card).toBeVisible();
+    // Taller than the window, so it scrolls inside itself instead of being cut off.
+    await expect(card).toHaveCSS("overflow-y", "auto");
+    // Scrolling the card leaves the page where it was.
+    await card.hover();
+    const pageY = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => card.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(pageY);
+    // Scrolling the lineup moves only the lineup: the page, the title row and the card stay.
+    const list = page.getByTestId("lineup-column");
+    const before = await card.evaluate((e) => e.scrollTop);
+    await list.hover();
+    await page.mouse.wheel(0, 400);
+    await expect.poll(() => list.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(pageY);
+    expect(await card.evaluate((e) => e.scrollTop)).toBe(before);
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeInViewport();
+  });
+
+  // Regression: the first card sat flush against the top of the scrolling column, so its top
+  // border and corners were clipped ("You're set" looked cut off).
+  test("the first card in the desktop lineup column is not clipped at the top", async ({ page }) => {
+    await page.goto("/lineup");
+    const column = page.getByTestId("lineup-column");
+    await expect(column.locator("> *").first()).toBeVisible();
+    const gap = await column.evaluate((c) => {
+      const first = c.firstElementChild as HTMLElement;
+      return first.getBoundingClientRect().top - c.getBoundingClientRect().top;
+    });
+    expect(gap).toBeGreaterThanOrEqual(3);
   });
 
   test("tapping a player opens the sheet: range, reasons, last games and what the numbers mean", async ({ page }) => {

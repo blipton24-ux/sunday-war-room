@@ -142,6 +142,48 @@ test.describe("phone layout", () => {
     await expect(sheet).toHaveCount(0);
   });
 
+  // Regression: ISSUE-001 — found by /qa on 2026-12-18. Only a 13px strip at the top of the sheet
+  // took the swipe, so pulling down by the name did nothing.
+  test("the sheet closes on a swipe down from the top 44px, not just the 13px grab handle", async ({ page }) => {
+    await page.goto("/lineup");
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    // Wait for the slide-up to finish, or `top` is measured mid-motion.
+    await expect.poll(() => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+    const top = (await sheet.boundingBox())!.y;
+    const cdp = await page.context().newCDPSession(page);
+    const x = 120;
+    const touch = (type: string, y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x, y }] });
+    await touch("touchStart", top + 28); // 28px down: outside the old strip, inside the new zone
+    for (let i = 1; i <= 10; i++) await touch("touchMove", top + 28 + i * 40);
+    await touch("touchEnd");
+    await expect(sheet).toHaveCount(0);
+  });
+
+  // Regression: ISSUE-006 — found by /qa on 2026-12-18. A short drag that did not close the sheet
+  // restarted its slide-up entrance, so it dropped to the bottom and rose again.
+  test("a short drag on the sheet snaps back without replaying the entrance", async ({ page }) => {
+    await page.goto("/lineup");
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    const running = () => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length);
+    await expect.poll(running).toBe(0); // the slide-up has finished
+    const top = (await sheet.boundingBox())!.y;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x: 120, y }] });
+    await touch("touchStart", top + 10);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", top + 10 + i * 5); // 30px: under the 90px close line
+    await touch("touchEnd");
+    await expect(sheet).toBeVisible();
+    // The snap-back is a short transform transition, never the 300px slide-up animation.
+    await expect.poll(async () => (await sheet.boundingBox())!.y, { timeout: 1500 }).toBeLessThanOrEqual(top + 1);
+    expect(await running()).toBe(0);
+  });
+
   test("the call's Open Sleeper button is easy to tap", async ({ page }) => {
     await page.goto("/lineup");
     const open = page.getByRole("link", { name: /Open Sleeper/ });
