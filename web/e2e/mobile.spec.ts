@@ -194,7 +194,7 @@ test.describe("phone layout", () => {
 
   test("the matchup board keeps both teams and scores readable", async ({ page }) => {
     await page.goto("/matchup");
-    await expect(page.getByText(/^\d+% to win$/)).toBeVisible();
+    await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible();
     for (const text of ["Team 1", "J. Love"]) await expect(page.getByText(text).first()).toBeVisible();
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
@@ -264,7 +264,7 @@ test.describe("the Matchup scoreboard on a phone", () => {
     // The slim strip is not reachable (inert) while the board is grown, and the board is while slim.
     const inert = (sel: string) =>
       page.evaluate((s) => (document.querySelector(s) as HTMLElement).inert, sel);
-    await expect(page.getByText(/^\d+% to win$/)).toBeVisible(); // the grown board
+    await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible(); // the grown board
     await expect.poll(() => inert("header > div.relative")).toBe(true);
 
     // Half way: the rows keep the same distance below the board while it shrinks.
@@ -294,7 +294,7 @@ test.describe("the Matchup scoreboard on a phone", () => {
 
   test("a half-way scroll settles open or slim, never stuck in between", async ({ page }) => {
     await page.goto("/matchup");
-    await expect(page.getByText(/^\d+% to win$/)).toBeVisible();
+    await expect(page.getByText(/^\d+% to win$/).first()).toBeVisible();
     const extra = await page.evaluate(() => {
       const layer = document.querySelector("header > div.absolute") as HTMLElement;
       return layer.getBoundingClientRect().height - document.querySelector("header")!.clientHeight;
