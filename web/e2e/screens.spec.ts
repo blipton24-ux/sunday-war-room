@@ -121,6 +121,19 @@ test.describe("Lineup", () => {
     await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeInViewport();
   });
 
+  // Regression: the first card sat flush against the top of the scrolling column, so its top
+  // border and corners were clipped ("You're set" looked cut off).
+  test("the first card in the desktop lineup column is not clipped at the top", async ({ page }) => {
+    await page.goto("/lineup");
+    const column = page.getByTestId("lineup-column");
+    await expect(column.locator("> *").first()).toBeVisible();
+    const gap = await column.evaluate((c) => {
+      const first = c.firstElementChild as HTMLElement;
+      return first.getBoundingClientRect().top - c.getBoundingClientRect().top;
+    });
+    expect(gap).toBeGreaterThanOrEqual(3);
+  });
+
   test("tapping a player opens the sheet: range, reasons, last games and what the numbers mean", async ({ page }) => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Zay Flowers/ }).click();

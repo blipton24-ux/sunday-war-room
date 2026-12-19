@@ -53,7 +53,7 @@ export default function LineupPage() {
             <div className="lg:grid lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-8">
               <div
                 data-testid="lineup-column"
-                className="flex min-w-0 flex-col lg:-mx-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-2 lg:scrollbar-none [&>*]:shrink-0"
+                className="flex min-w-0 flex-col lg:-mx-1 lg:-mt-1 lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-2 lg:pt-1 lg:scrollbar-none [&>*]:shrink-0"
               >
                 {check.failed && <StaleBanner asOf={null} onRetry={check.start} />}
                 <div className={check.failed ? "mt-2" : undefined}>
