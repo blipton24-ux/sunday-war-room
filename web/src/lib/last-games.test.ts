@@ -13,20 +13,24 @@ const vaki = [
 
 describe("lastGames", () => {
   it("puts the games oldest first, as the chart reads left to right", () => {
-    expect(lastGames(vaki, 13.3).games.map((g) => g.week)).toEqual([8, 9, 11, 12, 13]);
+    expect(lastGames(vaki).games.map((g) => g.week)).toEqual([8, 9, 11, 12, 13]);
   });
 
-  it("gives the average and names the week with no game (ADR-128)", () => {
-    expect(lastGames(vaki, 13.3).note).toBe("avg 7.9 · no game in week 10");
+  it("gives the average for the dashed line (ADR-145)", () => {
+    const g = lastGames(vaki);
+    expect(g.average).toBeCloseTo(7.9, 1);
+    expect(g.averageHeight).toBeCloseTo(g.average / 18.4);
   });
 
-  it("scales bars so the tallest of the games and the projection fills the chart", () => {
-    const { games, projection } = lastGames(vaki, 13.3);
-    expect(games.find((g) => g.week === 11)?.height).toBe(1);
-    expect(projection).toBeCloseTo(13.3 / 18.4);
+  it("names the week with no game, without middle dots (ADR-142)", () => {
+    expect(lastGames(vaki).note).toBe("No game in week 10");
   });
 
-  it("has no gap note when the weeks run on", () => {
-    expect(lastGames(vaki.slice(0, 3), null).note).toBe("avg 9.5");
+  it("scales bars so the tallest game fills the chart", () => {
+    expect(lastGames(vaki).games.find((g) => g.week === 11)?.height).toBe(1);
+  });
+
+  it("has no note when the weeks run on", () => {
+    expect(lastGames(vaki.slice(0, 3)).note).toBe("");
   });
 });

@@ -5,6 +5,7 @@
  * (ADR-036), so the browser never holds an API token.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 
 import { createApiClient, unwrap, type Schemas } from "./client";
 
@@ -333,6 +334,15 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: () => unwrap(browserApi.DELETE("/api/v1/me")),
   });
+}
+
+/**
+ * Each player's position rank and 0-100 value, from Rankings over the rest of the season, by
+ * player id (ADR-145). One cached request per league, shared by the player sheet and Waivers.
+ */
+export function useRankValues(leagueId: number | null): Map<number, Schemas["RankedPlayer"]> {
+  const { data } = useRankings(leagueId, "ros");
+  return useMemo(() => new Map((data?.players ?? []).map((p) => [p.player.player_id, p])), [data]);
 }
 
 export function useRankings(leagueId: number | null, horizon: WaiverHorizon) {

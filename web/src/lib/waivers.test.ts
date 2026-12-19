@@ -5,6 +5,7 @@ import {
   actionLabel,
   bidText,
   lineFromRef,
+  rankText,
   rowLine,
   rulesLine,
   splitWaivers,
@@ -132,6 +133,14 @@ describe("splitWaivers", () => {
     const c = row({ player: ref("CCC"), section: "bench" });
     expect(splitWaivers([a, b, c])).toEqual({ call: a, lineup: [b], bench: [c] });
   });
+  it("keeps at most 3 rows in each list, after the call (ADR-145)", () => {
+    const many = ["A", "BB", "CCC", "DDDD", "EEEEE"].map((n) => row({ player: ref(n) }));
+    const benches = ["F", "GG", "HHH", "IIII"].map((n) => row({ player: ref(n), section: "bench" }));
+    const { call, lineup, bench } = splitWaivers([...many, ...benches]);
+    expect(call).toBe(many[0]);
+    expect(lineup).toEqual(many.slice(1, 4));
+    expect(bench).toEqual(benches.slice(0, 3));
+  });
   it("has no call when nobody helps the lineup", () => {
     const c = row({ section: "bench" });
     expect(splitWaivers([c])).toEqual({ call: null, lineup: [], bench: [c] });
@@ -144,5 +153,15 @@ describe("lineFromRef", () => {
     expect(line).toMatchObject({ name: "Jaydon Blue", position: "RB", nfl_team: "DAL", slot: "FA" });
     expect(line.projection).toBeNull();
     expect(line.game_status).toBe("upcoming");
+  });
+});
+
+describe("rankText", () => {
+  it("puts his position rank by the position, as Rankings does (ADR-145)", () => {
+    expect(rankText("RB", 12)).toBe("RB12");
+    expect(rankText("DEF", 4)).toBe("DST4");
+  });
+  it("falls back to the position when Rankings does not list him", () => {
+    expect(rankText("WR", undefined)).toBe("WR");
   });
 });

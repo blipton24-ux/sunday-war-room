@@ -77,7 +77,7 @@ test("a private league link says so, then two cookies connect it and preselect m
 
   await expect(page.getByRole("heading", { name: "Which team is yours?" })).toBeVisible();
   // ESPN says Team 2 is mine, so it is marked and chosen for me; one tap confirms it.
-  const mine = page.getByRole("button", { name: /^Team 2 owner2 · you/ });
+  const mine = page.getByRole("button", { name: /^Team 2 owner2 \(you\)/ });
   await expect(mine).toBeVisible();
   await mine.click();
   await expect(page.getByText("saved")).toBeVisible();

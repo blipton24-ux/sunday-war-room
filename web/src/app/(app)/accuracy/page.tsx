@@ -65,7 +65,7 @@ export default function AccuracyPage() {
                   <Table
                     head={["Week", "Players", "Typical miss", "Inside range"]}
                     rows={a.weeks.map((w) => [
-                      `Week ${w.week}${w.source === "backtest" ? " · backtest" : ""}`,
+                      `Week ${w.week}${w.source === "backtest" ? " (backtest)" : ""}`,
                       String(w.n),
                       `${f1(w.mae)} pts`,
                       pct(w.coverage_80),

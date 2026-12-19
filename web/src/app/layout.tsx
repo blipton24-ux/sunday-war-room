@@ -11,7 +11,7 @@ const sourceSans = Source_Sans_3({ subsets: ["latin"], variable: "--font-source-
 const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted", display: "swap" });
 
 export const metadata: Metadata = {
-  title: { default: "No Huddle", template: "%s · No Huddle" },
+  title: { default: "No Huddle", template: "%s | No Huddle" },
   description: "Fast, sure fantasy football calls: start/sit, matchup odds and projections that explain themselves.",
   applicationName: "No Huddle",
   // iPhone home-screen app: full screen, status bar takes the page color (the header adds the

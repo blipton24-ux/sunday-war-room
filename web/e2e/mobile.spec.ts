@@ -60,7 +60,8 @@ test.describe("phone layout", () => {
       const title = (await page.getByRole("heading", { name: "Lineup", level: 1 }).boundingBox())!;
       const stepper = (await page.getByRole("button", { name: "Previous week" }).boundingBox())!;
       expect(title.x + title.width, "title ends before the week switcher").toBeLessThanOrEqual(stepper.x + 1);
-      await expect(page.locator("main").getByText(/^Fixture League/).first()).toBeVisible();
+      // The league name is not repeated under the title (ADR-145).
+      await expect(page.locator("main").getByText(/^Fixture League/)).toHaveCount(0);
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
       await shot(page, `phone-shell-${width}`);
     });
@@ -194,6 +195,7 @@ test.describe("phone layout", () => {
 
   test("Waivers: the best add opens the player sheet, and the Add button stays easy to tap", async ({ page }) => {
     await page.goto("/waivers");
+    await page.getByRole("button", { name: "Rest of Season" }).tap(); // the seed has no week projections (V-60)
     const card = page.getByRole("region", { name: "Best add" });
     const open = card.getByRole("button", { name: /Jaydon Blue/ });
     expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);

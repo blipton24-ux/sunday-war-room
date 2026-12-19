@@ -9,7 +9,6 @@
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { useLeague } from "@/components/league-context";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, initials, recordLabel } from "@/lib/format";
@@ -57,7 +56,7 @@ function TeamLine({ side, score, leads, me, projection }: {
       <div className="min-w-0 flex-1 leading-tight">
         <div className="truncate font-display text-[0.92rem] font-extrabold">{side.name}</div>
         <div className="nums text-[0.76rem] text-ink-lo">
-          {recordLabel(side.record)} · proj {f1(projection)}
+          {recordLabel(side.record)}, proj {f1(projection)}
         </div>
       </div>
       <span
@@ -74,7 +73,6 @@ function TeamLine({ side, score, leads, me, projection }: {
 
 /** The grown board's content. `userTeamId` says which side gets the inverted avatar. */
 export function GrownBoard({ m, userTeamId }: { m: Matchup; userTeamId: number | null | undefined }) {
-  const { league } = useLeague();
   const opp = m.opponent!;
   const state = gameState(m);
   const { mine, theirs, projected } = boardScores(m);
@@ -88,7 +86,8 @@ export function GrownBoard({ m, userTeamId }: { m: Matchup; userTeamId: number |
         <Link href="/" aria-label="No Huddle, home" className="grid size-11 shrink-0 place-items-center lg:hidden">
           <Logo size={28} />
         </Link>
-        <span className="min-w-0 flex-1 truncate text-[0.84rem] font-bold text-ink-lo">{league?.name}</span>
+        {/* No league name here: the sidebar and the More menu say which league (ADR-145). */}
+        <span className="flex-1" />
         <StateTag state={state} projected={projected} />
         <span className="-mr-3">
           <WeekStepper />

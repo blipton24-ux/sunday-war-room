@@ -30,4 +30,7 @@ Option A: the best lineup move as one card at the top, the other lineup adds bel
 ## Trade-offs accepted
 A position-by-position view is not offered; the position shows on each row.
 
+
+## Amended (2026-12-19)
+The switch now opens on This Week, and reads "Rest of Season" / "This Week"; each list shows at most 3 rows ([ADR-145](ADR-145-P6-Polish-After-The-First-Screens.md)).
 Related: [Waivers screen spec](../Specs/Waivers-Screen.md) · [ADR-047](ADR-047-Waivers-Value-Added.md) · [ADR-121](ADR-121-P6-Home-Design.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Decisions index](INDEX.md)

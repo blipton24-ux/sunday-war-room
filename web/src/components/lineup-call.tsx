@@ -137,13 +137,13 @@ function MoveLine({ move, className }: { move: Schemas["MoveOut"]; className?: s
   );
 }
 
-/** "You're set" (ADR-123): plain, no Volt, a green check. */
+/** "You're set" (ADR-123): plain, no Volt, a green check, one short line under it (ADR-145). */
 export function SetRow({ lineup }: { lineup: Lineup }) {
   const win = lineup.win_probability_current;
   const text =
     lineup.starters.some((p) => p.game_status === "in_progress" || p.game_status === "final")
       ? `Nothing left to change. ${plural(stillToPlay(lineup.starters), "starter")} still to play.`
-      : `Your best lineup is in. Projected ${f1(lineup.current_points)}${win != null ? ` · win chance ${pct(win)}` : ""}`;
+      : `${f1(lineup.current_points)} projected${win != null ? `, ${pct(win)} to win` : ""}`;
   return (
     <div className="flex min-h-[58px] items-center gap-3 rounded-[10px] bg-raised p-3 shadow-card">
       <span className="grid size-[34px] shrink-0 place-items-center rounded-full border-2 border-good text-good">
@@ -175,7 +175,7 @@ export function ResultRow({ result }: { result: WeekResult }) {
           {result.projected != null && <>Projected {f1(result.projected)}</>}
           {result.outcome && result.them != null && (
             <>
-              {result.projected != null && " · "}
+              {result.projected != null && ", "}
               {verb} {Math.round(result.scored)}–{Math.round(result.them)}
             </>
           )}

@@ -243,7 +243,11 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         if await players_are_stale(db):
             # Sleeper's list is the master list for every platform (ADR-053).
             await upsert_platform_players(db, "sleeper", await source.fetch_players())
-        history = range(1, week) if league.last_synced_at is None else [w for w in (week - 1,) if w]
+        # Every past week not yet synced after it ended, plus last week again (late stat
+        # corrections). The worker runs on game days only, so a week can end with no sync, or
+        # with one from mid-Sunday; a first sync fetches the whole season (ADR-145).
+        done = league.final_through_week or 0
+        history = sorted(set(range(done + 1, week)) | {w for w in (week - 1,) if w})
         external_id = league.external_id  # read now: a failed attempt's rollback expires `league`
         synced = await read_league(
             ctx,

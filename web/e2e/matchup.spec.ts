@@ -47,7 +47,7 @@ test.describe("Matchup", () => {
     const benches = page.locator("details", { has: page.getByText("Benches", { exact: true }) });
     await expect(benches).toBeVisible();
     await expect(benches).not.toHaveAttribute("open", "");
-    await expect(benches.locator("summary")).toContainText(/You [\d.]+ · .+ [\d.]+/);
+    await expect(benches.locator("summary")).toContainText(/You [\d.]+, .+ [\d.]+/);
     await benches.locator("summary").click();
     await expect(benches.getByRole("group").first()).toBeVisible();
     await expect(benches.getByText("BN", { exact: true }).first()).toBeVisible();

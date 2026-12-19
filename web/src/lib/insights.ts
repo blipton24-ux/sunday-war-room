@@ -18,7 +18,7 @@ export function injuryLabel(status: string | null | undefined, pPlay: number | n
   if (!status) return null;
   const letter = status.slice(0, 1).toUpperCase();
   // a chance only when it adds something: unknown (1.0.0) or 0 (ruled out) shows the letter alone
-  return pPlay != null && pPlay > 0 ? `${letter} · ${Math.round(pPlay * 100)}%` : letter;
+  return pPlay != null && pPlay > 0 ? `${letter} ${Math.round(pPlay * 100)}%` : letter;
 }
 
 /** Every status word the API uses for a player who won't play this week (Sleeper and ESPN). */

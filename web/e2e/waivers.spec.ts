@@ -2,13 +2,22 @@
  * Waivers (P6, ADR-140 to ADR-143) against the seeded world: a FAAB league ($100), where the
  * free agent Jaydon Blue has been a breakout RB, so he is the best add.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const BREAKOUT = "Jaydon Blue";
 
+/**
+ * Waivers opens on This Week (ADR-145), but the seed has no week projections for free agents
+ * (V-60), so the tests that need the call switch to Rest of Season first.
+ */
+async function openRestOfSeason(page: Page) {
+  await page.goto("/waivers");
+  await page.getByRole("button", { name: "Rest of Season" }).click();
+}
+
 test.describe("Waivers", () => {
   test("leads with the best add: bid, points and a button to make the move", async ({ page }) => {
-    await page.goto("/waivers");
+    await openRestOfSeason(page);
     await expect(page.getByRole("heading", { name: "Waivers", level: 1 })).toBeVisible();
     await expect(page.getByText(/^\$\d+ of \$100 left to bid\./)).toBeVisible();
 
@@ -24,7 +33,7 @@ test.describe("Waivers", () => {
   });
 
   test("desktop opens the right column on the best add (ADR-143)", async ({ page }) => {
-    await page.goto("/waivers");
+    await openRestOfSeason(page);
     const panel = page.getByRole("complementary", { name: BREAKOUT });
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("heading", { name: BREAKOUT })).toBeVisible();
@@ -39,20 +48,48 @@ test.describe("Waivers", () => {
   });
 
   test("lists lineup adds and bench upgrades in sentences, never with dots", async ({ page }) => {
-    await page.goto("/waivers");
+    await openRestOfSeason(page);
     const bench = page.getByRole("region", { name: "Upgrade your bench" });
     await expect(bench).toBeVisible();
-    await expect(bench.getByText("Adds", { exact: true })).toBeVisible();
     const text = await page.locator("main").innerText();
     expect(text).not.toMatch(/·/); // ADR-142
   });
 
-  test("the switch changes to this week only", async ({ page }) => {
+  test("each list shows at most 3 rows, each with its rank, Value and its own Add (ADR-145)", async ({ page }) => {
+    // The seed has one lineup add and no bench upgrades, so give the page 6 of each to show
+    // that each list stops at 3.
+    await page.route(/\/api\/v1\/leagues\/\d+\/waivers/, async (route) => {
+      const body = await (await route.fetch()).json();
+      const best = body.players[0];
+      if (!best) return route.fulfill({ json: body }); // This Week: the seed has none (V-60)
+      const copy = (section: string, n: number) => ({
+        ...best,
+        section,
+        player: { ...best.player, player_id: best.player.player_id + 1000 * (n + 1) + (section === "bench" ? 100 : 0) },
+      });
+      const players = [best, ...[0, 1, 2, 3, 4].map((n) => copy("lineup", n)), ...[0, 1, 2, 3, 4, 5].map((n) => copy("bench", n))];
+      await route.fulfill({ json: { ...body, players } });
+    });
+    await openRestOfSeason(page);
+    for (const name of ["Improve your lineup", "Upgrade your bench"]) {
+      const list = page.getByRole("region", { name });
+      await expect(list.getByText("Value", { exact: true })).toBeVisible();
+      const rows = list.getByRole("listitem");
+      await expect(rows).toHaveCount(3);
+      for (let i = 0; i < 3; i++) {
+        const add = rows.nth(i).getByRole("link", { name: /^(Add|Claim) on Sleeper: / });
+        await expect(add).toHaveAttribute("href", /^https:\/\/sleeper\.com\/leagues\//);
+        await expect(rows.nth(i).getByRole("button")).toContainText(/RB/);
+      }
+    }
+    // The made-up copies are not on Rankings, so the rank shows on the real player, in the call.
+    await expect(page.getByRole("region", { name: "Best add" })).toContainText(/RB\d+, /);
+  });
+
+  test("opens on This Week, in Title Case (ADR-145)", async ({ page }) => {
     await page.goto("/waivers");
-    const thisWeek = page.getByRole("button", { name: "This week" });
-    await expect(page.getByRole("button", { name: "Rest of season" })).toHaveAttribute("aria-pressed", "true");
-    await thisWeek.click();
-    await expect(thisWeek).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "This Week" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Rest of Season" })).toHaveAttribute("aria-pressed", "false");
     // The seed has no 2.1.0 projections for free agents this week (V-60), so the screen shows
     // either the week's footnote or the "projecting" state; both prove the switch took effect.
     await expect(

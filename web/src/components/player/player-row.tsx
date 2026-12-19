@@ -69,7 +69,10 @@ export function PlayerRow({
       </span>
       {tag && <VerdictTag tone={tag.tone} label={tag.label} />}
       <span className="shrink-0 text-right leading-[1.1]">
-        <b className={cn("nums block text-[1.02rem]", live ? "font-extrabold" : "font-bold")}>{num.main}</b>
+        {/* A finished score is Volt, so who has played stands out (ADR-145). */}
+        <b className={cn("nums block text-[1.02rem]", live ? "font-extrabold" : "font-bold", final && "text-accent")}>
+          {num.main}
+        </b>
         <small className="nums block text-[0.72rem] text-ink-lo">{num.sub}</small>
       </span>
     </button>
@@ -90,10 +93,10 @@ function rowNumber(p: Line, out: boolean): { main: string; sub: string } {
 function gameText(p: Line): string {
   if (p.game_status === "bye") return "Bye";
   const opp = p.opponent ?? "";
-  if (p.game_status === "in_progress") return p.game_detail ? `${opp} · ${p.game_detail}` : `${opp} · Live`;
-  if (p.game_status === "final") return `${opp} · Final`;
+  if (p.game_status === "in_progress") return p.game_detail ? `${opp}, ${p.game_detail}` : `${opp}, Live`;
+  if (p.game_status === "final") return `${opp}, Final`;
   const when = kickoffLabel(p.kickoff_at);
-  return when ? `${opp} · ${when}` : opp;
+  return when ? `${opp}, ${when}` : opp;
 }
 
 /** DESIGN.md verdict tag: the word in a 1.5 px border of its status color, never a fill. */

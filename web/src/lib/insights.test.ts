@@ -36,8 +36,8 @@ function line(over: Partial<Line> & Pick<Line, "player_id" | "name">): Line {
 
 describe("injuryLabel", () => {
   it("shows the chance he plays when model 2.0.0 knows it", () => {
-    expect(injuryLabel("Questionable", 0.64)).toBe("Q · 64%");
-    expect(injuryLabel("Doubtful", 0.012)).toBe("D · 1%");
+    expect(injuryLabel("Questionable", 0.64)).toBe("Q 64%");
+    expect(injuryLabel("Doubtful", 0.012)).toBe("D 1%");
   });
   it("shows only the letter without a chance, or when he is ruled out", () => {
     expect(injuryLabel("Questionable", null)).toBe("Q");

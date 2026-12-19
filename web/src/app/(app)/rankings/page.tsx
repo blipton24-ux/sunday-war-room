@@ -161,7 +161,7 @@ function RankRow({ row, rank, mixed, ros }: { row: Row; rank: number; mixed: boo
         </div>
         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[0.72rem] text-ink-lo">
           <span>
-            {p.nfl_team ?? "FA"} · <span className={cn(row.is_mine && "font-bold text-ink")}>{owner}</span>
+            {p.nfl_team ?? "FA"}, <span className={cn(row.is_mine && "font-bold text-ink")}>{owner}</span>
           </span>
           {p.injury_status && <Chip tone="warn">{p.injury_status}</Chip>}
         </div>
@@ -171,7 +171,7 @@ function RankRow({ row, rank, mixed, ros }: { row: Row; rank: number; mixed: boo
           <>
             <div className="nums font-display text-lg font-extrabold">{row.value ?? "--"}</div>
             <div className="nums text-[0.68rem] text-ink-lo">
-              {row.over_last_starter == null ? "" : `${signed(row.over_last_starter)} · `}
+              {row.over_last_starter == null ? "" : `${signed(row.over_last_starter)}, `}
               {f1(row.points_per_week)}/wk
             </div>
           </>
