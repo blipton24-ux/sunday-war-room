@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "./api/client";
-import { actionLabel, bidText, rowLine, rulesLine, splitWaivers, statusText, waiverLink } from "./waivers";
+import {
+  actionLabel,
+  bidText,
+  lineFromRef,
+  rowLine,
+  rulesLine,
+  splitWaivers,
+  statusText,
+  waiverLink,
+} from "./waivers";
 
 type Row = Schemas["WaiverPlayer"];
 type W = Schemas["WaiversOut"];
@@ -126,5 +135,14 @@ describe("splitWaivers", () => {
   it("has no call when nobody helps the lineup", () => {
     const c = row({ section: "bench" });
     expect(splitWaivers([c])).toEqual({ call: null, lineup: [], bench: [c] });
+  });
+});
+
+describe("lineFromRef", () => {
+  it("makes a sheet line from a waiver player until the full line loads", () => {
+    const line = lineFromRef(ref("Jaydon Blue"));
+    expect(line).toMatchObject({ name: "Jaydon Blue", position: "RB", nfl_team: "DAL", slot: "FA" });
+    expect(line.projection).toBeNull();
+    expect(line.game_status).toBe("upcoming");
   });
 });

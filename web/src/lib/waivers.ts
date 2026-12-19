@@ -55,6 +55,28 @@ export function waiverLink(league: Pick<Schemas["LeagueOut"], "platform" | "exte
 }
 
 /** The call is the best lineup add; the rest stay in their sections, best first (ADR-140). */
+/**
+ * A player line for the sheet from a waiver row, used until the full line loads (a free agent
+ * has no slot, game or news yet; the projection endpoint fills those in).
+ */
+export function lineFromRef(p: Row["player"]): Schemas["PlayerLine"] {
+  return {
+    player_id: p.player_id,
+    name: p.name,
+    position: p.position,
+    nfl_team: p.nfl_team,
+    headshot_url: p.headshot_url,
+    injury_status: p.injury_status,
+    slot: "FA",
+    opponent: null,
+    kickoff_at: null,
+    game_status: "upcoming",
+    projection: null,
+    actual_points: null,
+    has_ball: false,
+  };
+}
+
 export function splitWaivers(players: Row[]): { call: Row | null; lineup: Row[]; bench: Row[] } {
   const lineup = players.filter((p) => p.section === "lineup");
   return {

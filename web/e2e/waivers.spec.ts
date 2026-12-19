@@ -23,6 +23,21 @@ test.describe("Waivers", () => {
     await expect(page.getByText(/weeks 9–17, playoff weeks counting 1\.5 times/)).toBeVisible();
   });
 
+  test("desktop opens the right column on the best add (ADR-143)", async ({ page }) => {
+    await page.goto("/waivers");
+    const panel = page.getByRole("complementary", { name: BREAKOUT });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("heading", { name: BREAKOUT })).toBeVisible();
+    // The seed has no week projection for free agents (V-60), so the panel says so; with one it
+    // shows the points and the reasons (V-62).
+    await expect(panel.getByText(/points projected|No projection yet/)).toBeVisible();
+    expect(await panel.innerText()).not.toMatch(/·/); // ADR-142
+    // The call card marks who is shown, and does not claim a dialog.
+    const card = page.getByRole("region", { name: "Best add" }).getByRole("button", { name: new RegExp(BREAKOUT) });
+    await expect(card).toHaveAttribute("aria-current", "true");
+    await expect(card).not.toHaveAttribute("aria-haspopup", /./);
+  });
+
   test("lists lineup adds and bench upgrades in sentences, never with dots", async ({ page }) => {
     await page.goto("/waivers");
     const bench = page.getByRole("region", { name: "Upgrade your bench" });

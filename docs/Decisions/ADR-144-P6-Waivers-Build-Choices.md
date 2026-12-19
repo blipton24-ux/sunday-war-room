@@ -20,6 +20,9 @@ Building the Waivers design (ADR-140 to ADR-143) needed four choices that the de
 ## Decision
 All A. The rules live in `bench_upgrades` (`api/app/model/value.py`) and the cutoffs in `api/app/services/waivers.py` (0.5 a week for a lineup add, 1 a week for a bench upgrade, 40 rows each). New response fields: `section` and `drop_points_per_week`. The web words and links are pure functions in `web/src/lib/waivers.ts`; the screen is `web/src/app/(app)/waivers/page.tsx` with parts in `web/src/components/waivers.tsx`. The shared player avatar gained an `onBrand` option (a plain card-colored disc) because a team tint over Volt failed the dark-theme contrast check. Home's lines were rewritten as sentences with the same rule (ADR-142): `waiverSub`, `tradeSub` and `newsSub` in `web/src/lib/home.ts`.
 
+## Added with the player sheet (2026-12-19)
+The sheet and the desktop panel are the ones Lineup built (ADR-127, ADR-128), reused as they are. A waiver player is not on the roster, so `WaiverSheet` and `WaiverPanel` (`web/src/components/waivers.tsx`) take the full player line from the existing projection endpoint, which answers for any player, and show what the row already knows until it arrives (`lineFromRef` in `web/src/lib/waivers.ts`). No new endpoint. The sheet shows this week's projection and reasons for the current week, while the rows show points a week over the horizon, so the two can differ on Rest of season. The sheet's own text lost its middle dots (ADR-142) and no longer says "No projection yet" while the details are still loading.
+
 ## Why
 - One request and one list type keep the screen, Home and the tests reading the same numbers.
 - A player-against-player bench comparison is the only measure that can see a free agent who would not start.

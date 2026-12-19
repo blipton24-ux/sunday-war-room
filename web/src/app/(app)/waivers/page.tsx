@@ -1,18 +1,20 @@
 "use client";
 
 import { TrendingUp } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
+import { useIsDesktop } from "@/components/player/player-sheet";
 import { Gate, TitleRow } from "@/components/screen";
 import { EmptyState } from "@/components/ui/primitives";
-import { CallCard, TeamSet, WaiverRows } from "@/components/waivers";
+import { CallCard, TeamSet, WaiverPanel, WaiverRows, WaiverSheet } from "@/components/waivers";
 import type { Schemas } from "@/lib/api/client";
 import { useWaivers, type WaiverHorizon } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { rulesLine, splitWaivers, waiverLink } from "@/lib/waivers";
 
 type Waivers = Schemas["WaiversOut"];
+type Row = Schemas["WaiverPlayer"];
 
 export default function WaiversPage() {
   const { leagueId } = useLeague();
@@ -20,16 +22,65 @@ export default function WaiversPage() {
   const waivers = useWaivers(leagueId, horizon);
 
   return (
-    <Gate query={waivers}>
-      {(w) => (
-        <>
-          <TitleRow title="Waivers" />
-          <p className="-mt-1 text-[0.84rem] leading-snug text-ink-lo">{rulesLine(w)}</p>
-          <HorizonSwitch value={horizon} onChange={setHorizon} />
-          <WaiverBody w={w} />
-        </>
+    // Desktop: a fixed-height area under the score strip, so the list and the player panel scroll
+    // on their own (the same frame as Lineup).
+    <div className="flex flex-col gap-4 lg:h-[calc(100dvh-8rem)]">
+      <TitleRow title="Waivers" />
+      <Gate query={waivers}>
+        {(w) => <WaiversView w={w} horizon={horizon} onHorizon={setHorizon} leagueId={leagueId} />}
+      </Gate>
+    </div>
+  );
+}
+
+function WaiversView({
+  w,
+  horizon,
+  onHorizon,
+  leagueId,
+}: {
+  w: Waivers;
+  horizon: WaiverHorizon;
+  onHorizon: (h: WaiverHorizon) => void;
+  leagueId: number | null;
+}) {
+  const desktop = useIsDesktop();
+  // The tapped player's id for this league only; his row is looked up on each render, so the
+  // sheet never shows a player who left the list (the horizon switch changes it).
+  const [tapped, setTapped] = useState<{ id: number; leagueId: number | null } | null>(null);
+  const close = useCallback(() => setTapped(null), []);
+  const tap = useCallback((r: Row) => setTapped({ id: r.player.player_id, leagueId }), [leagueId]);
+
+  const { call, bench } = splitWaivers(w.players);
+  const open =
+    tapped && tapped.leagueId === leagueId ? (w.players.find((p) => p.player.player_id === tapped.id) ?? null) : null;
+  // Desktop: the right column opens on the best add (ADR-143).
+  const shown = open ?? (desktop && w.ready ? (call ?? bench[0] ?? null) : null);
+  const selected = desktop ? shown?.player.player_id : undefined;
+  const week = w.week;
+
+  return (
+    <div
+      className={cn(
+        "lg:min-h-0 lg:flex-1",
+        shown && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-8",
       )}
-    </Gate>
+    >
+      <div
+        data-testid="waivers-column"
+        className="flex min-w-0 flex-col gap-4 lg:-mx-1 lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:px-1 lg:pb-2 lg:scrollbar-none [&>*]:shrink-0"
+      >
+        <p className="-mt-1 text-[0.84rem] leading-snug text-ink-lo">{rulesLine(w)}</p>
+        <HorizonSwitch value={horizon} onChange={onHorizon} />
+        <WaiverBody w={w} selected={selected} onOpen={tap} />
+      </div>
+      {shown && leagueId != null && desktop && (
+        <WaiverPanel key={shown.player.player_id} player={shown.player} leagueId={leagueId} week={week} />
+      )}
+      {open && leagueId != null && !desktop && (
+        <WaiverSheet player={open.player} leagueId={leagueId} week={week} onClose={close} />
+      )}
+    </div>
   );
 }
 
@@ -58,7 +109,15 @@ function HorizonSwitch({ value, onChange }: { value: WaiverHorizon; onChange: (h
   );
 }
 
-function WaiverBody({ w }: { w: Waivers }) {
+function WaiverBody({
+  w,
+  selected,
+  onOpen,
+}: {
+  w: Waivers;
+  selected: number | undefined;
+  onOpen: (r: Row) => void;
+}) {
   const { league } = useLeague();
   if (!w.ready) {
     return (
@@ -72,11 +131,22 @@ function WaiverBody({ w }: { w: Waivers }) {
   const week = w.horizon === "week";
   return (
     <div>
-      {call && <CallCard row={call} w={w} platform={league?.platform ?? ""} href={league ? waiverLink(league) : null} />}
-      <WaiverRows title="Improve your lineup" rows={lineup} />
+      {call && (
+        <CallCard
+          row={call}
+          w={w}
+          platform={league?.platform ?? ""}
+          href={league ? waiverLink(league) : null}
+          selected={selected === undefined ? undefined : selected === call.player.player_id}
+          onOpen={onOpen}
+        />
+      )}
+      <WaiverRows title="Improve your lineup" rows={lineup} selected={selected} onOpen={onOpen} />
       <WaiverRows
         title="Upgrade your bench"
         rows={bench}
+        selected={selected}
+        onOpen={onOpen}
         empty={`No free agent beats your bench by a point a week${week ? " this week" : ""}.`}
       />
       <p className="mt-3.5 text-center text-[0.8rem] text-ink-lo">{footnote(w)}</p>

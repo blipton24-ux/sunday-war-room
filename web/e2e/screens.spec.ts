@@ -152,7 +152,7 @@ test.describe("Lineup", () => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Jordan Love/ }).click();
     const sheet = sheetOf(page, /Jordan Love/);
-    await expect(sheet.getByText(/points scored · projected [\d.]+/)).toBeVisible();
+    await expect(sheet.getByText(/points scored, projected [\d.]+/)).toBeVisible();
     await expect(sheet.getByRole("img", { name: /, scored [\d.]+$/ })).toBeVisible();
   });
 

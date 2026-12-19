@@ -5,12 +5,15 @@
 import { Check, ExternalLink } from "lucide-react";
 
 import { PlayerAvatar } from "@/components/player/avatar";
+import { PlayerPanel, PlayerSheet } from "@/components/player/player-sheet";
 import { Card } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
+import { usePlayerProjection } from "@/lib/api/queries";
+import { cn } from "@/lib/cn";
 import { f1, signed } from "@/lib/format";
 import { ordinal } from "@/lib/home";
 import { positionLabel } from "@/lib/positions";
-import { actionLabel, bidText, rowLine, statusText } from "@/lib/waivers";
+import { actionLabel, bidText, lineFromRef, rowLine, statusText } from "@/lib/waivers";
 
 type Row = Schemas["WaiverPlayer"];
 type Waivers = Schemas["WaiversOut"];
@@ -41,11 +44,16 @@ export function CallCard({
   w,
   platform,
   href,
+  selected,
+  onOpen,
 }: {
   row: Row;
   w: Waivers;
   platform: string;
   href: string | null;
+  /** Desktop: whether this player is the one shown on the right. Undefined on a phone. */
+  selected?: boolean;
+  onOpen: (r: Row) => void;
 }) {
   const p = row.player;
   const first =
@@ -64,7 +72,13 @@ export function CallCard({
         <span>Best add</span>
         <span className="opacity-75">{statusText(row)}</span>
       </div>
-      <div className="my-3 flex items-center gap-3">
+      <button
+        type="button"
+        onClick={() => onOpen(row)}
+        aria-haspopup={selected === undefined ? "dialog" : undefined}
+        aria-current={selected || undefined}
+        className="my-1 flex min-h-11 w-full items-center gap-3 rounded-md py-2 text-left"
+      >
         <Avatar r={row} onBrand />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-[1.35rem] font-extrabold leading-none tracking-tight">{p.name}</h2>
@@ -76,7 +90,7 @@ export function CallCard({
           <span className="nums block text-[1.75rem] tracking-tight">+{f1(row.gain_per_week)}</span>
           <small className="text-[0.7rem] font-bold opacity-70">a week</small>
         </div>
-      </div>
+      </button>
       <div className="grid grid-cols-3 border-t-[1.5px] border-on-brand/20 pt-2">
         {first && <Fact {...first} />}
         <Fact label="He scores" value={f1(row.points_per_week)} />
@@ -100,7 +114,20 @@ export function CallCard({
 }
 
 /** One section: a header naming the number columns, then a row per player. */
-export function WaiverRows({ title, rows, empty }: { title: string; rows: Row[]; empty?: string }) {
+export function WaiverRows({
+  title,
+  rows,
+  empty,
+  selected,
+  onOpen,
+}: {
+  title: string;
+  rows: Row[];
+  empty?: string;
+  /** Desktop: the id of the player shown on the right. Undefined on a phone. */
+  selected?: number;
+  onOpen: (r: Row) => void;
+}) {
   if (rows.length === 0 && !empty) return null;
   return (
     <section aria-label={title} className="mt-5">
@@ -115,10 +142,17 @@ export function WaiverRows({ title, rows, empty }: { title: string; rows: Row[];
         ) : (
           <ul>
             {rows.map((r) => (
-              <li
-                key={r.player.player_id}
-                className="grid min-h-[60px] grid-cols-[40px_1fr_54px_48px] items-center gap-x-2.5 border-line px-3 py-2.5 [&+&]:border-t"
-              >
+              <li key={r.player.player_id} className="border-line [&+&]:border-t">
+                <button
+                  type="button"
+                  onClick={() => onOpen(r)}
+                  aria-haspopup={selected === undefined ? "dialog" : undefined}
+                  aria-current={selected === r.player.player_id || undefined}
+                  className={cn(
+                    "grid min-h-[60px] w-full grid-cols-[40px_1fr_54px_48px] items-center gap-x-2.5 px-3 py-2.5 text-left",
+                    selected === r.player.player_id && "bg-overlay shadow-[inset_3px_0_0_var(--ink-hi)]",
+                  )}
+                >
                 <Avatar r={r} />
                 <div className="min-w-0">
                   <b className="block truncate text-[0.95rem] font-bold leading-tight">
@@ -131,6 +165,7 @@ export function WaiverRows({ title, rows, empty }: { title: string; rows: Row[];
                 </div>
                 <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{f1(r.points_per_week)}</span>
                 <span className="nums text-right font-extrabold text-good">+{f1(r.gain_per_week)}</span>
+                </button>
               </li>
             ))}
           </ul>
@@ -153,4 +188,32 @@ export function TeamSet({ week }: { week: boolean }) {
       </p>
     </Card>
   );
+}
+
+/**
+ * The player sheet for a waiver player (ADR-143). The projection endpoint returns the full
+ * player line for any player, free agents included; until it loads the sheet shows what the
+ * row already knows.
+ */
+function useWaiverLine(player: Row["player"], leagueId: number, week: number) {
+  const detail = usePlayerProjection(player.player_id, leagueId, week, true);
+  return detail.data?.player ?? lineFromRef(player);
+}
+
+export function WaiverSheet({
+  player,
+  leagueId,
+  week,
+  onClose,
+}: {
+  player: Row["player"];
+  leagueId: number;
+  week: number;
+  onClose: () => void;
+}) {
+  return <PlayerSheet player={useWaiverLine(player, leagueId, week)} leagueId={leagueId} week={week} onClose={onClose} />;
+}
+
+export function WaiverPanel({ player, leagueId, week }: { player: Row["player"]; leagueId: number; week: number }) {
+  return <PlayerPanel player={useWaiverLine(player, leagueId, week)} leagueId={leagueId} week={week} />;
 }
