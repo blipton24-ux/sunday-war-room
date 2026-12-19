@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · refining 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--volt:#C8F031;--ink:#12140F;--lam:#EEF0EA;--gra2:#1B1E1A;--muted:#5B6157;--line:#D8DCD3}
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Source Sans 3",sans-serif;background:var(--lam);color:var(--ink);padding-bottom:60px}
+  .bar{background:#0b0c0a;color:#EEF1EA;padding:18px 32px}
+  .bar h1{font:800 1.3rem "Schibsted Grotesk"} .bar p{color:#9AA196;margin-top:4px}
+  .fam{max-width:1700px;margin:26px auto 0;padding:0 32px}
+  .fam > h2{font:900 1.35rem "Schibsted Grotesk";margin-bottom:10px}
+  .row{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+  .v{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px}
+  .v h3{font:800 1.05rem "Schibsted Grotesk";display:flex;gap:8px;align-items:center}
+  .v h3 span{font:800 .85rem "Schibsted Grotesk";background:var(--ink);color:var(--volt);border-radius:4px;padding:2px 7px}
+  .v p{color:var(--muted);font-size:.9rem;margin:2px 0 12px;min-height:2.5em}
+  .big{display:flex;gap:12px;align-items:flex-end;margin-bottom:12px}
+  .big .t{border-radius:10px;padding:12px;display:flex;gap:12px;align-items:flex-end}
+  .big .t.l{background:var(--lam)} .big .t.d{background:#101210}
+  .small{display:flex;flex-direction:column;gap:6px;font-size:.7rem;color:var(--muted);margin-left:auto;align-items:flex-end}
+  .small div{display:flex;gap:8px;align-items:center}
+  .ctx{display:grid;grid-template-columns:auto auto 1fr;gap:12px}
+  .home{width:150px;border-radius:14px;padding:12px 10px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 6px;align-content:start}
+  .home.l{background:linear-gradient(#dfe5ee,#cdd6e2)} .home.d{background:#151719}
+  .app{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.55rem}
+  .home.l .app{color:#222} .home.d .app{color:#ddd}
+  .ph{width:36px;height:36px;border-radius:9px}
+  .home.l .ph{background:#fff;opacity:.85} .home.d .ph{background:#3a3d42}
+  .side{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .tabbar{background:#dee1e6;border-radius:8px 8px 0 0;padding:6px 8px 0;display:flex;gap:4px}
+  .btab{background:#fff;border-radius:7px 7px 0 0;padding:7px 10px;display:flex;align-items:center;gap:7px;font-size:.75rem}
+  .btab.dk{background:#2b2d31;color:#ddd}
+  .hdr{display:flex;align-items:center;gap:9px;padding:8px 11px;border-radius:8px}
+  .hdr.l{background:#fff;border:1px solid var(--line)} .hdr.d{background:var(--gra2);color:#EEF1EA}
+  .wm{font:800 1.02rem "Schibsted Grotesk";letter-spacing:-.01em;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="bar"><h1>No Huddle · refining 3</h1><p>Eight refinements of the leaning arrowheads, each one in both colorings: Volt tile with ink mark, and graphite tile with Volt mark. Shown big, at 48/32/16 px, on phone home screens, in a browser tab and in the header.</p></div>
+<div id="out"></div>
+<script>
+const V="#C8F031",I="#12140F";
+const tile=(bg,inner,edge)=>`<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" rx="14" fill="${bg}"/>${edge?`<rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#2a2e27" stroke-width="2"/>`:''}${inner}</svg>`;
+const P=(a,r,cx,cy)=>[cx+r*Math.cos(a*Math.PI/180),cy-r*Math.sin(a*Math.PI/180)];
+const arr=(c,{skew=14,w=13,gap=4,h=34,x0=12,round=0,dx=0})=>{
+  // one arrowhead: back edge w wide; point depth 15 ; two heads, second offset by w+gap
+  const y1=32-h/2,y2=32+h/2,d=h*0.47;
+  const head=x=>`M${x} ${y1} L${x+w} ${y1} L${x+w+d} 32 L${x+w} ${y2} L${x} ${y2} L${x+d} 32 Z`;
+  const st=round?` stroke="${c}" stroke-width="${round}" stroke-linejoin="round"`:'';
+  return `<g transform="translate(${32+dx} 32) skewX(${-skew}) translate(-32 -32)"><path d="${head(x0)}" fill="${c}"${st}/><path d="${head(x0+w+gap+0.5)}" fill="${c}"${st}/></g>`};
+const marks=[
+ {f:"5",id:"3",t:"As shown last round",d:"14° lean, medium weight, small gap. The starting point.",
+  m:c=>arr(c,{})},
+ {f:"5",id:"3a",t:"Subtle lean",d:"8° lean: calmer, still clearly moving forward.",
+  m:c=>arr(c,{skew:8})},
+ {f:"5",id:"3b",t:"Hard lean",d:"22° lean: the most speed; reads as a sprint.",
+  m:c=>arr(c,{skew:22,dx:-1})},
+ {f:"5",id:"3c",t:"Heavier, tighter",d:"Thicker arrowheads, a thinner gap: one dense mark, strongest at 16 px.",
+  m:c=>arr(c,{w:15,gap:2.6,x0:9,h:36})},
+ {f:"5",id:"3d",t:"Lighter, airier",d:"Slimmer arrowheads with a wider gap: sharper and more technical.",
+  m:c=>arr(c,{w:10,gap:6.5,x0:13})},
+ {f:"5",id:"3e",t:"Softened corners",d:"14° lean with slightly rounded tips: still fast, a little friendlier.",
+  m:c=>arr(c,{round:3,w:12,gap:6,x0:12,h:32})},
+ {f:"5",id:"3f",t:"Bigger in the tile",d:"Same shape scaled up to fill more of the icon, for more presence on a home screen.",
+  m:c=>`<g transform="translate(32 32) scale(1.17) translate(-32 -32)">${arr(c,{})}</g>`},
+ {f:"5",id:"3g",t:"Heavier, tighter, 10° lean",d:"A blend: the dense mark of 3c with a gentler lean between 3a and 3.",
+  m:c=>arr(c,{skew:10,w:15,gap:2.6,x0:9,h:36})},
+];
+const sz=(svg,s)=>svg.replace('<svg ',`<svg width="${s}" height="${s}" `);
+const home=(svg,cls)=>`<div class="home ${cls}">${'<div class="app"><div class="ph"></div>App</div>'.repeat(4)}<div class="app">${sz(svg,36)}No Huddle</div><div class="app"><div class="ph"></div>App</div></div>`;
+const card=(k,coloring,label)=>{const s=coloring==="volt"?tile(V,k.m(I)):tile(I,k.m(V),true);
+ return `<div class="v"><h3><span>${k.id}${coloring==="volt"?"":" inv"}</span>${k.t} · ${label}</h3><p>${k.d}</p>
+ <div class="big"><div class="t l">${sz(s,110)}</div><div class="t d">${sz(s,110)}</div>
+ <div class="small"><div>48 ${sz(s,48)}</div><div>32 ${sz(s,32)}</div><div>16 ${sz(s,16)}</div></div></div>
+ <div class="ctx">${home(s,'l')}${home(s,'d')}<div class="side">
+  <div class="tabbar"><div class="btab">${sz(s,16)} No Huddle</div><div class="btab dk">${sz(s,16)} No Huddle</div></div>
+  <div class="hdr l">${sz(s,28)}<span class="wm">No Huddle</span></div>
+  <div class="hdr d">${sz(s,28)}<span class="wm">No Huddle</span></div></div></div></div>`};
+document.getElementById('out').innerHTML=["5"].map(f=>`<div class="fam"><h2>${"Leaning arrowheads · refinements"}</h2>`+
+ marks.filter(k=>k.f===f).map(k=>`<div class="row" style="margin-bottom:18px">${card(k,"volt","Volt tile")}${card(k,"inv","graphite tile")}</div>`).join('')+`</div>`).join('');
+</script>
+</body>
+</html>

@@ -15,7 +15,7 @@ No payments in v1. The design leaves room: a `plan` field on users and feature c
 ## Why
 Keeps the focus on engineering. A Stripe integration can be its own later phase if wanted.
 
-## Knock-on effects
+## Trade-offs accepted
 Hosting choices consider commercial-use terms ([ADR-022](ADR-022-Hosting-Container-Platform.md)), and AI usage is capped per user ([ADR-018](ADR-018-AI-Agent-With-RAG.md)).
 
 Related: [ADR-005 Public product](ADR-005-Public-Multi-Tenant.md) · [Data Model](../Specs/Data-Model.md)

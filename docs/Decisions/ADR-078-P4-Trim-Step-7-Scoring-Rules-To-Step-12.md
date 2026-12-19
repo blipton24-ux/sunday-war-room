@@ -27,10 +27,10 @@ Owner, 2026-11-30:
 ## Why
 The 7d-2 work that helps a real league is defense scoring, which belongs with the defense model. After three null results the cheapest plausible signal is worth one test; the others cost a new source, an untestable test, or triple training time for little expected gain. Model 2.0.0 ships about a session sooner.
 
-## Result
-**Changed-teams flag (2026-11-30):** 1 when his most recent game was for another team than the one he plays for now (team codes are canonical across seasons, so relocations do not count as moves). Against the model without it, same games (`compare_ml_runs`): half PPR 5.472 to 5.475 (interval -0.010 to +0.016), full +0.002, standard +0.004; better in 2 of 4 seasons; weeks 1-4, where a move should matter most, 5.285 to 5.290; rank accuracy 0.361 to 0.355. **Not kept.** The model's recent-games and season-to-date inputs already follow a player to his new team within a few weeks. With this, step 7 is complete: of its experiments, availability (ADR-068) and practice status (ADR-069) are kept; the wider grid, longer history, red-zone usage and this flag changed nothing.
-
 ## Trade-offs accepted
 Ideas with a small chance of helping are not tried in P4. Leagues using special-teams fumble or touchdown-distance rules keep seeing them listed as not scored.
+
+## Result
+**Changed-teams flag (2026-11-30):** 1 when his most recent game was for another team than the one he plays for now (team codes are canonical across seasons, so relocations do not count as moves). Against the model without it, same games (`compare_ml_runs`): half PPR 5.472 to 5.475 (interval -0.010 to +0.016), full +0.002, standard +0.004; better in 2 of 4 seasons; weeks 1-4, where a move should matter most, 5.285 to 5.290; rank accuracy 0.361 to 0.355. **Not kept.** The model's recent-games and season-to-date inputs already follow a player to his new team within a few weeks. With this, step 7 is complete: of its experiments, availability (ADR-068) and practice status (ADR-069) are kept; the wider grid, longer history, red-zone usage and this flag changed nothing.
 
 Related: [ADR-067](ADR-067-P4-Scope-For-The-Best-Model-Now.md) · [ADR-070](ADR-070-P4-Tuning-Run-Grid-Targets-History.md) · [ADR-071](ADR-071-P4-Play-By-Play-Counts-Only.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) · [Improvement Backlog](../Build-Plan/Improvement-Backlog.md)

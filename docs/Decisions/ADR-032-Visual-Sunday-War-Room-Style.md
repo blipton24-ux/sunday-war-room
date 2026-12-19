@@ -2,10 +2,12 @@
 title: "ADR-032: Visual design — Sunday War Room style, flat"
 date: 2026-11-08
 tags: [adr, design, ui]
-status: accepted
+status: superseded
 supersedes: ADR-023
 ---
 # ADR-032: Visual design — the Sunday War Room style, flat (supersedes ADR-023)
+
+> Superseded 2026-12-17 by [ADR-107](ADR-107-P6-Brand-Color-Volt.md) to [ADR-110](ADR-110-P6-Shapes-Spacing-And-Motion.md) and `DESIGN.md` (repo root): the P6 No Huddle design system.
 
 ## Context
 Three clickable mockups were compared (in `mockups/`):

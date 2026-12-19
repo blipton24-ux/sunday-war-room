@@ -1,5 +1,5 @@
 /*
- * Sunday War Room service worker (ADR-038).
+ * No Huddle service worker (ADR-038).
  *
  * What it does
  *   - Precaches /offline.html and the app icons when it installs.

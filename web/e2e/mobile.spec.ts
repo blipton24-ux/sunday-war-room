@@ -6,7 +6,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const SCREENS: [path: string, heading: RegExp][] = [
-  ["/", /^Week 9$/],
+  ["/", /^Home$/],
   ["/lineup", /^Lineup$/],
   ["/matchup", /^Matchup$/],
   ["/accuracy", /^Accuracy$/],
@@ -47,25 +47,22 @@ test.describe("phone layout", () => {
     });
   }
 
-  // Backlog U-13: the league name used to spill out of its button and run under the week stepper.
+  // ADR-112: the score strip on top, the title with the week switcher, the league underneath.
+  // Lineup, not Home: Home has no week switcher (ADR-121).
   for (const width of [390, 360]) {
-    test(`the header's league name stays clear of the week stepper at ${width}px`, async ({ page }) => {
+    test(`the score strip and the title row fit at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto("/");
-      const header = page.locator("header");
-      const league = header.getByRole("button", { name: /Fixture League/ });
-      await expect(league).toBeVisible();
-      const menu = (await league.boundingBox())!;
-      const stepper = (await header.getByRole("button", { name: "Previous week" }).boundingBox())!;
-      expect(menu.x + menu.width, "league button ends before the stepper starts").toBeLessThanOrEqual(stepper.x + 1);
-      // Its text lines stay inside the button, and the sync line is a single line.
-      for (const part of [league.locator("b"), league.locator("small")]) {
-        const box = (await part.boundingBox())!;
-        expect(box.x + box.width).toBeLessThanOrEqual(menu.x + menu.width + 1);
-      }
-      expect((await league.locator("small").boundingBox())!.height).toBeLessThan(20);
+      await page.goto("/lineup");
+      const strip = page.locator("header");
+      await expect(strip.getByText("You", { exact: true })).toBeVisible();
+      await expect(strip.getByText("LIVE")).toBeVisible();
+      await expect(strip.getByRole("img", { name: /chance to win/ })).toBeVisible();
+      const title = (await page.getByRole("heading", { name: "Lineup", level: 1 }).boundingBox())!;
+      const stepper = (await page.getByRole("button", { name: "Previous week" }).boundingBox())!;
+      expect(title.x + title.width, "title ends before the week switcher").toBeLessThanOrEqual(stepper.x + 1);
+      await expect(page.locator("main").getByText(/^Fixture League/).first()).toBeVisible();
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-      await shot(page, `phone-header-${width}`);
+      await shot(page, `phone-shell-${width}`);
     });
   }
 
@@ -77,13 +74,14 @@ test.describe("phone layout", () => {
     const viewport = page.viewportSize()!;
     expect(box.y + box.height).toBeGreaterThanOrEqual(viewport.height - 1); // pinned to the bottom
     expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
-    for (const name of ["Home", "Lineup", "Matchup", "Chat"]) {
+    for (const name of ["Home", "Lineup", "Matchup"]) {
       const tab = await size(page, name, "link", nav);
       expect(tab.height, `${name} tab height`).toBeGreaterThanOrEqual(MIN_TOUCH);
       expect(tab.width, `${name} tab width`).toBeGreaterThanOrEqual(MIN_TOUCH);
     }
     const more = await size(page, "More", "button", nav);
     expect(more.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    await expect(nav.getByRole("link", { name: "Chat" })).toHaveCount(0); // hidden until P5 (ADR-097)
   });
 
   test("tapping a tab changes screens and highlights it", async ({ page }) => {
@@ -95,26 +93,26 @@ test.describe("phone layout", () => {
     await expect(page).toHaveURL(/\/matchup$/);
   });
 
-  test("More opens a menu with Rankings, Waivers, Trades and Accuracy", async ({ page }) => {
+  test("More opens the other screens, the league switcher, refresh and sign out", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "More" }).tap();
-    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy"]) {
+    await expect(page.getByRole("menuitem", { name: /Fixture League\s*synced/ })).toBeVisible(); // ADR-115
+    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy", "Settings", "Refresh league", "Sign out"]) {
       await expect(page.getByRole("menuitem", { name })).toBeVisible();
     }
     await page.getByRole("menuitem", { name: "Accuracy" }).tap();
     await expect(page).toHaveURL(/\/accuracy$/);
   });
 
-  test("the header fits and every control is big enough to tap", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
+  test("the top of the screen fits and every control is big enough to tap", async ({ page }) => {
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeVisible();
     const viewport = page.viewportSize()!;
     const controls: [string, "button" | "link"][] = [
-      ["Fixture League", "button"],
+      ["No Huddle, home", "link"],
       ["Previous week", "button"],
+      ["Week 9", "button"],
       ["Next week", "button"],
-      ["Refresh league", "button"],
-      ["Switch to light theme", "button"],
     ];
     for (const [name, role] of controls) {
       const box = await size(page, name, role);
@@ -124,27 +122,74 @@ test.describe("phone layout", () => {
     }
   });
 
-  test("player rows are easy to tap and expand in place", async ({ page }) => {
+  test("player rows are easy to tap and open the sheet without sideways scroll", async ({ page }) => {
     await page.goto("/lineup");
     const row = page.getByRole("button", { name: /Zay Flowers/ });
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
     await row.tap();
-    await expect(page.getByText("Why this number")).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    const close = (await sheet.getByRole("button", { name: "Close" }).boundingBox())!;
+    expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(MIN_TOUCH);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
-    await shot(page, "phone-lineup-row-expanded");
+    await shot(page, "phone-lineup-sheet");
+    // Close returns to the lineup; Escape (a keyboard on a tablet) does too (ADR-098).
+    await sheet.getByRole("button", { name: "Close" }).tap();
+    await expect(sheet).toHaveCount(0);
+    await row.tap();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
   });
 
-  test("the Top performers shelf scrolls sideways without moving the page", async ({ page }) => {
+  // Regression: ISSUE-001 — found by /qa on 2026-12-18. Only a 13px strip at the top of the sheet
+  // took the swipe, so pulling down by the name did nothing.
+  test("the sheet closes on a swipe down from the top 44px, not just the 13px grab handle", async ({ page }) => {
     await page.goto("/lineup");
-    const shelf = page.locator(".snap-x").first();
-    await expect(shelf).toBeVisible();
-    const { scrollWidth, clientWidth } = await shelf.evaluate((el) => ({
-      scrollWidth: el.scrollWidth,
-      clientWidth: el.clientWidth,
-    }));
-    expect(scrollWidth).toBeGreaterThan(clientWidth); // there is more to swipe to
-    await shelf.evaluate((el) => el.scrollBy({ left: 200 }));
-    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0); // the page itself stays put
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    // Wait for the slide-up to finish, or `top` is measured mid-motion.
+    await expect.poll(() => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
+    const top = (await sheet.boundingBox())!.y;
+    const cdp = await page.context().newCDPSession(page);
+    const x = 120;
+    const touch = (type: string, y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x, y }] });
+    await touch("touchStart", top + 28); // 28px down: outside the old strip, inside the new zone
+    for (let i = 1; i <= 10; i++) await touch("touchMove", top + 28 + i * 40);
+    await touch("touchEnd");
+    await expect(sheet).toHaveCount(0);
+  });
+
+  // Regression: ISSUE-006 — found by /qa on 2026-12-18. A short drag that did not close the sheet
+  // restarted its slide-up entrance, so it dropped to the bottom and rose again.
+  test("a short drag on the sheet snaps back without replaying the entrance", async ({ page }) => {
+    await page.goto("/lineup");
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    const running = () => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length);
+    await expect.poll(running).toBe(0); // the slide-up has finished
+    const top = (await sheet.boundingBox())!.y;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: string, y?: number) =>
+      cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y == null ? [] : [{ x: 120, y }] });
+    await touch("touchStart", top + 10);
+    for (let i = 1; i <= 6; i++) await touch("touchMove", top + 10 + i * 5); // 30px: under the 90px close line
+    await touch("touchEnd");
+    await expect(sheet).toBeVisible();
+    // The snap-back is a short transform transition, never the 300px slide-up animation.
+    await expect.poll(async () => (await sheet.boundingBox())!.y, { timeout: 1500 }).toBeLessThanOrEqual(top + 1);
+    expect(await running()).toBe(0);
+  });
+
+  test("the call's Open Sleeper button is easy to tap", async ({ page }) => {
+    await page.goto("/lineup");
+    const open = page.getByRole("link", { name: /Open Sleeper/ });
+    expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    await shot(page, "phone-lineup-call");
   });
 
   test("the matchup board keeps both teams and scores readable", async ({ page }) => {
@@ -187,11 +232,25 @@ test.describe("a small phone (360 px wide)", () => {
   }
 
   test("the header controls all stay on screen", async ({ page }) => {
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
-    for (const name of ["Refresh league", "Next week"]) {
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: "Lineup", level: 1 })).toBeVisible();
+    for (const name of ["Previous week", "Next week"]) {
       const box = await size(page, name);
       expect(box.x + box.width).toBeLessThanOrEqual(360);
     }
   });
+});
+
+// ADR-105: 200% zoom on a 640 px window leaves 320 CSS px; every screen must reflow, not scroll sideways.
+test.describe("200% zoom (320 CSS px wide)", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  for (const [path, heading] of SCREENS) {
+    test(`${path} reflows`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
 });

@@ -10,7 +10,6 @@ status: accepted
 [ADR-061](ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) tests each season (2022-2025) on a model trained only on earlier seasons, "with the current season's earlier weeks added as it goes", as the app runs live. The feature table already carries a player's earlier games of the season (his averages so far). The open question was whether the trees themselves are retrained during a test season, and how often: one training takes about 1.5 minutes, and live (P4 step 10) retrains every Tuesday.
 
 ## Options considered
-
 **The same example through each option:** projecting Puka Nacua for 2024 week 11.
 
 | | A: once per season | **B: every 4 weeks** | C: every week |

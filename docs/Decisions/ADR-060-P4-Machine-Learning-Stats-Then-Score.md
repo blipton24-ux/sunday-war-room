@@ -18,7 +18,6 @@ Model 1.0.0 projects **points**: a recent-weighted average of a player's fantasy
 The earlier project's model reached 5.83 points of average miss on startable players (2025, full PPR) against 6.45 for model 1.0.0, so there is room to improve.
 
 ## Options considered
-
 **The same scenario through each option:** a wide receiver, Week 11, full PPR.
 
 | Option | How Week 11 is projected | Example |

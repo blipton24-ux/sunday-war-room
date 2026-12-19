@@ -15,7 +15,7 @@ from app.auth.tokens import InvalidToken, decode_api_token
 from app.config import Settings, get_settings
 from app.db.models import League, LeagueMembership, User
 from app.db.session import get_db
-from app.errors import ApiError, NotFound, Unauthorized
+from app.errors import NotFound, Unauthorized
 
 DB = Annotated[AsyncSession, Depends(get_db)]
 
@@ -85,14 +85,9 @@ async def require_data_membership(
     """For routes that return a league's data: also requires this user's own platform login to
     still work. A user whose ESPN cookies were refused is asked to reconnect and sees nothing
     fetched with a league-mate's login (ADR-051)."""
-    from app.services.credentials import has_working_access  # late: avoids an import cycle
+    from app.services.credentials import require_working_access  # late: avoids an import cycle
 
-    if not await has_working_access(db, membership):
-        raise ApiError(
-            409,
-            "credentials_expired",
-            "Your ESPN sign-in expired. Reconnect ESPN to see this league.",
-        )
+    await require_working_access(db, membership)
     return membership
 
 

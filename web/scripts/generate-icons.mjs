@@ -14,16 +14,17 @@ import sharp from "sharp";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const source = readFileSync(resolve(root, "src/app/icon.svg"), "utf8");
 
-const BACKGROUND = "#141e28";
-const background = '<rect width="100" height="100" rx="22" fill="#141e28"/>';
+const BACKGROUND = "#C8F031";
+const VB = 64; // icon.svg viewBox size
+const background = '<rect width="64" height="64" rx="14" fill="#C8F031"/>';
 if (!source.includes(background)) throw new Error("icon.svg no longer starts with the expected background");
 const inner = source.slice(source.indexOf(background) + background.length, source.lastIndexOf("</svg>"));
 
 /** The logo on a square, full-bleed background, scaled so it sits inside the safe zone. */
 function fullBleed(scale) {
-  const offset = (100 - 100 * scale) / 2;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <rect width="100" height="100" fill="${BACKGROUND}"/>
+  const offset = (VB - VB * scale) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VB} ${VB}">
+  <rect width="${VB}" height="${VB}" fill="${BACKGROUND}"/>
   <g transform="translate(${offset} ${offset}) scale(${scale})">${inner}</g></svg>`;
 }
 

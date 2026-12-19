@@ -62,7 +62,7 @@ export const env = {
     return optional("RESEND_API_KEY");
   },
   get emailFrom() {
-    return optional("EMAIL_FROM") ?? "Sunday War Room <signin@example.com>";
+    return optional("EMAIL_FROM") ?? "No Huddle <signin@example.com>";
   },
 };
 

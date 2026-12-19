@@ -76,7 +76,7 @@ test("connecting a real account lists its league, picks the team, and opens Home
 
   await page.getByRole("button", { name: "Go to my war room →" }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { name: "Week 9" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
   await expect(page.getByText(FIXTURE_LEAGUE).first()).toBeVisible();
 
   mkdirSync("e2e/.auth", { recursive: true });

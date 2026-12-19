@@ -28,7 +28,7 @@ export default async function OnboardingPage({
       <header className="border-b border-accent/20">
         <div className="mx-auto flex max-w-xl items-center gap-3 px-4 py-2.5">
           <Link href="/" aria-label="Home">
-            <Logo size={36} className="rounded-xl" />
+            <Logo size={36} className="rounded-md" />
           </Link>
           <Wordmark />
         </div>

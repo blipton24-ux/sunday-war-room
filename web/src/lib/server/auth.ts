@@ -18,7 +18,7 @@ import { env, googleEnabled } from "./env";
  */
 function createAuth() {
   return betterAuth({
-  appName: "Sunday War Room",
+  appName: "No Huddle",
   baseURL: env.appUrl,
   secret: env.authSecret,
   database: new Pool({ connectionString: env.authDatabaseUrl, max: 5 }),

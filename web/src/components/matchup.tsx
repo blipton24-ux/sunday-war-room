@@ -5,7 +5,7 @@ import { Ring } from "@/components/ui/ring";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
-import { bestPoints, matchupStatus } from "@/lib/insights";
+import { bestPoints } from "@/lib/insights";
 import { slotBg, slotLabel } from "@/lib/positions";
 
 import { PlayerAvatar, TeamBadge } from "./player/avatar";
@@ -17,7 +17,7 @@ type Line = Schemas["PlayerLine"];
 export const MY_COLOR = "#2F6BDB";
 export const OPP_COLOR = "#C14E69"; // darkened a little so white initials pass contrast
 
-function gameState(m: Matchup): "live" | "final" | null {
+export function gameState(m: Matchup): "live" | "final" | null {
   const all = [...m.me.starters, ...(m.opponent?.starters ?? [])].filter((p) => p.game_status !== "bye");
   if (all.some((p) => p.game_status === "in_progress")) return "live";
   if (all.length > 0 && all.every((p) => p.game_status === "final")) return "final";
@@ -51,16 +51,16 @@ function Sides({ m, showProjection }: { m: Matchup; showProjection?: boolean }) 
     <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-end gap-3">
       <div className="flex min-w-0 flex-col gap-2.5">
         <Who side={m.me} color={MY_COLOR} />
-        <span className={cn("stat text-[2.6rem] sm:text-[3.75rem]", !leading && "text-ink-faint")}>
+        <span className={cn("stat text-[2.6rem] [font-variant-numeric:proportional-nums] sm:text-[3.75rem]", !leading && "text-ink-faint")}>
           {f1(myScore)}
         </span>
         {showProjection && <span className="nums text-xs text-ink-lo">proj {f1(m.me.projected_total)}</span>}
       </div>
-      <span className="pb-3 font-display text-sm font-black italic text-ink-faint">VS</span>
+      <span className="pb-3 font-display text-sm font-black text-ink-faint">VS</span>
       {opp ? (
         <div className="flex min-w-0 flex-col items-end gap-2.5 text-right">
           <Who side={opp} color={OPP_COLOR} right />
-          <span className={cn("stat text-[2.6rem] sm:text-[3.75rem]", leading && "text-ink-faint")}>
+          <span className={cn("stat text-[2.6rem] [font-variant-numeric:proportional-nums] sm:text-[3.75rem]", leading && "text-ink-faint")}>
             {f1(oppScore)}
           </span>
           {showProjection && <span className="nums text-xs text-ink-lo">proj {f1(opp.projected_total)}</span>}
@@ -73,37 +73,6 @@ function Sides({ m, showProjection }: { m: Matchup; showProjection?: boolean }) 
 }
 
 /** Score header used on Home and Lineup (mockup "hero"). */
-export function ScoreHero({ matchup: m }: { matchup: Matchup }) {
-  const status = m.outlook ? matchupStatus(m.outlook.win_probability) : null;
-  const diff = (m.me.score ?? 0) - (m.opponent?.score ?? 0);
-  const scored = (m.me.score ?? 0) > 0 || (m.opponent?.score ?? 0) > 0;
-  return (
-    <div className="animate-fade-up relative overflow-hidden rounded-[1.5rem] bg-raised px-[18px] pb-[18px] pt-4 shadow-card">
-      <span className="absolute inset-y-0 left-0 w-1 bg-accent" />
-      <div className="flex items-center justify-between text-xs font-semibold text-ink-mid">
-        <span className="flex items-center gap-2">
-          Week {m.week} <StateChip state={gameState(m)} />
-        </span>
-        <Chip tone="dim" className="nums">
-          Projected final {f1(m.me.projected_total)}
-        </Chip>
-      </div>
-      <Sides m={m} />
-      {status && (
-        <div className="mt-3.5 flex justify-center">
-          <Chip tone={status.tone === "ok" ? "warn" : status.tone} className="px-3 py-1 text-[0.8rem]">
-            {status.emoji} {status.label}
-            {scored && diff !== 0
-              ? `: ${diff > 0 ? "up" : "down"} ${f1(Math.abs(diff))}`
-              : ` · ${pct(m.outlook!.win_probability)} to win`}
-          </Chip>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Scoreboard card with the "Projected to win" panel (Matchup screen). */
 export function MatchupBoard({ matchup: m }: { matchup: Matchup }) {
   const opp = m.opponent;
   const my = m.me.score ?? 0;
@@ -115,7 +84,7 @@ export function MatchupBoard({ matchup: m }: { matchup: Matchup }) {
   const o = m.outlook;
   const iWin = o ? o.win_probability >= 0.5 : true;
   return (
-    <div className="animate-fade-up overflow-hidden rounded-[1.5rem] bg-raised shadow-card">
+    <div className="animate-fade-up overflow-hidden rounded-[10px] bg-raised shadow-card">
       <div className="flex items-center justify-center gap-2 px-3 pt-3 text-xs font-medium text-ink-lo">
         <span>Week {m.week}</span>
         <StateChip state={gameState(m)} />
@@ -129,9 +98,9 @@ export function MatchupBoard({ matchup: m }: { matchup: Matchup }) {
           </div>
         )}
         {opp && gameState(m) === "final" ? (
-          <div className="mt-4 rounded-[1.1rem] bg-overlay px-3.5 py-3">
+          <div className="mt-4 rounded-[10px] bg-overlay px-3.5 py-3">
             <div className="text-[0.72rem] font-semibold text-sea">Final</div>
-            <div className="mt-0.5 truncate font-display text-lg font-extrabold [font-stretch:112%]">
+            <div className="mt-0.5 truncate font-display text-lg font-extrabold">
               {my === their ? "Tied" : `${my > their ? m.me.name : opp.name} won`}
             </div>
             <div className="nums mt-0.5 text-xs text-ink-lo">
@@ -141,11 +110,11 @@ export function MatchupBoard({ matchup: m }: { matchup: Matchup }) {
         ) : (
           o &&
           opp && (
-            <div className="mt-4 flex items-center gap-3.5 rounded-[1.1rem] bg-overlay px-3.5 py-3">
+            <div className="mt-4 flex items-center gap-3.5 rounded-[10px] bg-overlay px-3.5 py-3">
               <Ring value={o.win_probability} size={58} stroke={6} label="" />
               <div className="min-w-0">
                 <div className="text-[0.72rem] font-semibold text-sea">Projected to win</div>
-                <div className="mt-0.5 truncate font-display text-lg font-extrabold [font-stretch:112%]">
+                <div className="mt-0.5 truncate font-display text-lg font-extrabold">
                   {iWin ? m.me.name : opp.name}
                 </div>
                 <div className="nums mt-0.5 text-xs text-ink-lo">
@@ -162,7 +131,7 @@ export function MatchupBoard({ matchup: m }: { matchup: Matchup }) {
 }
 
 function Cell({ p, lead, right }: { p: Line | undefined; lead: boolean; right?: boolean }) {
-  if (!p) return <div className="rounded-[1.1rem] bg-raised/50" />;
+  if (!p) return <div className="rounded-[10px] bg-raised/50" />;
   const final = p.actual_points != null;
   const live = p.game_status === "in_progress" && p.live_points != null;
   const value = p.game_status === "bye" ? "--" : live ? f1(p.live_points) : f1(bestPoints(p));
@@ -177,7 +146,7 @@ function Cell({ p, lead, right }: { p: Line | undefined; lead: boolean; right?: 
   return (
     <div
       className={cn(
-        "flex min-w-0 items-center gap-2.5 rounded-[1.1rem] bg-raised px-2.5 py-2",
+        "flex min-w-0 items-center gap-2.5 rounded-[10px] bg-raised px-2.5 py-2",
         right && "flex-row-reverse text-right",
       )}
     >

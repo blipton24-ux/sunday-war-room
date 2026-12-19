@@ -1,25 +1,27 @@
 ---
-title: "Sunday War Room Home"
+title: "No Huddle Home"
 date: 2026-11-08
 tags: [index, home]
 aliases: [Home, 00 Home]
 ---
-# Sunday War Room · Home
+# No Huddle · Home
 
-The source of truth for every decision, spec and explanation behind Sunday War Room. No code lives here. Start with the Product Vision, then skim the Decisions.
+The source of truth for every decision, spec and explanation behind No Huddle (formerly Sunday War Room, [ADR-106](Decisions/ADR-106-P6-Name-No-Huddle.md)). No code lives here. Start with the Product Vision, then skim the Decisions.
 
-**Status (2026-11-14):** Phases 1 and 2 built and passing CI on GitHub; P3 ESPN built except the last real-league checks ([P3 Build Plan](Build-Plan/P3-Build-Plan.md)). **P4 restarted 2026-11-14** as a machine-learning model: XGBoost predicts each player's stats, then each league's scoring turns them into points ([P4 Build Plan](Build-Plan/P4-Build-Plan.md), [ADR-060](Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md), [ADR-061](Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)); not built yet. Then P5 AI assistant + strategy tendencies, P6 UI/UX overhaul, P7 Yahoo, P8 deploy + push alerts ([ADR-049](Decisions/ADR-049-Phases-Reordered-ESPN-First.md), [ADR-050](Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)).
+**Status (2026-12-17):** Phases 1-4 built and merged into `main`: Sleeper, waivers and trades, live game day, ESPN, and a machine-learning projection model (2.1.0, every position) with rankings, ranges and player news ([P4 Build Plan](Build-Plan/P4-Build-Plan.md)). **Next: P6, the UI/UX overhaul**, phone-first ([ADR-095](Decisions/ADR-095-P6-UI-Before-P5.md)), then P5 AI assistant + strategy tendencies, P7 Yahoo, P8 deploy + push alerts. All work follows [the loop](Process.md) ([ADR-094](Decisions/ADR-094-One-Loop-Process-And-Note-Templates.md)).
 
 ## Start here
 - [Product Vision](Specs/Product-Vision.md): what Sunday War Room is, who it's for, its principles
 - [Features by Phase](Specs/Features-by-Phase.md): P1–P8 scope
 - [Architecture](Specs/Architecture.md): the five services and how a request flows
+- [The loop](Process.md): how every piece of work is planned, decided, built, reviewed, tested, shipped and learned, and which tool each step uses
 
 ## Sections
-- [Decisions](Decisions/INDEX.md): 53 ADRs, one per choice, with options and trade-offs
+- [Decisions](Decisions/INDEX.md): 89 ADRs (ADR-001 to ADR-095), one per choice, with options and trade-offs
 - [Concepts](Concepts/INDEX.md): plain-language explainers for every technology used
 - [Specs](Specs/INDEX.md): vision, features, architecture, data model, API, UI, projection model, non-goals, open questions
-- [Build Plan](Build-Plan/INDEX.md): P1 step-by-step build, [CI](Build-Plan/CI.md), verification checklist; P2 and P3 build plans; later-phases outline (P3–P8); [Improvement Backlog](Build-Plan/Improvement-Backlog.md) of things to improve later
+- [Build Plan](Build-Plan/INDEX.md): build plans P1-P4, [CI](Build-Plan/CI.md), [Verification Gaps](Build-Plan/Verification-Gaps.md), model reports; later-phases outline (P3–P8); [Improvement Backlog](Build-Plan/Improvement-Backlog.md) of things to improve later
+- [Templates](Templates/INDEX.md): the starting point for every new note (ADR, spec, phase plan, report, concept)
 - [Lessons from Old Projects](Lessons-from-Old-Projects.md): what the earlier fantasy apps taught, and what Sunday War Room does differently
 
 ## Stack in one table

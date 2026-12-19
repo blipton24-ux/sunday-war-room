@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · shared parts</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--band:#12140F;--band-text:#EEF1EA;--band-muted:#9AA196}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--band:#0A0B09;--band-text:#EEF1EA;--band-muted:#9AA196}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Source Sans 3",sans-serif;background:#d9dcd4;color:#12140F;padding-bottom:150px}
+[data-theme=dark] body{background:#050605}
+.top{background:#0b0c0a;color:#EEF1EA;padding:10px 28px;display:flex;align-items:center;gap:16px}
+.top h1{font:800 1.15rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem}
+.seg{margin-left:auto;display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:36px}
+.seg button[aria-pressed=true]{background:#EEF1EA;color:#12140F}
+.vhead{max-width:1500px;margin:12px auto 8px;padding:0 28px}
+.vhead h2{font:900 1.5rem "Schibsted Grotesk";color:#12140F} [data-theme=dark] .vhead h2{color:#EEF1EA}
+.vhead p{color:#4a5046;max-width:900px} [data-theme=dark] .vhead p{color:#9AA196}
+.stage{max-width:1500px;margin:0 auto;padding:0 28px;display:flex;gap:28px;align-items:flex-start}
+.lbl{font:700 .8rem "Source Sans 3";color:#4a5046;margin-bottom:6px} [data-theme=dark] .lbl{color:#9AA196}
+
+/* app */
+.app{background:var(--bg);color:var(--text);font-family:"Source Sans 3",sans-serif;font-size:15px}
+.phone{width:390px;height:640px;border-radius:30px;border:8px solid #000;overflow:hidden;display:flex;flex-direction:column;position:relative;flex:none}
+.desk{width:1000px;height:600px;border-radius:12px;border:1px solid #9aa196;overflow:hidden;display:flex;flex:none}
+.scroll{flex:1;overflow:hidden}
+.sb{height:22px;flex:none}
+.disp{font-family:"Schibsted Grotesk";font-weight:800;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.logo{width:28px;height:28px;flex:none;display:block}
+.hdr{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.lg{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.lg b{font:800 .98rem "Schibsted Grotesk"} .lg small{color:var(--muted);font-size:.75rem}
+.week{margin-left:auto;display:flex;align-items:center;gap:2px;font:800 .9rem "Schibsted Grotesk"}
+.week button{width:32px;height:44px;border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer}
+.title{padding:14px 16px 4px} .title h3{font:800 1.5rem "Schibsted Grotesk"} .title p{color:var(--muted);font-size:.88rem}
+.sec{font-weight:700;font-size:.84rem;color:var(--muted);padding:14px 16px 6px}
+.rows{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:11px;padding:0 16px;min-height:56px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.av{width:36px;height:36px;border-radius:50%;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font:700 .72rem "Source Sans 3";color:var(--muted);position:relative;flex:none}
+.pos{position:absolute;left:-4px;bottom:-4px;font:800 .55rem "Schibsted Grotesk";padding:1px 3px;border-radius:3px;color:#12140F}
+.nm{flex:1;min-width:0;line-height:1.2} .nm b{font-weight:700} .nm small{display:block;color:var(--muted);font-size:.8rem}
+.pts{font:800 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;width:40px;text-align:right}
+.vd{font:800 .68rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid currentColor;border-radius:4px;padding:3px 6px;width:56px;text-align:center}
+.vd.s{color:var(--good)} .vd.x{color:var(--bad)} .vd.c{color:var(--close)}
+.slot{width:34px;font:800 .7rem "Schibsted Grotesk";color:var(--muted)}
+.call{margin:12px 16px;background:var(--brand);color:var(--on-brand);border-radius:10px;padding:13px 14px}
+.call small{font-weight:700;font-size:.78rem;opacity:.85}
+.call .c1{font:800 1.25rem "Schibsted Grotesk";margin:2px 0 4px}
+.call s{opacity:.6}
+.call .c2{display:flex;justify-content:space-between;font-weight:700;font-size:.88rem;font-variant-numeric:tabular-nums}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:6px;font-weight:700;border:0;width:100%;cursor:pointer;font-size:.95rem;font-family:"Source Sans 3"}
+.btn.p{background:var(--brand);color:var(--on-brand)}
+.btn.o{background:transparent;border:1.5px solid var(--on-brand);color:var(--on-brand);height:36px;width:auto;padding:0 12px;font-size:.85rem}
+.tabs{display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:18px;flex:none}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 2px;font-size:.72rem;font-weight:600;color:var(--muted);position:relative;min-height:50px}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+.tab.on{color:var(--text);font-weight:700}
+.tab.on::before{content:"";position:absolute;top:0;width:26px;height:3px;border-radius:0 0 2px 2px;background:var(--brand-ink)}
+.live{background:var(--brand);color:var(--on-brand);font:800 .62rem "Schibsted Grotesk";padding:2px 5px;border-radius:4px}
+.wbar{height:6px;background:var(--raised);border-radius:3px;overflow:hidden}
+.wbar i{display:block;height:100%;width:71%;background:var(--brand)}
+[data-theme=light] .wbar i{background:var(--brand)}
+
+/* desktop */
+.side{width:210px;background:var(--surface);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:14px 10px;gap:2px;flex:none}
+.side .brand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.nav{display:flex;align-items:center;gap:10px;padding:0 10px;height:40px;border-radius:6px;font-weight:600;color:var(--muted)}
+.nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+.nav.on{background:var(--raised);color:var(--text);font-weight:700;box-shadow:inset 3px 0 0 var(--brand-ink)}
+.league{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.82rem}
+.league b{display:block;font-size:.9rem}
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.cols{flex:1;display:flex;min-height:0}
+.colm{flex:1;overflow:hidden;min-width:0}
+.colr{width:300px;border-left:1px solid var(--line);background:var(--surface);padding:16px;overflow:hidden;flex:none}
+.colr h4{font:800 1.05rem "Schibsted Grotesk"} .colr p{color:var(--muted);font-size:.85rem;margin-top:2px}
+.rng{height:8px;background:var(--raised);border-radius:4px;position:relative;margin:18px 0 6px}
+.rng i{position:absolute;left:22%;right:30%;top:0;bottom:0;background:var(--brand);border-radius:4px}
+.rng b{position:absolute;left:47%;top:-4px;width:2px;height:16px;background:var(--text)}
+.rl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.why{margin-top:14px;font-size:.85rem} .why div{padding:7px 0;border-bottom:1px solid var(--line)}
+.why .u{color:var(--good)} .why .d{color:var(--bad)}
+
+/* A scoreboard strip */
+.strip{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 16px 10px}
+.strip .r{display:flex;align-items:center;gap:8px;font-size:.82rem}
+.strip .sc{font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.strip .r .gap{flex:1}
+.strip .wbar{margin-top:6px}
+.strip .meta{display:flex;justify-content:space-between;font-size:.74rem;color:var(--muted);margin-top:3px}
+
+/* B call bar */
+.hdrb{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+.picker{margin:0 auto;font:800 .95rem "Schibsted Grotesk";display:flex;align-items:center;gap:6px;height:44px}
+.picker span{color:var(--muted);font-weight:700}
+.dock{background:var(--brand);color:var(--on-brand);display:flex;align-items:center;gap:10px;padding:9px 12px 9px 16px;flex:none}
+.dock .t small{font-weight:700;font-size:.72rem;opacity:.85;display:block}
+.dock .t b{font:800 1.02rem "Schibsted Grotesk"}
+.dock .g{margin-left:auto;font:800 .95rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.dock .sw{height:38px;padding:0 14px;border-radius:6px;background:var(--on-brand);color:var(--brand);font-weight:700;border:0}
+
+/* C big title */
+.ctop{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:6px 16px 0}
+.me{width:32px;height:32px;border-radius:50%;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font-size:.7rem;font-weight:700;color:var(--muted)}
+.ctitle{padding:2px 16px 6px} .ctitle h3{font:900 2.1rem "Schibsted Grotesk";letter-spacing:-.02em}
+.ctitle p{color:var(--muted);font-size:.85rem;display:flex;align-items:center;gap:4px}
+.ctitle p b{color:var(--text)}
+.tabs.txt .tab{justify-content:center;font-size:.85rem;padding:14px 0 6px}
+.tabs.txt .tab.on::before{top:auto;bottom:2px}
+
+/* D wristband band */
+.band{background:var(--band);color:var(--band-text);padding:8px 16px 12px}
+.band .h{display:flex;align-items:center;gap:10px}
+.band .h b{font:800 1rem "Schibsted Grotesk"}
+.band .week button{color:var(--band-muted)}
+.band .st{display:flex;gap:18px;margin-top:6px;font-size:.78rem;color:var(--band-muted)}
+.band .st b{color:var(--band-text);font:800 .95rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;display:block}
+.tabs.dk{background:var(--band);border-top:0}
+.tabs.dk .tab{color:var(--band-muted)} .tabs.dk .tab.on{color:var(--band-text)}
+.tabs.dk .tab.on::before{background:var(--brand);width:30px;height:4px}
+.side.dk{background:var(--band);border-right:0;color:var(--band-text)}
+.side.dk .nav{color:var(--band-muted)} .side.dk .nav.on{background:#20241e;color:var(--band-text);box-shadow:inset 3px 0 0 var(--brand)}
+.side.dk .league{border-color:#33382F}
+.calld{margin:12px 16px;background:var(--brand);color:var(--on-brand);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.calld b{font:800 1.05rem "Schibsted Grotesk"} .calld small{display:block;font-weight:700;font-size:.74rem;opacity:.85}
+.calld .btn.o{margin-left:auto}
+
+.grid{max-width:1500px;margin:16px auto;padding:0 28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:18px}
+.card{border-radius:12px;padding:16px;border:1px solid var(--line)}
+.card h2{font:900 1.1rem "Schibsted Grotesk";margin-bottom:2px} .card .why{font-size:.82rem;color:var(--muted);margin-bottom:12px}
+.card .tag{display:inline-block;font:800 .65rem "Schibsted Grotesk";background:var(--text);color:var(--bg);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+.stk{display:flex;flex-direction:column;gap:10px}
+.lab2{font-size:.72rem;color:var(--muted);font-weight:700;margin-bottom:3px}
+.btn.s{background:var(--surface);border:1.5px solid var(--line);color:var(--text)}
+.btn.pr{filter:brightness(.94)}
+.btn.fo{outline:2px solid var(--text);outline-offset:2px}
+.btn.di{background:var(--raised);color:var(--muted);cursor:not-allowed}
+.btn.t{background:none;color:var(--text);text-decoration:underline;text-underline-offset:3px;height:44px;width:auto;padding:0 4px;justify-content:flex-start}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-weight:700;font-size:.84rem}
+.inp{height:46px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);padding:0 12px;font:400 1rem "Source Sans 3";display:flex;align-items:center}
+.inp.ph{color:var(--muted)} .inp.fo{border-color:var(--text);box-shadow:0 0 0 2px var(--text) inset} .inp.er{border-color:var(--bad)}
+.err{color:var(--bad);font-size:.82rem;font-weight:600}
+.chip{font:800 .62rem "Schibsted Grotesk";border-radius:3px;padding:2px 4px;color:#fff;letter-spacing:.02em}
+.opt{border:1px dashed var(--line);border-radius:8px;padding:8px 0 0;margin-top:8px}
+.opt .ot{font:800 .85rem "Schibsted Grotesk";padding:0 12px 6px}
+.opt .ot span{font:400 .8rem "Source Sans 3";color:var(--muted);display:block}
+.sk{background:var(--raised);border-radius:4px;height:12px}
+@keyframes pulse{50%{opacity:.55}} .sk{animation:pulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.sk{animation:none}}
+.empty{text-align:center;padding:26px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.empty b{font:800 1.05rem "Schibsted Grotesk";display:block} .empty p{color:var(--muted);font-size:.88rem;margin:4px 0 12px}
+.banner{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;font-size:.86rem;background:var(--surface);border:1px solid var(--line)}
+.banner.e{border-left:4px solid var(--bad)} .banner.w{border-left:4px solid var(--close)} .banner.i{border-left:4px solid var(--muted)}
+.banner .btn{margin-left:auto;width:auto;height:36px;padding:0 12px;font-size:.85rem}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:16px 16px 0 0;padding:10px 16px 16px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
+.sheet h4{font:800 1.05rem "Schibsted Grotesk";margin-bottom:6px}
+.sheet dl{font-size:.9rem} .sheet dt{font-weight:700;margin-top:8px} .sheet dd{margin:2px 0 0;color:var(--muted)}
+.lsw{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.lsw .it{display:flex;align-items:center;gap:10px;padding:0 12px;min-height:52px;border-bottom:1px solid var(--line)}
+.lsw .it:last-child{border-bottom:0}
+.lsw .it small{display:block;color:var(--muted);font-size:.78rem}
+.need{margin-left:auto;font:800 .62rem "Schibsted Grotesk";color:var(--close);border:1.5px solid currentColor;border-radius:4px;padding:2px 5px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.note{font-size:.82rem;color:var(--muted);padding:8px 16px;display:flex;gap:6px}
+.note a{color:var(--text);font-weight:700;text-decoration:underline}
+.ava{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 .6rem "Schibsted Grotesk";color:#fff;flex:none}
+.sh .r{display:flex}.ts{display:flex;flex-direction:column;line-height:1.05}.ts small{font-size:.7rem;color:var(--muted)}.rt{margin-left:auto;display:flex;align-items:center;gap:6px}.rt b{font:800 1rem 'Schibsted Grotesk'}.sc{font:900 1.2rem 'Schibsted Grotesk';font-variant-numeric:tabular-nums}</style>
+</head>
+<body style="padding-bottom:30px">
+<div class="top"><div><h1>No Huddle · shared parts and states</h1><p>Every screen reuses these. Two items need your decision: team images (U-16) and the wording of "what this number means" (U-05).</p></div>
+<div class="seg" role="group" aria-label="Theme"><button aria-pressed="true" data-t="light">Light</button><button aria-pressed="false" data-t="dark">Dark</button></div></div>
+<div class="app" style="background:var(--bg)"><div class="grid" id="g"></div></div>
+<script>
+const LOGO=`<svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="No Huddle"><title>No Huddle</title><rect width="64" height="64" rx="14" fill="#C8F031"/><path d="M13.49 14.00 L28.49 14.00 L40.92 32.00 L19.51 50.00 L4.51 50.00 L25.92 32.00 Z" fill="#12140F"/><path d="M31.59 14.00 L46.59 14.00 L59.02 32.00 L37.61 50.00 L22.61 50.00 L44.02 32.00 Z" fill="#12140F"/></svg>`;
+const TEAM={"PHI": "#004C54", "PIT": "#101820", "TEN": "#4B92DB", "BUF": "#00338D", "CAR": "#0085CA", "GB": "#203731"};
+const PC={QB:"#FB7185",RB:"#34D399",WR:"#60A5FA",TE:"#FBBF24"};
+const R=[["J. Hurts","PHI","vs WAS · Sun 1:00","21.4","s","QB"],["T. Pollard","TEN","vs JAX · Sun 1:00","11.2","s","RB"],["K. Shakir","BUF","@ NE · Sun 1:00","11.6","c","WR"],["K. Coker","CAR","vs NO · Sun 4:25","8.1","x","WR"]];
+const VD={s:"START",x:"SIT",c:"CLOSE"};
+const av=(n,pos)=>`<div class="av">${n.split(" ")[1].slice(0,2).toUpperCase()}<span class="pos" style="background:${PC[pos]}">${pos}</span></div>`;
+const rowA=([n,t,g,p,v,pos])=>`<div class="row">${av(n,pos)}<div class="nm"><b>${n}</b><small>${t} ${g}</small></div><span class="pts">${p}</span><span class="vd ${v}">${VD[v]}</span></div>`;
+const rowB=([n,t,g,p,v,pos])=>`<div class="row">${av(n,pos)}<div class="nm"><b>${n}</b><small><span class="chip" style="background:${TEAM[t]}">${t}</span> ${g}</small></div><span class="pts">${p}</span><span class="vd ${v}">${VD[v]}</span></div>`;
+const C=[
+ ["Buttons","One primary (Volt) per screen; secondary for the rest; text links for small actions. Every button is at least 44 px tall.",`<div class="stk"><div><div class="lab2">Primary · default, pressed, keyboard focus, disabled</div><div class="stk"><button class="btn p">Fix my lineup</button><button class="btn p pr">Fix my lineup (pressed)</button><button class="btn p fo">Fix my lineup (focus)</button><button class="btn di">Fix my lineup (nothing to fix)</button></div></div><div><div class="lab2">Secondary and text link</div><div class="stk"><button class="btn s">See trade ideas</button><button class="btn t">Swap it in Sleeper ↗</button></div></div></div>`],
+ ["Inputs","Typed text, placeholder and autofill use the theme's text color in both themes, so typed text is always readable.","<div class='stk'><div class='field'><label>Sleeper username</label><div class='inp ph'>e.g. bradyb</div></div><div class='field'><label>Sleeper username</label><div class='inp fo'>bradylipton</div></div><div class='field'><label>Email</label><div class='inp er'>brady@</div><span class='err'>Enter a full email, like name@example.com</span></div></div>","U-14"],
+ ["Team images: pick one","The owner asked for team images. Three ways to show them; all use the same Lineup rows.",`
+  <div class="opt"><div class="ot">A · No team images<span>As today: team in plain text. Cleanest; nothing to license.</span></div><div class="rows">${R.map(rowA).join('')}</div></div>
+  <div class="opt"><div class="ot">B · Team color chips<span>Each NFL team as a small chip in its main color with its code. Scans fast; no logos to license.</span></div><div class="rows">${R.map(rowB).join('')}</div></div>
+  <div class="opt"><div class="ot">C · Chips plus fantasy team pictures<span>B, and the fantasy teams' own pictures from Sleeper or ESPN in the score strip and matchups.</span></div>
+   <div class="sh" style="border:0"><div class="r" style="display:flex;align-items:center;gap:12px;height:40px">${LOGO}<div class="ava" style="background:#7C3AED">BB</div><div class="ts"><small>You</small><span class="sc">88.4</span></div><div class="ava" style="background:#DC2626">GG</div><div class="ts"><small>Gridiron Gurus</small><span class="sc">74.1</span></div><div class="rt"><span class="live">LIVE</span><b>71%</b></div></div></div><div class="rows">${R.slice(0,2).map(rowB).join('')}</div></div>
+  <p class="why" style="margin-top:10px">Not shown: official NFL team logos. They're the NFL's trademarks; a public app needs a license to show them, so they're left out.</p>`,"U-16"],
+ ["Loading","Grey blocks in the shape of the content, so nothing jumps when data arrives. They stop pulsing under reduce-motion.",`<div class="rows">${[0,1,2].map(()=>`<div class="row"><div class="av" style="border:0"></div><div class="nm"><div class="sk" style="width:55%"></div><div class="sk" style="width:35%;margin-top:6px;height:9px"></div></div><div class="sk" style="width:36px"></div><div class="sk" style="width:56px;height:22px"></div></div>`).join('')}</div>`],
+ ["Empty","One sentence and one action.",`<div class="stk"><div class="empty"><b>No moves worth making</b><p>Your lineup already has the best projected starters.</p><button class="btn s" style="width:auto;padding:0 16px;margin:0 auto">See waiver ideas</button></div><div class="empty"><b>Bye week</b><p>Dynasty Bros has no matchup in Week 15. The strip shows your projected total alone.</p></div></div>`],
+ ["Error, stale and offline","What failed, a Retry, and the last data stays on screen. Old data says when it's from.",`<div class="stk"><div class="banner e"><span><b>Couldn't refresh from Sleeper.</b> Showing your 10:42 am data.</span><button class="btn s">Retry</button></div><div class="banner i"><span>As of 10:42 am · pull down to refresh</span></div><div class="banner w"><span><b>You're offline.</b> Showing what's on screen; scores won't update.</span></div><div class="banner e"><span><b>ESPN sign-in expired</b> for Big Dawgs.</span><button class="btn s">Reconnect ESPN</button></div></div>`,"U-11 · ADR-099/100"],
+ ["Rules we can't score","Shown under the projection when a league uses scoring rules the app doesn't count.",`<div class="rows"><div class="row">${av("K. Shakir","WR")}<div class="nm"><b>K. Shakir</b><small>BUF @ NE · Sun 1:00</small></div><span class="pts">11.6</span><span class="vd c">CLOSE</span></div></div><div class="note">ⓘ <span>2 of your league's scoring rules aren't counted (special-teams fumbles). <a>Which ones</a></span></div>`,"U-03"],
+ ["League switcher","In More (phone) and the sidebar (desktop). A league that needs a new sign-in is marked.",`<div class="lsw"><div class="it"><span class="dot"></span><div><b>Dynasty Bros</b><small>Sleeper · synced 3m ago</small></div></div><div class="it"><span class="dot" style="background:var(--close)"></span><div><b>Big Dawgs</b><small>ESPN · last synced Tue</small></div><span class="need">SIGN IN</span></div><div class="it"><span class="dot"></span><div><b>Work League</b><small>Sleeper · synced 3m ago</small></div></div></div>`,"P-22"],
+ ["What this number means: pick wording","Opens from any projection (tap the number). Same facts, two tones.",`
+  <div class="opt"><div class="ot">A · Short and plain</div><div class="sheet"><div class="grab"></div><h4>11.6 points: what it means</h4><dl><dt>Projection</dt><dd>Our best guess for his points this week.</dd><dt>Range 6.0 to 17.9</dt><dd>8 times in 10, he lands in this range.</dd><dt>Why</dt><dd>The arrows show what moved it from his usual.</dd><dt>Frozen at kickoff</dt><dd>Once his game starts, the projection stops changing so you can compare it with what happened.</dd></dl></div></div>
+  <div class="opt"><div class="ot">B · Conversational</div><div class="sheet"><div class="grab"></div><h4>How to read 11.6</h4><dl><dt>We expect about 11.6 points from Shakir.</dt><dd>That's a middle guess, not a promise.</dd><dt>Most weeks like this end between 6.0 and 17.9.</dt><dd>A bad week could be lower and a great one higher, but that's rare: about 2 weeks in 10.</dd><dt>The arrows are the reasons.</dt><dd>Up arrows pushed it above his usual, down arrows pulled it below.</dd><dt>At kickoff we stop changing it,</dt><dd>so the Accuracy page can fairly check how close we were.</dd></dl></div></div>`,"U-05"],
+];
+document.getElementById('g').innerHTML=C.map(([h,w,b,tag])=>`<section class="card" style="background:var(--bg)"><h2>${h}${tag?`<span class="tag">${tag}</span>`:''}</h2><div class="why">${w}</div>${b}</section>`).join('');
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{document.documentElement.dataset.theme=b.dataset.t;document.querySelectorAll('.seg button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+if(new URLSearchParams(location.search).get('m')==='dark') document.querySelector('.seg [data-t=dark]').click();
+</script>
+</body>
+</html>

@@ -43,7 +43,7 @@ export function SleeperStep({ onDone }: { onDone: (offer: Offer) => void }) {
   return (
     <>
       <StepTitle step={1} title="Connect Sleeper">
-        Your Sleeper username is all we need. Sunday War Room only reads your leagues and never
+        Your Sleeper username is all we need. No Huddle only reads your leagues and never
         changes anything.
       </StepTitle>
       <form
@@ -69,7 +69,7 @@ export function SleeperStep({ onDone }: { onDone: (offer: Offer) => void }) {
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           placeholder="your_sleeper_name"
-          className="min-h-12 rounded-[14px] bg-raised px-4 text-base outline-none ring-accent/50 placeholder:text-ink-faint focus:ring-2"
+          className="min-h-12 rounded-md border border-line bg-raised px-4 text-base placeholder:text-ink-lo"
         />
         <PrimaryButton type="submit" disabled={waiting || !username.trim()}>
           {waiting ? (

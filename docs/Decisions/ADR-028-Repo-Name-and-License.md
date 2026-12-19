@@ -12,7 +12,9 @@ status: accepted
 ## Context
 The public GitHub repo ([ADR-021](ADR-021-GitHub-CICD.md)) needs a name and a license. A public repo with no license is readable but not reusable. A free v1 may later gain a paid tier ([ADR-011](ADR-011-Monetization.md)).
 
-## Options considered — "someone copies FFCC and launches a $5/month clone"
+## Options considered
+On the same example: "someone copies FFCC and launches a $5/month clone"
+
 | | **All rights reserved** | MIT | AGPL-3.0 |
 |---|---|---|---|
 | Code readable on GitHub | ✅ | ✅ | ✅ |

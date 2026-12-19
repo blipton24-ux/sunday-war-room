@@ -9,7 +9,9 @@ status: accepted
 ## Context
 Sunday War Room is two services: **web** (Next.js, draws screens, owns sign-in) and **api** (FastAPI, data and math). The API answers only requests carrying a short-lived signed token ("this is user 7, valid 15 minutes") that only the web server can create, because it holds the shared secret ([ADR-017](ADR-017-Auth-AuthJS.md), built in P1 step 4). The question is who carries that token to the API.
 
-## Options considered — Jordan opens the Week 10 matchup
+## Options considered
+On the same example: Jordan opens the Week 10 matchup.
+
 ```
 A Through the web server:  browser --GET /api/v1/leagues/7/matchup (session cookie)--> Next.js
                            Next.js --adds token--> FastAPI --> JSON --> Next.js --> browser

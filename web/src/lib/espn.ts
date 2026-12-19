@@ -148,7 +148,7 @@ export function cookieSteps(browser: BrowserKind): string[] {
 
 /** Shown before any cookie is pasted: what we keep, why, and how to undo it. */
 export const COOKIE_CONSENT =
-  "These two values work like a password for your ESPN fantasy account. Sunday War Room saves them encrypted, uses them only to read your leagues, and never changes anything on ESPN. They stop working if you sign out of ESPN or change your ESPN password. You can delete them any time in Settings.";
+  "These two values work like a password for your ESPN fantasy account. No Huddle saves them encrypted, uses them only to read your leagues, and never changes anything on ESPN. They stop working if you sign out of ESPN or change your ESPN password. You can delete them any time in Settings.";
 
 /** The link people are emailed to finish connecting on a computer. */
 export function espnConnectPath(): string {

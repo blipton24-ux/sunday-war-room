@@ -5,12 +5,13 @@ tags: [build-plan]
 ---
 # Phases 2–8 — outline
 
+## Purpose
 Each phase gets its own detailed plan, owner decisions and build after the previous phase is done ([ADR-026](../Decisions/ADR-026-Execution-Order.md)). Order after P2: [ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), amended by [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md). (The file keeps its old name so existing links still work.)
 
 ## P2 — Waivers, trades, live game day
 Built 2026-11-10: [P2 Build Plan](P2-Build-Plan.md). Push alerts moved to P8 and model upgrades to P4.
 
-## P3 — ESPN (next)
+## P3 — ESPN
 Decided and planned: [P3 Build Plan](P3-Build-Plan.md) ([ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md) access, [ADR-052](../Decisions/ADR-052-Credential-Encryption.md) encryption, [ADR-053](../Decisions/ADR-053-ESPN-Client-Own-Code.md) client). Yahoo moved to P7 ([ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)). Every P2 feature (waivers, trades, live) must work on the owner's ESPN league.
 
 ## P4 — Improved model projections
@@ -24,6 +25,7 @@ Decided and planned, restarted 2026-11-14: [P4 Build Plan](P4-Build-Plan.md) ([A
 - **Strategy tendencies** (new scope): decide what a manager's tendencies are measured from, where badges and nudges appear, and whether anything is reused from earlier projects (ADR-002).
 
 ## P6 — UI/UX overhaul
+Runs before P5 ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)), phone-first; every screen goes through [the loop](../Process.md).
 - Decide the scope: which screens change, navigation for the features P3–P5 added, design-system cleanup. Any change to the flat Sunday War Room look ([ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md)) is an owner decision.
 - Open UI rows in the [Improvement Backlog](Improvement-Backlog.md) are the starting list.
 - Accessibility stays at WCAG 2.1 AA ([ADR-041](../Decisions/ADR-041-Accessibility-Standard.md)); E2E tests updated with the screens.

@@ -375,7 +375,10 @@ async def lineup_view(
     week: int | None,
     *,
     preview: bool = False,
+    with_outlook: bool = True,
 ) -> LineupOut:
+    """`with_outlook=False` skips the opponent's week and the win chances (Home doesn't show
+    them)."""
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
     entries = _slot_order(league, await _roster(db, my_id, week))
@@ -411,11 +414,15 @@ async def lineup_view(
 
     # Win chance now vs with the optimal lineup, against this week's opponent.
     opp_lines: list[PlayerLine] = []
-    row = await db.scalar(
-        select(Matchup).where(
-            Matchup.league_id == league.id,
-            Matchup.week == week,
-            (Matchup.home_team_id == my_id) | (Matchup.away_team_id == my_id),
+    row = (
+        None
+        if not with_outlook
+        else await db.scalar(
+            select(Matchup).where(
+                Matchup.league_id == league.id,
+                Matchup.week == week,
+                (Matchup.home_team_id == my_id) | (Matchup.away_team_id == my_id),
+            )
         )
     )
     if row is not None:
@@ -531,7 +538,7 @@ async def player_projection_view(
                     PlayerWeekStats.week < week,
                 )
                 .order_by(PlayerWeekStats.week.desc())
-                .limit(4)
+                .limit(5)  # the last 5 games, as the player sheet shows them (ADR-128)
             )
         ).all()
         if rows:

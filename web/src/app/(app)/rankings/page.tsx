@@ -142,7 +142,7 @@ function RankRow({ row, rank, mixed, ros }: { row: Row; rank: number; mixed: boo
   const p = row.player;
   const owner = row.is_mine ? "Your team" : (row.team_name ?? "Free agent");
   return (
-    <li className="flex items-center gap-3 rounded-[1.25rem] bg-raised py-2 pl-2 pr-3.5">
+    <li className="flex items-center gap-3 rounded-[10px] bg-raised py-2 pl-2 pr-3.5">
       <span className="nums w-7 shrink-0 text-center text-sm font-bold text-ink-lo">{rank}</span>
       <PlayerAvatar name={p.name} team={p.nfl_team} position={p.position} imageUrl={p.headshot_url} size={36} />
       <div className="min-w-0 flex-1">

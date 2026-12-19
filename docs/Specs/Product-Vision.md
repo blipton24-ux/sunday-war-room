@@ -5,7 +5,7 @@ tags: [spec, product]
 ---
 # Product Vision
 
-## One line
+## Purpose
 **Sunday War Room is the Sunday command center for fantasy football managers:** connect your leagues once, and get clear, explainable start/sit calls, matchup odds, pickups, trades, live game-day tracking and an assistant that answers with your real data.
 
 ## Who it's for

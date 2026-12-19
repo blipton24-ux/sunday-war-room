@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle · brand color candidates</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800;900&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EEF0EA; --surface:#FFFFFF; --raised:#F6F7F3; --line:#D8DCD3;
+    --text:#12140F; --muted:#5B6157;
+    --good:#0B7A3E; --bad:#C2261B; --close:#A15C00;
+  }
+  body.dark{
+    --bg:#101210; --surface:#1B1E1A; --raised:#252923; --line:#33382F;
+    --text:#EEF1EA; --muted:#9AA196;
+    --good:#4CD486; --bad:#FF7A6B; --close:#F2B445;
+  }
+  *{box-sizing:border-box;margin:0}
+  body{font-family:"Source Sans 3",sans-serif;background:var(--bg);color:var(--text);padding:28px 20px 48px;transition:background .2s}
+  .top{max-width:1720px;margin:0 auto 22px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-family:"Schibsted Grotesk",sans-serif;font-weight:800;font-size:1.6rem;letter-spacing:-0.01em}
+  .top p{color:var(--muted);max-width:640px;margin-top:4px;line-height:1.45}
+  button.toggle{font:600 0.95rem "Source Sans 3";padding:10px 16px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;min-height:44px}
+  .row{max-width:1720px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:28px}
+  .cand h2{font-family:"Schibsted Grotesk";font-weight:800;font-size:1.15rem;display:flex;align-items:center;gap:10px;margin-bottom:4px}
+  .sw{width:22px;height:22px;border-radius:5px;background:var(--brand);border:1px solid var(--line)}
+  .cand .note{color:var(--muted);font-size:.92rem;margin-bottom:12px;min-height:2.6em}
+  .phone{width:100%;max-width:360px;height:660px;border-radius:28px;border:8px solid #0b0c0a;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .hdr{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--line)}
+  .mark{width:30px;height:30px;border-radius:7px;background:var(--brand);display:grid;place-items:center;font:900 .78rem "Schibsted Grotesk";color:var(--on-brand);letter-spacing:-.02em}
+  .lg{font:700 .98rem "Source Sans 3";line-height:1.1}
+  .lg small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+  .wk{margin-left:auto;font:600 .9rem "Source Sans 3";display:flex;gap:10px;align-items:center;color:var(--muted)}
+  .wk b{color:var(--text)}
+  .body{flex:1;overflow:hidden;padding:14px}
+  .title{font:800 1.55rem "Schibsted Grotesk";letter-spacing:-.01em}
+  .sub{color:var(--muted);font-size:.9rem;margin:2px 0 12px}
+  .call{background:var(--brand);color:var(--on-brand);border-radius:10px;padding:14px;margin-bottom:14px}
+  .call .k{font:700 .8rem "Source Sans 3";opacity:.8}
+  .call .v{font:900 1.35rem "Schibsted Grotesk";letter-spacing:-.01em;margin:2px 0 8px;line-height:1.15}
+  .call .v s{opacity:.6}
+  .call .meta{display:flex;justify-content:space-between;font:600 .9rem "Source Sans 3";font-variant-numeric:tabular-nums}
+  .sec{font:700 .85rem "Source Sans 3";color:var(--muted);margin:4px 0 6px}
+  .pl{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .av{width:36px;height:36px;border-radius:50%;background:var(--raised);border:1px solid var(--line);display:grid;place-items:center;font:700 .75rem "Source Sans 3";color:var(--muted);position:relative;flex:none}
+  .pos{position:absolute;left:-4px;bottom:-4px;font:700 .58rem "Source Sans 3";padding:1px 4px;border-radius:3px;color:#fff}
+  .nm{flex:1;min-width:0}
+  .nm b{display:block;font-weight:700;font-size:.98rem}
+  .nm span{color:var(--muted);font-size:.8rem}
+  .pts{font:700 1rem "Source Sans 3";font-variant-numeric:tabular-nums;text-align:right;width:44px}
+  .vd{font:800 .72rem "Schibsted Grotesk";letter-spacing:.02em;width:58px;text-align:center;padding:4px 0;border-radius:4px;border:1.5px solid currentColor}
+  .vd.s{color:var(--good)} .vd.x{color:var(--bad)} .vd.c{color:var(--close)}
+  .btn{display:block;width:100%;margin-top:14px;min-height:46px;border:0;border-radius:6px;background:var(--brand);color:var(--on-brand);font:700 1rem "Source Sans 3"}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--surface);padding:6px 4px 14px}
+  .tab{text-align:center;font:600 .72rem "Source Sans 3";color:var(--muted);padding-top:6px}
+  .tab i{display:block;width:22px;height:4px;border-radius:2px;margin:0 auto 7px;background:transparent}
+  .tab.on{color:var(--text)} .tab.on i{background:var(--brand-line)}
+  .contrast{font-size:.82rem;color:var(--muted);margin-top:10px;max-width:360px;line-height:1.4}
+</style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <h1>No Huddle · which color is ours?</h1>
+      <p>Same Week 15 lineup screen in seven looks: today's app, the first proposal, and five new brand colors. The brand color appears only in the logo, the call card, the main button and the active tab. Everything else stays neutral, and green/red/amber mean Start/Sit/Close.</p>
+    </div>
+    <button class="toggle" onclick="document.body.classList.toggle('dark')">Switch light / dark</button>
+  </div>
+  <div class="row" id="row"></div>
+
+<script>
+const cands=[
+  {name:"Today's look (bronze)",hex:"#E6B95C",dark:"#E6B95C",on:"#0b1016",onDark:"#0b1016",line:"#B8862A",lineDark:"#E6B95C",
+   note:"Sunday War Room as it is now: bronze on dark navy, Archivo-style type. For comparison.",
+   pal:{bg:"#0b1016",surface:"#141e28",raised:"#1a2733",line:"#243341",text:"#efe8da",muted:"#8a97a5"},
+   palLight:{bg:"#f3ede0",surface:"#fbf7ee",raised:"#efe6d4",line:"#ddd2bd",text:"#1d2430",muted:"#5c6a78"}},
+  {name:"Ultramarine (first proposal)",hex:"#2A36E0",dark:"#8E97FF",on:"#FFFFFF",onDark:"#101210",line:"#2A36E0",lineDark:"#8E97FF",
+   note:"The first Wristband proposal: calm 'call ink' blue on laminate and graphite."},
+  {name:"Volt",hex:"#C8F031",dark:"#C8F031",on:"#12140F",onDark:"#12140F",line:"#7FA316",lineDark:"#C8F031",
+   note:"Cleat and glove yellow-green. Sporty, electric, owned by no fantasy app."},
+  {name:"Blitz orange",hex:"#FF5A1F",dark:"#FF6A33",on:"#12140F",onDark:"#12140F",line:"#E04A12",lineDark:"#FF6A33",
+   note:"Pylon and play-clock orange. Warm and urgent. Close call would move off amber.", close:"#6B4FD8", closeDark:"#B3A2FF"},
+  {name:"Lime",hex:"#A3E635",dark:"#A3E635",on:"#12140F",onDark:"#12140F",line:"#5E8F12",lineDark:"#A3E635",
+   note:"Softer cousin of Volt: still sporty and fresh, easier on the eyes."},
+  {name:"Copper",hex:"#D9733B",dark:"#E8844C",on:"#12140F",onDark:"#12140F",line:"#B4561F",lineDark:"#E8844C",
+   note:"Trophy copper: a richer, more premium orange. Close call moves to purple.", close:"#6B4FD8", closeDark:"#B3A2FF"},
+  {name:"Jersey teal",hex:"#00A6A6",dark:"#14B8B8",on:"#0B1414",onDark:"#0B1414",line:"#00807F",lineDark:"#14B8B8",
+   note:"Deep jersey teal (Jaguars, Dolphins). Darker than Sleeper's cyan, but in its neighborhood."}
+];
+const players=[
+  ["QB","#fb7185","J. Hurts","PHI vs WAS",21.4,"START","s"],
+  ["RB","#34d399","J. Warren","PIT @ CLE",14.8,"START","s"],
+  ["WR","#60a5fa","K. Coker","CAR vs NO",8.1,"SIT","x"],
+  ["WR","#60a5fa","K. Shakir","BUF @ NE",11.6,"CLOSE","c"],
+  ["TE","#fbbf24","T. Kraft","GB vs CHI",9.7,"START","s"],
+];
+const row=document.getElementById('row');
+cands.forEach(c=>{
+  const d=document.createElement('div');d.className='cand';
+  d.innerHTML=`<h2><span class="sw"></span>${c.name} <span style="font:600 .85rem 'Source Sans 3';color:var(--muted)">${c.hex}</span></h2>
+  <div class="note">${c.note}</div>
+  <div class="phone">
+    <div class="hdr"><div class="mark">NH</div><div class="lg">Dynasty Bros<small>synced 3m ago</small></div><div class="wk">‹ <b>Week 15</b> ›</div></div>
+    <div class="body">
+      <div class="title">Lineup</div><div class="sub">Kickoff in 2h 14m · 71% to win</div>
+      <div class="call"><div class="k">The call</div><div class="v">Start Shakir, sit <s>Coker</s></div><div class="meta"><span>+3.5 pts</span><span>71% → 76% to win</span></div></div>
+      <div class="sec">Starters</div>
+      ${players.map(p=>`<div class="pl"><div class="av">${p[2].split(' ')[1].slice(0,2).toUpperCase()}<span class="pos" style="background:${p[1]}">${p[0]}</span></div><div class="nm"><b>${p[2]}</b><span>${p[3]}</span></div><div class="pts">${p[4].toFixed(1)}</div><div class="vd ${p[6]}">${p[5]}</div></div>`).join('')}
+      <button class="btn">Make the swap in Sleeper</button>
+    </div>
+    <div class="tabs"><div class="tab"><i></i>Home</div><div class="tab on"><i></i>Lineup</div><div class="tab"><i></i>Matchup</div><div class="tab"><i></i>More</div></div>
+  </div>`;
+  const set=()=>{const dk=document.body.classList.contains('dark');
+    d.style.setProperty('--brand',dk?c.dark:c.hex);d.style.setProperty('--on-brand',dk?c.onDark:c.on);
+    d.style.setProperty('--brand-line',dk?c.lineDark:c.line);
+    if(c.close){d.style.setProperty('--close',dk?c.closeDark:c.close)}
+    const pal=dk?c.pal:c.palLight; ['bg','surface','raised','line','text','muted'].forEach(k=>{ if(pal) d.style.setProperty('--'+k,pal[k]); else d.style.removeProperty('--'+k);});
+    if(pal){d.querySelector('.phone').style.background=pal.bg; d.querySelector('.phone').style.color=pal.text;} else {d.querySelector('.phone').style.background='';d.querySelector('.phone').style.color='';} };
+  set(); new MutationObserver(set).observe(document.body,{attributes:true});
+  row.appendChild(d);
+});
+</script>
+</body>
+</html>

@@ -251,6 +251,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Home
+         * @description Home across every league the user follows: gauges, swaps, questionable players, the best
+         *     waiver add and trade idea (1+ point a week), this week's news and last week's recap
+         *     (ADR-118 to ADR-122).
+         */
+        get: operations["get_home"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leagues/{league_id}/matchup": {
         parameters: {
             query?: never;
@@ -572,6 +594,112 @@ export interface components {
             opponent: string | null;
             /** Points */
             points: number;
+        };
+        /**
+         * HomeGauges
+         * @description The three gauges (ADR-120, ADR-121).
+         */
+        HomeGauges: {
+            /** Lineup Best */
+            lineup_best: number | null;
+            /** Lineup Slots */
+            lineup_slots: number;
+            /** Strength Rank */
+            strength_rank: number | null;
+            /** Teams */
+            teams: number;
+            /** Wins */
+            wins: number;
+            /** Losses */
+            losses: number;
+            /** Ties */
+            ties: number;
+            /** Place */
+            place: number;
+            /** Playoff Teams */
+            playoff_teams: number | null;
+        };
+        /** HomeLeague */
+        HomeLeague: {
+            /** League Id */
+            league_id: number;
+            /** Name */
+            name: string;
+            /** Week */
+            week: number | null;
+            /** Problem */
+            problem?: string | null;
+            /** Problem Detail */
+            problem_detail?: string | null;
+            gauges?: components["schemas"]["HomeGauges"] | null;
+            /**
+             * Swaps
+             * @default []
+             */
+            swaps: components["schemas"]["SwapOut"][];
+            /**
+             * Questionable
+             * @default []
+             */
+            questionable: components["schemas"]["QuestionablePlanOut"][];
+            waiver?: components["schemas"]["WaiverPlayer"] | null;
+            trade?: components["schemas"]["TradeIdeaOut"] | null;
+            /**
+             * News
+             * @default []
+             */
+            news: components["schemas"]["HomeNewsItem"][];
+            recap?: components["schemas"]["HomeRecap"] | null;
+            /**
+             * Due Today
+             * @default false
+             */
+            due_today: boolean;
+        };
+        /** HomeNewsItem */
+        HomeNewsItem: {
+            player: components["schemas"]["PlayerRef"];
+            /** Headline */
+            headline: string;
+            /**
+             * Published
+             * Format: date-time
+             */
+            published: string;
+        };
+        /**
+         * HomeOut
+         * @description Home across every league (ADR-118 to ADR-122).
+         */
+        HomeOut: {
+            /** Recap Day */
+            recap_day: boolean;
+            /** Leagues */
+            leagues: components["schemas"]["HomeLeague"][];
+        };
+        /**
+         * HomeRecap
+         * @description Last week (ADR-122): the result and the best call, else the top scorer.
+         */
+        HomeRecap: {
+            /** Week */
+            week: number;
+            /** My Score */
+            my_score: number;
+            /** Opponent Score */
+            opponent_score: number;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "won" | "lost" | "tied";
+            call_started: components["schemas"]["PlayerRef"] | null;
+            call_over: components["schemas"]["PlayerRef"] | null;
+            /** Call Gain */
+            call_gain: number | null;
+            top_player: components["schemas"]["PlayerRef"] | null;
+            /** Top Points */
+            top_points: number | null;
         };
         /** JobAccepted */
         JobAccepted: {
@@ -2094,6 +2222,71 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Missing, invalid or expired token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not found (also returned for another user's league) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not ready yet (e.g. first sync unfinished, or no team chosen) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Rate limited */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_home: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
                 };
             };
             /** @description Missing, invalid or expired token */

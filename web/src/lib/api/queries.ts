@@ -13,6 +13,7 @@ export const browserApi = createApiClient({ baseUrl: "" });
 
 export const keys = {
   me: ["me"] as const,
+  home: ["home"] as const,
   leagues: ["leagues"] as const,
   teams: (leagueId: number) => ["teams", leagueId] as const,
   matchup: (leagueId: number, week: number) => ["matchup", leagueId, week] as const,
@@ -78,6 +79,15 @@ export function useWaivers(leagueId: number | null, horizon: WaiverHorizon) {
           params: { path: { league_id: leagueId! }, query: { horizon } },
         }),
       ),
+  });
+}
+
+/** Home across every league the user follows (ADR-118 to ADR-122). */
+export function useHome() {
+  return useQuery({
+    queryKey: keys.home,
+    staleTime: 2 * 60_000, // one request covers every league; changes invalidate it
+    queryFn: () => unwrap(browserApi.GET("/api/v1/home")),
   });
 }
 
@@ -183,8 +193,8 @@ export function useJob(jobId: string | null) {
     enabled: jobId != null,
     queryFn: () =>
       unwrap(browserApi.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId! } } })),
-    refetchInterval: (q) =>
-      q.state.data?.status === "done" || q.state.data?.status === "failed" ? false : 1000,
+    // Stop once the job ends, or once looking it up fails (the screen shows that as failed).
+    refetchInterval: (q) => (q.state.status === "error" || isFinished(q.state.data) ? false : 1000),
   });
 }
 
@@ -246,7 +256,7 @@ export function useFollowLeague() {
           body: { platform, external_id: externalId },
         }),
       ),
-    onSuccess: () => qc.invalidateQueries({ queryKey: keys.leagues }),
+    onSuccess: () => qc.invalidateQueries(), // a new league reaches every screen, Home too
   });
 }
 

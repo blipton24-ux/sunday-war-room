@@ -2,22 +2,22 @@ import type { MetadataRoute } from "next";
 
 /**
  * Web app manifest (ADR-010): what makes the site installable to the home screen.
- * Served at /manifest.webmanifest. Colors match the dark theme's base surface (ADR-024) so
- * the splash screen doesn't flash a different color before the app paints.
+ * Served at /manifest.webmanifest. The splash uses the graphite background (DESIGN.md) with
+ * the Volt icon; a manifest takes one color, and the app itself follows the phone's theme.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Sunday War Room",
-    short_name: "War Room",
+    name: "No Huddle",
+    short_name: "No Huddle",
     description:
-      "Your fantasy football war room: start/sit calls, matchup odds and projections that explain themselves.",
+      "Fast, sure fantasy football calls: start/sit, matchup odds and projections that explain themselves.",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#0b1016",
-    theme_color: "#0b1016",
+    background_color: "#101210",
+    theme_color: "#101210",
     categories: ["sports"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

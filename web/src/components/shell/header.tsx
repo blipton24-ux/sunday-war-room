@@ -1,162 +1,195 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronLeft, ChevronRight, Moon, RefreshCw, Sun } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
-import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
+import { gameState } from "@/components/matchup";
 import { useToast } from "@/components/ui/toast";
+import type { Schemas } from "@/lib/api/client";
 import { isApiError } from "@/lib/api/client";
-import { isFinished, useJob, useRefreshLeague } from "@/lib/api/queries";
-import { authClient } from "@/lib/auth-client";
+import {
+  isFinished,
+  useJob,
+  useMatchup,
+  useRefreshLeague,
+} from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
-import { timeAgo } from "@/lib/format";
+import { f1, pct } from "@/lib/format";
 
-import { Logo, Wordmark } from "./logo";
+import { Logo } from "./logo";
 
-export function Header() {
+/**
+ * The score strip on top of every screen (ADR-112): logo, your score and your opponent's, a
+ * LIVE / FINAL / PROJ tag, the win chance and a thin Volt win bar. Before games start it shows
+ * projected totals. On a phone it sits under the status bar; on desktop it spans the top of the
+ * main area, next to the sidebar.
+ */
+export function ScoreStrip() {
+  const { leagueId, week } = useLeague();
+  const matchup = useMatchup(leagueId, week);
+  const hasRoster = (matchup.data?.me.starters.length ?? 0) > 0;
   return (
-    <header className="sticky top-0 z-40 border-b border-accent/20 bg-base pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex max-w-5xl items-center gap-1.5 px-3 py-2.5 sm:gap-3 sm:px-4">
-        <Link href="/" aria-label="Home" className="grid size-11 shrink-0 place-items-center">
-          <Logo size={40} className="rounded-xl" />
+    <header className="sticky top-0 z-40 border-b border-line bg-raised pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3.5 px-4 lg:px-8">
+        <Link
+          href="/"
+          aria-label="No Huddle, home"
+          className="grid size-11 shrink-0 place-items-center lg:hidden"
+        >
+          <Logo size={28} />
         </Link>
-        <span className="hidden md:block">
-          <Wordmark />
-        </span>
-        <span className="hidden h-7 w-px bg-line-strong md:block" />
-        <LeagueMenu />
-        <span className="flex-1" />
-        <WeekStepper />
-        <RefreshButton />
-        <ThemeToggle />
+        {/* A week with no roster yet (a future week) is not a bye: show nothing (QA ISSUE-001). */}
+        {hasRoster ? <Scores m={matchup.data!} /> : <span className="h-8 flex-1" aria-hidden />}
       </div>
+      {hasRoster && matchup.data?.outlook && (
+        <WinBar
+          chance={matchup.data.outlook.win_probability}
+          label={`${pct(matchup.data.outlook.win_probability)} chance to win`}
+        />
+      )}
     </header>
   );
 }
 
-function useNow(intervalMs = 30_000): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), intervalMs);
-    return () => clearInterval(id);
-  }, [intervalMs]);
-  return now;
+function Scores({ m }: { m: Schemas["MatchupOut"] }) {
+  const state = gameState(m);
+  const scored =
+    state != null || (m.me.score ?? 0) > 0 || (m.opponent?.score ?? 0) > 0;
+  const mine = scored ? m.me.score : m.me.projected_total;
+  const theirs = scored ? m.opponent?.score : m.opponent?.projected_total;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3.5">
+      <Side label="You" value={mine} />
+      {m.opponent ? (
+        <Side label={m.opponent.name} value={theirs} />
+      ) : (
+        <span className="text-sm text-ink-lo">Bye week</span>
+      )}
+      <span className="ml-auto flex shrink-0 items-center gap-2 text-[0.78rem] text-ink-lo">
+        <StateTag state={state} projected={!scored} />
+        {m.outlook && (
+          <>
+            <b className="stat text-base text-ink">
+              {pct(m.outlook.win_probability)}
+            </b>
+            <span className="hidden sm:inline">to win</span>
+          </>
+        )}
+      </span>
+    </div>
+  );
 }
 
-function LeagueMenu() {
-  const { leagues, league, setLeagueId, isLoading } = useLeague();
-  const router = useRouter();
-  const now = useNow();
-  const syncing = league?.sync_status === "queued" || league?.sync_status === "running";
-  const stale =
-    !league?.last_synced_at || now.getTime() - new Date(league.last_synced_at).getTime() > 2 * 3600_000;
-
-  async function signOut() {
-    await authClient.signOut();
-    router.replace("/sign-in");
-    router.refresh();
-  }
-
-  if (isLoading && !league) {
-    // Neutral placeholder: never flash "No league · synced never" while leagues load.
-    return <span aria-hidden className="h-9 w-32 animate-pulse rounded-xl bg-raised" />;
-  }
-
+function Side({
+  label,
+  value,
+}: {
+  label: string;
+  value: number | null | undefined;
+}) {
   return (
-    <Menu>
-      <MenuTrigger className="flex min-h-11 min-w-0 flex-col items-start justify-center overflow-hidden rounded-xl px-2 py-1 text-left leading-tight hover:bg-raised">
-        <b className="flex w-full min-w-0 items-center gap-1 text-[0.95rem] font-bold sm:max-w-xs">
-          <span className="truncate">{league?.name ?? "No league"}</span>
-          <ChevronDown className="size-4 shrink-0 text-ink-lo" aria-hidden />
-        </b>
-        <small className="flex w-full min-w-0 items-center gap-1.5 whitespace-nowrap text-[0.72rem] text-ink-lo">
-          <i
-            className={cn(
-              "size-1.5 shrink-0 rounded-full",
-              syncing ? "animate-live bg-accent" : stale ? "bg-warn" : "bg-good",
-            )}
-          />
-          <span className="truncate">
-            {syncing ? "syncing…" : `synced ${timeAgo(league?.last_synced_at, now)}`}
-          </span>
-        </small>
-      </MenuTrigger>
-      <MenuContent>
-        {leagues.map((l) => (
-          <MenuItem key={l.id} active={l.id === league?.id} onSelect={() => setLeagueId(l.id)}>
-            <span className="truncate">{l.name}</span>
-            {l.id === league?.id && <span aria-hidden>●</span>}
-          </MenuItem>
-        ))}
-        <MenuSeparator />
-        <MenuItem className="text-accent" onSelect={() => router.push("/onboarding")}>
-          + Connect a league
-        </MenuItem>
-        <MenuItem onSelect={() => router.push("/settings")}>Settings</MenuItem>
-        <MenuItem onSelect={signOut}>Sign out</MenuItem>
-      </MenuContent>
-    </Menu>
+    <div className="flex min-w-0 flex-col leading-tight">
+      <small className="max-w-28 truncate text-[0.7rem] text-ink-lo sm:max-w-48">
+        {label}
+      </small>
+      <span className="stat text-[1.2rem]">{f1(value)}</span>
+    </div>
+  );
+}
+
+/** LIVE and FINAL from the games; PROJ before anything has been scored. Words, never color alone. */
+function StateTag({
+  state,
+  projected,
+}: {
+  state: "live" | "final" | null;
+  projected: boolean;
+}) {
+  if (state === "live")
+    return (
+      <span className="rounded-sm bg-brand px-1.5 py-px font-display text-[0.62rem] font-extrabold text-on-brand">
+        LIVE
+      </span>
+    );
+  const word = state === "final" ? "FINAL" : projected ? "PROJ" : null;
+  if (!word) return null;
+  return (
+    <span className="rounded-sm border-[1.5px] border-current px-1 font-display text-[0.58rem] font-extrabold">
+      {word}
+    </span>
+  );
+}
+
+function WinBar({ chance, label }: { chance: number; label: string }) {
+  return (
+    <div className="mx-auto max-w-[1600px] px-4 pb-2 lg:px-8">
+      <div
+        role="img"
+        aria-label={label}
+        className="h-[5px] overflow-hidden rounded-full bg-overlay"
+      >
+        <div
+          className="h-full bg-brand"
+          style={{ width: `${Math.round(chance * 100)}%` }}
+        />
+      </div>
+    </div>
   );
 }
 
 /**
- * Previous / this week / next week. On a phone each control is a 44 px touch target (UI spec),
- * with the visible circles kept small and the hit boxes overlapping a little; on a laptop it
- * is the compact pill.
+ * Previous / this week / next week, beside each page title (ADR-112). Each arrow is a 44 px
+ * touch target; tapping the week returns to the league's current week.
  */
-const STEP =
-  "group -mx-1.5 grid size-11 shrink-0 place-items-center text-ink-lo hover:text-ink disabled:opacity-30 sm:mx-0 sm:size-8";
-const STEP_DISC =
-  "grid size-7 place-items-center rounded-full group-enabled:group-hover:bg-overlay sm:size-8";
-
-function WeekStepper() {
+export function WeekStepper() {
   const { week, setWeek, league } = useLeague();
   if (week == null) return null;
   const current = league?.current_week;
+  const step =
+    "grid size-11 shrink-0 place-items-center text-ink-lo hover:text-ink disabled:opacity-30";
   return (
-    <div className="flex items-center rounded-full bg-raised sm:p-[3px]">
+    <div className="flex shrink-0 items-center">
       <button
         aria-label="Previous week"
         disabled={week <= 1}
         onClick={() => setWeek(week - 1)}
-        className={STEP}
+        className={step}
       >
-        <span className={STEP_DISC}>
-          <ChevronLeft className="size-4" />
-        </span>
+        <ChevronLeft className="size-[18px]" />
       </button>
       <button
         onClick={() => current && setWeek(current)}
-        title={current && week !== current ? `Back to week ${current}` : undefined}
+        title={
+          current && week !== current ? `Back to week ${current}` : undefined
+        }
         className={cn(
-          "nums grid min-h-11 shrink-0 place-items-center px-1 text-[0.8rem] font-bold sm:min-h-0",
-          current && week !== current && "text-accent",
+          "nums min-h-11 font-display text-[0.95rem] font-extrabold",
+          current &&
+            week !== current &&
+            "text-accent underline underline-offset-4",
         )}
       >
-        Wk {week}
+        Week {week}
       </button>
       <button
         aria-label="Next week"
         disabled={week >= 18}
         onClick={() => setWeek(week + 1)}
-        className={STEP}
+        className={step}
       >
-        <span className={STEP_DISC}>
-          <ChevronRight className="size-4" />
-        </span>
+        <ChevronRight className="size-[18px]" />
       </button>
     </div>
   );
 }
 
-function RefreshButton() {
+/** Starts a league sync and reports how it went; used by the More menu and the sidebar. */
+export function useRefreshAction(): { refresh: () => void; busy: boolean } {
   const { leagueId } = useLeague();
-  const refresh = useRefreshLeague();
+  const mutation = useRefreshLeague();
   const [jobId, setJobId] = useState<string | null>(null);
   const job = useJob(jobId);
   const qc = useQueryClient();
@@ -164,50 +197,28 @@ function RefreshButton() {
 
   useEffect(() => {
     if (!jobId || !isFinished(job.data)) return;
-    if (job.data?.status === "done") {
-      toast("League updated");
-      void qc.invalidateQueries();
-    } else {
-      toast("Sync failed. Try again in a minute.");
-    }
+    toast(
+      job.data?.status === "done"
+        ? "League updated"
+        : "Sync failed. Try again in a minute.",
+    );
+    if (job.data?.status === "done") void qc.invalidateQueries();
     setJobId(null);
   }, [job.data, jobId, qc, toast]);
 
-  const busy = refresh.isPending || jobId != null;
-  return (
-    <button
-      aria-label="Refresh league"
-      disabled={busy || leagueId == null}
-      onClick={() =>
-        leagueId != null &&
-        refresh.mutate(leagueId, {
-          onSuccess: (r) => {
-            setJobId(r.job_id);
-            toast("Syncing in the background…");
-            void qc.invalidateQueries({ queryKey: ["leagues"] });
-          },
-          onError: (e) => toast(isApiError(e) ? e.message : "Couldn't start a sync"),
-        })
-      }
-      className="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-ink-mid hover:bg-overlay hover:text-ink sm:size-9"
-    >
-      <RefreshCw className={cn("size-[18px]", busy && "animate-spin text-accent")} />
-    </button>
-  );
-}
-
-function ThemeToggle() {
-  const { resolvedTheme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const dark = resolvedTheme !== "light";
-  return (
-    <button
-      aria-label={mounted ? `Switch to ${dark ? "light" : "dark"} theme` : "Toggle theme"}
-      onClick={() => setTheme(dark ? "light" : "dark")}
-      className="grid size-11 shrink-0 place-items-center rounded-full bg-raised text-ink-mid hover:bg-overlay hover:text-ink sm:size-9"
-    >
-      {mounted && !dark ? <Sun className="size-[18px]" /> : <Moon className="size-[18px]" />}
-    </button>
-  );
+  return {
+    busy: mutation.isPending || jobId != null,
+    refresh: () => {
+      if (leagueId == null) return;
+      mutation.mutate(leagueId, {
+        onSuccess: (r) => {
+          setJobId(r.job_id);
+          toast("Syncing in the background…");
+          void qc.invalidateQueries({ queryKey: ["leagues"] });
+        },
+        onError: (e) =>
+          toast(isApiError(e) ? e.message : "Couldn't start a sync"),
+      });
+    },
+  };
 }

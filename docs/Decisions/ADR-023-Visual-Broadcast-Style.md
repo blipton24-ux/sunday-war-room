@@ -30,7 +30,7 @@ Sketch (Week 10 matchup):
  RB  B. Robinson  12.6    │ 9.8
 ```
 
-## Implementation notes
+### Implementation notes
 - **Semantic design tokens** (`surface`, `ink`, `line`, `accent`, `positive`/`negative`) in Tailwind, never redefining Tailwind's built-in palettes (a lesson from the old project).
 - Detail screens (projection factors, tables) use a calmer density inside the broadcast frame.
 

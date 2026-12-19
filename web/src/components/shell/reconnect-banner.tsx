@@ -20,7 +20,7 @@ export function ReconnectBanner() {
   return (
     <div
       role="status"
-      className="mx-auto mt-2 flex max-w-5xl items-center gap-3 rounded-[14px] bg-warn/15 px-4 py-2.5 text-sm text-warn"
+      className="mt-2 flex items-center gap-3 rounded-md border border-warn/40 bg-raised px-4 py-2.5 text-sm text-ink"
     >
       <KeyRound className="size-4 shrink-0" aria-hidden />
       <span className="min-w-0 flex-1">

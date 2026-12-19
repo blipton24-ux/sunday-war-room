@@ -95,6 +95,41 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-091 Rankings value on an S-curve](ADR-091-P4-Rankings-Value-On-An-S-Curve.md): the 0-100 value on an S-curve whose middle sits a quarter of the best edge above the last starter (replaces ADR-090's log curve)
 - [ADR-092 Ranges per projection band](ADR-092-P4-Ranges-Per-Projection-Band.md): range spreads fitted per projected-points band for QB/RB/WR/TE, so an 80% range holds about 80% at every size (M-39)
 - [ADR-093 Defense scoring from play-by-play](ADR-093-P4-Defense-Scoring-From-Play-By-Play.md): defense touchdowns by kind and ESPN's points allowed counted from play-by-play; 290 of 293 games match ESPN (M-40)
+- [ADR-094 One loop and note templates](ADR-094-One-Loop-Process-And-Note-Templates.md): every piece of work goes Shape → Decide → Design → Build → Review → Test → Ship → Learn, one tool per step; every note starts from a template
+- [ADR-095 P6 UI before P5](ADR-095-P6-UI-Before-P5.md): the UI/UX overhaul runs next, phone-first, then the AI assistant; phase numbers unchanged
+- [ADR-096 Slim phone header](ADR-096-P6-Slim-Phone-Header.md): Slim header
+- [ADR-097 Chat tab hidden until P5](ADR-097-P6-Chat-Tab-Hidden-Until-P5.md): Chat is hidden in P6: the bottom bar is Home · Lineup · Matchup · More
+- [ADR-098 One player sheet for every player tap](ADR-098-P6-Player-Sheet.md): Tapping any player anywhere opens one player sheet over the current screen (range, reasons, news, points over the last starter), pulled up to full height and swiped down to return
+- [ADR-099 Five shared screen states](ADR-099-P6-Shared-Screen-States.md): Every screen uses five shared patterns: loading, grey shapes laid out like the content (no spinners); empty, one sentence on why and one action; error, what failed and Retry, keeping the last data on screen; stale or syncing, a quiet "as of 10:42" line; partial, each section loads on its own
+- [ADR-100 Offline: keep data while the app is open](ADR-100-P6-Offline-Keeps-Data-While-Open.md): While the app is open, losing signal keeps the last numbers on screen with the "as of" line ([ADR-099](ADR-099-P6-Shared-Screen-States.md))
+- [ADR-101 Theme follows the phone's setting](ADR-101-P6-Theme-Follows-The-Phone.md): The app follows the phone's light or dark setting, with an override (light, dark, match phone) in Settings
+- [ADR-102 Cards only for things you act on](ADR-102-P6-Cards-Only-For-Things-You-Act-On.md): A card is used only for something you act on or that stands alone (the matchup scoreboard, a suggested swap, a trade idea)
+- [ADR-103 DESIGN.md holds the design tokens](ADR-103-P6-DESIGN-md-Holds-The-Tokens.md): `FFCC/DESIGN.md` holds the exact values (colors, fonts, spacing, radii); the [Design System spec](../Specs/Design-System.md) holds the reasons and links to it
+- [ADR-104 Desktop: a sidebar and two columns](ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md): On desktop the app uses a left sidebar for navigation and two columns where they help; the player sheet opens as a right-hand panel
+- [ADR-105 Five accessibility basics in the design system](ADR-105-P6-Accessibility-Basics.md): The design system adds: visible focus rings in the palette; live scores announced politely to screen readers; animation off under the phone's reduce-motion setting; layouts that work at 200% text zoom; nothing shown by color alone
+- [ADR-106 The app is named No Huddle](ADR-106-P6-Name-No-Huddle.md): product name No Huddle; the repo is renamed at launch after the name checks
+- [ADR-107 The brand color is Volt](ADR-107-P6-Brand-Color-Volt.md): Volt `#C8F031` is the brand color, used sparingly with dark text
+- [ADR-108 Laminate and graphite neutrals](ADR-108-P6-Laminate-And-Graphite-Neutrals.md): laminate light and graphite dark neutrals; START, SIT, CLOSE colors always with their word
+- [ADR-109 Fonts: Schibsted Grotesk and Source Sans 3](ADR-109-P6-Fonts-Schibsted-Grotesk-And-Source-Sans-3.md): Schibsted Grotesk for display, Source Sans 3 with tabular numbers for text
+- [ADR-110 Shapes, spacing and motion](ADR-110-P6-Shapes-Spacing-And-Motion.md): small corners, compact spacing, minimal motion with one authored moment
+- [ADR-111 The logo is leaning arrowheads on a Volt tile](ADR-111-P6-Logo-Leaning-Arrowheads.md): two heavy arrowheads leaning 14°, ink on Volt; SVG masters in `design/logo/`
+- [ADR-112 App shell: a slim score strip on every screen](ADR-112-P6-App-Shell-Score-Strip.md): score, LIVE/PROJ and win chance on top; league and week under the page title; amends ADR-096
+- [ADR-113 NFL teams shown as color chips](ADR-113-P6-Team-Color-Chips.md): team code on a chip in its main color; no logos, no fantasy pictures
+- [ADR-114 "What this number means" sheet: short and plain](ADR-114-P6-Number-Sheet-Short-And-Plain.md): labelled lines for projection, range, why, frozen at kickoff
+- [ADR-115 Shared parts and screen states](ADR-115-P6-Shared-Parts-And-States.md): buttons, inputs, loading, empty, error, stale, offline, unscored rules, league switcher
+- [ADR-116 Big scores use proportional figures](ADR-116-P6-Big-Scores-Proportional-Figures.md): the big scoreboard number reads "106.3"; every other number stays tabular
+- [ADR-117 Settings lives in the league menu on desktop](ADR-117-P6-Settings-In-League-Menu.md): the sidebar list holds the football screens; Settings sits with refresh and sign out
+- [ADR-118 Home answers "do I need to do anything?"](ADR-118-P6-Home-Is-An-Attention-List.md): a ranked to-do list; the score card and accuracy card leave Home
+- [ADR-119 What Home shows](ADR-119-P6-Home-Contents.md): lineup fixes, injuries, waiver tip, trade idea, news, locks soon; every league; last week's recap
+- [ADR-120 Three rings at the top of Home](ADR-120-P6-Home-Rings.md): Lineup, Strength, Playoffs (the playoff simulation is its own step)
+- [ADR-121 Home design: gauges, ordered list, no week switcher](ADR-121-P6-Home-Design.md): gauges with plain labels, one swap card, order by day and urgency, two-column desktop
+- [ADR-122 How Home is built](ADR-122-P6-Home-Build-Choices.md): one `/home` endpoint, best call in the recap, strength from best lineup rest of season, trade idea at +1 pt/wk
+- [ADR-123 Lineup leads with the call](ADR-123-P6-Lineup-Leads-With-The-Call.md): the call, advice, Starters, Bench; no score card or posters; "You're set"; finished-week line; unscored line
+- [ADR-124 Lineup opens the platform and checks back](ADR-124-P6-Lineup-Open-The-Platform-And-Check-Back.md): Open Sleeper / ESPN on the call card, a refresh on return
+- [ADR-125 Lineup rows: live points, tags only on rows that change](ADR-125-P6-Lineup-Rows-Live-Points-And-Tags.md): points so far, clock and lock once a game starts (U-04)
+- [ADR-126 Swaps under half a point are not shown](ADR-126-P6-Swaps-Under-Half-A-Point-Hidden.md): 0.5-point cutoff on Lineup and Home (U-18)
+- [ADR-127 The player sheet is built with Lineup](ADR-127-P6-Player-Sheet-Built-With-Lineup.md): built in step 3; desktop opens on the call's player
+- [ADR-128 Lineup design: call lines with slot tags](ADR-128-P6-Lineup-Design.md): V1 lines, a slot tag on each, moves inside the call under their swap
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

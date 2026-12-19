@@ -14,7 +14,9 @@ status: accepted
 
 Everything else in ADR-017 stands: Google + magic links, users in our PostgreSQL, a signed token that FastAPI verifies ([ADR-036](ADR-036-API-Access-Through-Web-Server.md)), authorization by `user_id` on every query.
 
-## Options considered — a new user signs up with Google
+## Options considered
+On the same example: a new user signs up with Google.
+
 ```
 Better Auth:  "Sign in with Google" → Google → user row in OUR Postgres → session cookie → Week 10 loads
 Auth.js v5:   "Sign in with Google" → Google → user row in OUR Postgres → session cookie → Week 10 loads

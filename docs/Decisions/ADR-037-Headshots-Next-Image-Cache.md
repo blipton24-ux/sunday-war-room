@@ -9,7 +9,9 @@ status: accepted
 ## Context
 Headshots and team logos come from ESPN's public image CDN ([ADR-032](ADR-032-Visual-Sunday-War-Room-Style.md)); the API returns their URLs. [Open question #13](../Specs/Open-Questions.md) asked how the app should load them.
 
-## Options considered — the Lineup screen shows 9 starters' photos on a phone
+## Options considered
+On the same example: the Lineup screen shows 9 starters' photos on a phone.
+
 ```
 A Next.js cache:  browser --/_next/image?url=<espn>&w=96--> Next.js --(first request only)--> ESPN
                   every later view: Next.js serves its resized, cached copy

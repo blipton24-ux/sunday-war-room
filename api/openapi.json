@@ -1107,6 +1107,78 @@
         }
       }
     },
+    "/api/v1/home": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Home",
+        "description": "Home across every league the user follows: gauges, swaps, questionable players, the best\nwaiver add and trade idea (1+ point a week), this week's news and last week's recap\n(ADR-118 to ADR-122).",
+        "operationId": "get_home",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also returned for another user's league)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready yet (e.g. first sync unfinished, or no team chosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/leagues/{league_id}/matchup": {
       "get": {
         "tags": [
@@ -2304,6 +2376,338 @@
           "points"
         ],
         "title": "GameLine"
+      },
+      "HomeGauges": {
+        "properties": {
+          "lineup_best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lineup Best"
+          },
+          "lineup_slots": {
+            "type": "integer",
+            "title": "Lineup Slots"
+          },
+          "strength_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strength Rank"
+          },
+          "teams": {
+            "type": "integer",
+            "title": "Teams"
+          },
+          "wins": {
+            "type": "integer",
+            "title": "Wins"
+          },
+          "losses": {
+            "type": "integer",
+            "title": "Losses"
+          },
+          "ties": {
+            "type": "integer",
+            "title": "Ties"
+          },
+          "place": {
+            "type": "integer",
+            "title": "Place"
+          },
+          "playoff_teams": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playoff Teams"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lineup_best",
+          "lineup_slots",
+          "strength_rank",
+          "teams",
+          "wins",
+          "losses",
+          "ties",
+          "place",
+          "playoff_teams"
+        ],
+        "title": "HomeGauges",
+        "description": "The three gauges (ADR-120, ADR-121)."
+      },
+      "HomeLeague": {
+        "properties": {
+          "league_id": {
+            "type": "integer",
+            "title": "League Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "problem_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Detail"
+          },
+          "gauges": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeGauges"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "swaps": {
+            "items": {
+              "$ref": "#/components/schemas/SwapOut"
+            },
+            "type": "array",
+            "title": "Swaps",
+            "default": []
+          },
+          "questionable": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionablePlanOut"
+            },
+            "type": "array",
+            "title": "Questionable",
+            "default": []
+          },
+          "waiver": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WaiverPlayer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "trade": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TradeIdeaOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "news": {
+            "items": {
+              "$ref": "#/components/schemas/HomeNewsItem"
+            },
+            "type": "array",
+            "title": "News",
+            "default": []
+          },
+          "recap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeRecap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "due_today": {
+            "type": "boolean",
+            "title": "Due Today",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "league_id",
+          "name",
+          "week"
+        ],
+        "title": "HomeLeague"
+      },
+      "HomeNewsItem": {
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerRef"
+          },
+          "headline": {
+            "type": "string",
+            "title": "Headline"
+          },
+          "published": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Published"
+          }
+        },
+        "type": "object",
+        "required": [
+          "player",
+          "headline",
+          "published"
+        ],
+        "title": "HomeNewsItem"
+      },
+      "HomeOut": {
+        "properties": {
+          "recap_day": {
+            "type": "boolean",
+            "title": "Recap Day"
+          },
+          "leagues": {
+            "items": {
+              "$ref": "#/components/schemas/HomeLeague"
+            },
+            "type": "array",
+            "title": "Leagues"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recap_day",
+          "leagues"
+        ],
+        "title": "HomeOut",
+        "description": "Home across every league (ADR-118 to ADR-122)."
+      },
+      "HomeRecap": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "my_score": {
+            "type": "number",
+            "title": "My Score"
+          },
+          "opponent_score": {
+            "type": "number",
+            "title": "Opponent Score"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "won",
+              "lost",
+              "tied"
+            ],
+            "title": "Result"
+          },
+          "call_started": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "call_over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "call_gain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Call Gain"
+          },
+          "top_player": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlayerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "my_score",
+          "opponent_score",
+          "result",
+          "call_started",
+          "call_over",
+          "call_gain",
+          "top_player",
+          "top_points"
+        ],
+        "title": "HomeRecap",
+        "description": "Last week (ADR-122): the result and the best call, else the top scorer."
       },
       "JobAccepted": {
         "properties": {

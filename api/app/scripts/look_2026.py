@@ -39,7 +39,15 @@ from app.model.ml.walk_forward import ml_walk_forward, team_walk_forward
 from app.model.scoring import scoring_key
 from app.scripts import backtest
 from app.scripts.evaluate_ml import FORMATS, paired_frames
+from app.scripts.report_shape import shape_report
 from app.services.grading import grade_finished
+
+# The report's Question and "What we did about it" (ADR-094 report template).
+QUESTION = (
+    "Does the machine-learning model still beat 1.0.0 on the 2026 weeks, the one look "
+    "before shipping?"
+)
+USED_FOR = "The ship call: [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md)."
 
 SEASON = 2026
 TEST_SEASONS = (2022, 2023, 2024, 2025)
@@ -132,7 +140,7 @@ def render(v: dict[str, tuple[compare.ShipEvidence, compare.Verdict]], weeks: li
             lines += ["", f"{fmt} fails on: " + "; ".join(verdict.reasons)]
     lines += ["", "Related: [P4 Build Plan](P4-Build-Plan.md), "
               "[ML Evaluation Report](ML-Evaluation-Report.md)", ""]  # fmt: skip
-    return "\n".join(lines)
+    return shape_report("\n".join(lines), QUESTION, USED_FOR)
 
 
 async def backfill(ml: dict[str, pd.DataFrame], leagues: dict[str, dict[str, float]]) -> int:

@@ -5,19 +5,21 @@ tags: [concept, backend, jobs]
 ---
 # Data ingestion, job queues and Redis
 
+## What it is
 **Ingestion** = getting outside data (Sleeper, nflverse, live scores) into your own database.
 
-## Three ways to do it
-1. **Pass-through:** fetch from Sleeper on every page load and save nothing. Simple but slow and fragile, it hits rate limits, and the model can't work this way (it needs saved history).
-2. **Scheduled cache:** a timer inside the backend runs syncs; pages read only the database. Fast, but jobs die if the program restarts, user-triggered refreshes make the user wait, and it struggles running many jobs on game day.
-3. **Scheduled + job queue (Sunday War Room's choice):** jobs go into a **queue**, a to-do list. Separate **worker** processes take jobs off the list and run them.
-
-## The pieces
+### The pieces
 - **Redis:** a very fast in-memory data store. Here it holds the job to-do list.
 - **ARQ:** a Python library that puts jobs on the Redis list, runs workers, schedules recurring jobs ("cron"), and **retries failures** automatically. Built for async Python, so it fits FastAPI.
 - **Worker:** the Sunday War Room backend started in "worker mode." It shares all code with the API.
 
-## Side by side: "Refresh my league" on Sunday
+## Why we use it
+### Three ways to do it
+1. **Pass-through:** fetch from Sleeper on every page load and save nothing. Simple but slow and fragile, it hits rate limits, and the model can't work this way (it needs saved history).
+2. **Scheduled cache:** a timer inside the backend runs syncs; pages read only the database. Fast, but jobs die if the program restarts, user-triggered refreshes make the user wait, and it struggles running many jobs on game day.
+3. **Scheduled + job queue (Sunday War Room's choice):** jobs go into a **queue**, a to-do list. Separate **worker** processes take jobs off the list and run them.
+
+### Side by side: "Refresh my league" on Sunday
 ```
 Pass-through:  click → FastAPI → Sleeper (wait 1-3s) → page        (every view, every user)
 Scheduled:     click → FastAPI runs the sync itself (wait) → page
@@ -25,7 +27,8 @@ Job queue:     click → FastAPI drops "sync league 10" into Redis → instantly
                  worker picks it up → Sleeper → PostgreSQL → page updates
 ```
 
-## Sunday War Room's jobs (planned)
+## Where it lives in the code
+### Sunday War Room's jobs (planned)
 | Job | Trigger | Phase |
 |---|---|---|
 | `sync_league` | User connects/refreshes; hourly | P1 |
