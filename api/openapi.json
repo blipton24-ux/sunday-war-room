@@ -1185,8 +1185,129 @@
           "views"
         ],
         "summary": "Get Matchup",
-        "description": "Head-to-head: both lineups with projections and ranges, win probability, scores.",
+        "description": "Head-to-head: both lineups and benches with projections and ranges, win probability,\nscores. The user's own matchup unless `team_id` names another team in the league.",
         "operationId": "get_matchup",
+        "parameters": [
+          {
+            "name": "league_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "League Id"
+            }
+          },
+          {
+            "name": "week",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 18,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the current week",
+              "title": "Week"
+            },
+            "description": "Defaults to the current week"
+          },
+          {
+            "name": "team_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Any team in the league: open its matchup (ADR-132)",
+              "title": "Team Id"
+            },
+            "description": "Any team in the league: open its matchup (ADR-132)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchupOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found (also returned for another user's league)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not ready yet (e.g. first sync unfinished, or no team chosen)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/leagues/{league_id}/scoreboard": {
+      "get": {
+        "tags": [
+          "views"
+        ],
+        "summary": "Get Scoreboard",
+        "description": "Every matchup of the week: scores, projected totals and the win chance (Around the\nleague, ADR-132).",
+        "operationId": "get_scoreboard",
         "parameters": [
           {
             "name": "league_id",
@@ -1224,7 +1345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MatchupOut"
+                  "$ref": "#/components/schemas/ScoreboardOut"
                 }
               }
             }
@@ -3108,6 +3229,11 @@
               }
             ]
           },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine",
+            "default": true
+          },
           "outlook": {
             "anyOf": [
               {
@@ -3989,6 +4115,121 @@
         ],
         "title": "RosterPlayer"
       },
+      "ScoreboardGame": {
+        "properties": {
+          "home": {
+            "$ref": "#/components/schemas/ScoreboardTeam"
+          },
+          "away": {
+            "$ref": "#/components/schemas/ScoreboardTeam"
+          },
+          "win_probability": {
+            "type": "number",
+            "title": "Win Probability"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "upcoming",
+              "live",
+              "final"
+            ],
+            "title": "State"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          }
+        },
+        "type": "object",
+        "required": [
+          "home",
+          "away",
+          "win_probability",
+          "state",
+          "mine"
+        ],
+        "title": "ScoreboardGame",
+        "description": "One matchup of the week on Around the league (ADR-132)."
+      },
+      "ScoreboardOut": {
+        "properties": {
+          "league_id": {
+            "type": "integer",
+            "title": "League Id"
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreboardGame"
+            },
+            "type": "array",
+            "title": "Games"
+          }
+        },
+        "type": "object",
+        "required": [
+          "league_id",
+          "week",
+          "games"
+        ],
+        "title": "ScoreboardOut"
+      },
+      "ScoreboardTeam": {
+        "properties": {
+          "team_id": {
+            "type": "integer",
+            "title": "Team Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar Url"
+          },
+          "record": {
+            "type": "string",
+            "title": "Record"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "projected_total": {
+            "type": "number",
+            "title": "Projected Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "team_id",
+          "name",
+          "avatar_url",
+          "record",
+          "score",
+          "projected_total"
+        ],
+        "title": "ScoreboardTeam"
+      },
       "SetMyTeamIn": {
         "properties": {
           "my_team_id": {
@@ -4182,6 +4423,14 @@
             },
             "type": "array",
             "title": "Starters"
+          },
+          "bench": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerLine"
+            },
+            "type": "array",
+            "title": "Bench",
+            "default": []
           }
         },
         "type": "object",

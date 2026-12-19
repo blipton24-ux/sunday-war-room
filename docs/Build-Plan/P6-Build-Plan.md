@@ -21,7 +21,7 @@ Each step is one loop run. A screen's step includes every button, its phone and 
   - [x] 1d. **Layout and shared parts** (designed: [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) to [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md); built with the rest of step 1): header, bottom tabs and More, page frame, buttons, inputs, cards, player avatar, and the shared loading, empty and error patterns. Backlog: U-14, U-09, P-22, U-15, U-16, U-05, U-03, U-11
 - [ ] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Built 2026-12-17 (ADR-122: one `/home` endpoint). Reviewed (/code-review, /simplify; best call made close calls only) and tested (/qa: 0 issues, phone and desktop, both themes) 2026-12-17. Next: Ship. Backlog: U-04, U-07, U-21, U-23
 - [ ] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Designed 2026-12-17 (ADR-128: V1 lines with a slot tag on each, moves inside the call; `mockups/p6-lineup-final.html`). Built 2026-12-17 on branch `p6-lineup`, tests first (`e16c6ae` API: 0.5-point cutoff and last 5 games; `eb2e2b9` web: the call, rows, player sheet); 766 API, 183 web unit and 114 E2E tests pass. Reviewed (/code-review, /simplify) and tested 2026-12-18 (/qa on the real leagues, phone and desktop, both themes: six issues found and fixed, each with a regression test; backlog P-33, U-28). Shipped 2026-12-19: PR #5 into `p6-ui`, then #4 into `main` (`95c68f6`), CI green; 188 web unit and 116 E2E tests. Next: Learn, then step 4 (Matchup) merges `main`. Backlog: U-18, U-04, U-03, U-05, U-21
-- [ ] 4. **Matchup**. Backlog: U-08, U-07
+- [x] 4. **Matchup**: shaped 2026-12-17 ([Matchup screen spec](../Specs/Matchup-Screen.md), 15 owner decisions in the design review): the strip grows into the scoreboard and shrinks on scroll, mirrored head-to-head rows, folded benches, Around the league, a "needs 7.7 to win" line, tapping the strip opens Matchup. Decided 2026-12-17 (ADR-129 to ADR-133). Designed 2026-12-18 (ADR-134: V2 box score, rows right under it, `mockups/p6-matchup-final.html`). Built 2026-12-19 (M1 to M7; M8 waits for a live Sunday), reviewed and QA'd, shipped as draft PR #6 (main). Open: V-58 to V-61, U-29, U-30. Backlog: U-08, U-07, U-21, U-03
 - [ ] 5. **Waivers**
 - [ ] 6. **Trades** (ideas and the analyzer)
 - [ ] 7. **Rankings**
@@ -156,17 +156,66 @@ Shape review of the Lineup screen with `/plan-design-review`, 2026-12-17; the re
 ### Unresolved Decisions
 None: every Lineup shape decision is made; they are recorded as ADRs in step 2.
 
+## Design Review: Matchup (step 4)
+Shape review of the Matchup screen with `/plan-design-review`, 2026-12-17; the result is the [Matchup screen spec](../Specs/Matchup-Screen.md).
+
+```
++====================================================================+
+|         DESIGN PLAN REVIEW — COMPLETION SUMMARY (MATCHUP)          |
++====================================================================+
+| System Audit         | DESIGN.md present; page still in P1 style   |
+| Step 0               | 3/10; all seven passes                      |
+| Pass 1  (Info Arch)  | 3/10 → 8/10 (strip grows into the           |
+|                      | scoreboard; Around the league)              |
+| Pass 2  (States)     | 3/10 → 8/10 (no opponent, final, clocks)    |
+| Pass 3  (Journey)    | 5/10 → 8/10 ("needs 7.7 to win", strip tap) |
+| Pass 4  (AI Slop)    | 5/10 → 8/10 (mirrored rows, not boxes)      |
+| Pass 5  (Design Sys) | 5/10 → 8/10 (no bronze, blue or pink)       |
+| Pass 6  (Responsive) | 4/10 → 8/10 (desktop right column, rows     |
+|                      | read as one sentence)                       |
+| Pass 7  (Decisions)  | 2 resolved (benches, sheet), 0 deferred     |
++--------------------------------------------------------------------+
+| NOT in scope         | written (3 items)                           |
+| What already exists  | written                                     |
+| TODOS.md updates     | 0 (the Improvement Backlog is used)         |
+| Approved Mockups     | 0 (loop step 3, Design)                     |
+| Decisions made       | 15                                          |
+| Decisions deferred   | 0                                           |
+| Overall design score | 3/10 → 8/10                                 |
++====================================================================+
+```
+
+**Journey:** Sunday 11 am, projected (the strip grown with PROJ) → 1-7 pm live, scrolling the rows with the score pinned (calm, in control) → a glance at Around the league → Monday 9 pm, "Kelce needs 7.7 to win" (nervous, one thing to watch) → Tuesday, "Won by 68.4" (closure). From any screen, tapping the strip opens Matchup.
+
+**NOT in scope:** a players-left count (owner: the rows tell it); a big-days shelf (owner: the rows show who is scoring); a Home-style win gauge (owner chose the grown strip instead); visual mockups (loop step 3).
+
+**What already exists:** the score strip (ADR-112, `web/src/components/shell/header.tsx`); `MatchupOut` with live points, the game clock, `has_ball`, `remaining_fraction` and the win outlook; the projected total that counts time left (`views.projected_points`); every matchup of the week stored in `matchups`; the player sheet and the unscored-rules line from the Lineup step; `Gate` states and the shared banners.
+
+### Implementation Tasks (Matchup)
+- [x] **M1 (P1)**: the strip's grown mode on Matchup (avatars, names, records, big scores, proj lines, Volt split bar with the win chance or "Won by"), shrinking to the slim strip on scroll, pinned; no animation under reduced motion; remove `MatchupBoard`, `ScoreHero`, `MY_COLOR`/`OPP_COLOR`. Files: `web/src/components/shell/header.tsx`, `web/src/components/matchup.tsx`, `web/src/app/(app)/matchup/page.tsx`.
+- [x] **M2 (P1)**: tapping the strip opens Matchup on every screen (on Matchup: scroll to top), with its screen-reader label.
+- [x] **M3 (P1)**: mirrored plain head-to-head rows with the leader in bold and the other muted, live/Final/BYE states, each half opening the player sheet, one sentence per row for screen readers.
+- [x] **M4 (P1)**: the "needs 7.7 to win" line (one helper with unit tests for each wording: user only, opponent only, one each, two on one side, settled).
+- [x] **M5 (P1)**: API: both benches on each side of `MatchupOut`; folded Benches section. Then export OpenAPI and regenerate the client.
+- [x] **M6 (P1)**: API: list the week's matchups, and the matchup view for any pair in the league; Around the league rows; opening another matchup with "Back to my matchup"; desktop right column with the league list and the player sheet.
+- [x] **M7 (P2)**: states: no opponent (one line, Around the league leads), the clock-down banner, the unscored-rules line.
+- [ ] **M8 (P2)**: confirm on a live Sunday that the projected final never reads below the live score (U-07), else fix.
+- Verify: unit tests per state, API tests for the new endpoints, E2E at 390/360/320 px and 1280 px, axe in both themes.
+
+### Unresolved Decisions
+None: every Matchup shape decision is made; they are recorded as ADRs in step 2.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
-| Outside Review | `/plan-design-review` outside voices | Independent 2nd opinion | 2 | skipped | skipped (Codex not installed) |
+| Outside Review | `/plan-design-review` outside voices | Independent 2nd opinion | 3 | skipped | skipped (Codex not installed) |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
-| Design Review | `/plan-design-review` | UI/UX gaps | 2 | clean | Lineup: score 2/10 → 8/10, 15 decisions |
+| Design Review | `/plan-design-review` | UI/UX gaps | 3 | clean | Matchup: score 3/10 → 8/10, 15 decisions |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** design phase, skipped (Codex not installed); no outside review completed.
-- **VERDICT:** Design Review clean for Lineup; eng review required before build.
+- **OUTSIDE COVERAGE:** design phase, not run for Matchup (Codex not installed, as for steps 1 and 3); no outside review completed.
+- **VERDICT:** Design Review clean for Matchup; eng review required before build.
 
 NO UNRESOLVED DECISIONS

@@ -130,11 +130,11 @@ describe("weekResult", () => {
     projection: { points: proj, p10: 0, p50: proj, p90: 0, frozen: true, computed_at: "", model_version: "2.1.0" },
   }); // prettier-ignore
   const side = (score: number | null): Schemas["TeamSide"] => ({
-    team_id: 1, name: "T", owner_name: null, avatar_url: null, record: "9-4", score, projected_total: 0, starters: [],
+    team_id: 1, name: "T", owner_name: null, avatar_url: null, record: "9-4", score, projected_total: 0, starters: [], bench: [],
   }); // prettier-ignore
   const matchup = (me: number, opp: number | null): Schemas["MatchupOut"] => ({
     league_id: 1, week: 13, as_of: null, model_version: "2.1.0", me: side(me),
-    opponent: opp == null ? null : side(opp), outlook: null, unsupported_rules: [], live: false,
+    opponent: opp == null ? null : side(opp), mine: true, outlook: null, unsupported_rules: [], live: false,
   }); // prettier-ignore
 
   it("sums the week once every starter's game is final", () => {
