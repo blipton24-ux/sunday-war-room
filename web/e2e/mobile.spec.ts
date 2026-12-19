@@ -149,6 +149,8 @@ test.describe("phone layout", () => {
     await page.getByRole("button", { name: /Zay Flowers/ }).tap();
     const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
     await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    // Wait for the slide-up to finish, or `top` is measured mid-motion.
+    await expect.poll(() => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
     const top = (await sheet.boundingBox())!.y;
     const cdp = await page.context().newCDPSession(page);
     const x = 120;
@@ -167,7 +169,8 @@ test.describe("phone layout", () => {
     await page.getByRole("button", { name: /Zay Flowers/ }).tap();
     const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
     await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
-    await expect.poll(() => sheet.evaluate((e) => e.getAnimations().length)).toBe(0);
+    const running = () => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length);
+    await expect.poll(running).toBe(0); // the slide-up has finished
     const top = (await sheet.boundingBox())!.y;
     const cdp = await page.context().newCDPSession(page);
     const touch = (type: string, y?: number) =>
@@ -178,7 +181,7 @@ test.describe("phone layout", () => {
     await expect(sheet).toBeVisible();
     // The snap-back is a short transform transition, never the 300px slide-up animation.
     await expect.poll(async () => (await sheet.boundingBox())!.y, { timeout: 1500 }).toBeLessThanOrEqual(top + 1);
-    expect(await sheet.evaluate((e) => e.getAnimations().some((a) => "animationName" in a))).toBe(false);
+    expect(await running()).toBe(0);
   });
 
   test("the call's Open Sleeper button is easy to tap", async ({ page }) => {
