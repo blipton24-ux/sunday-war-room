@@ -165,6 +165,7 @@ async def waivers_view(
     which: WaiverHorizon,
     *,
     now: datetime | None = None,
+    bench: bool = True,
 ) -> WaiversOut:
     now = now or datetime.now(UTC)
     week = _resolve_week(league, None)
@@ -196,14 +197,18 @@ async def waivers_view(
     gains = [g for g in waiver_gains(slots, roster, candidates, weights, limit)
              if g.gain >= MIN_LINEUP_GAIN_PER_WEEK * total_weight][:MAX_RESULTS]  # fmt: skip
     in_lineup = {g.player_id for g in gains}
-    swaps = bench_upgrades(
-        slots,
-        roster,
-        [c for c in candidates if c.player_id not in in_lineup],
-        weights,
-        limit,
-        MIN_BENCH_GAIN_PER_WEEK,
-    )[:MAX_RESULTS]
+    swaps = (
+        bench_upgrades(
+            slots,
+            roster,
+            [c for c in candidates if c.player_id not in in_lineup],
+            weights,
+            limit,
+            MIN_BENCH_GAIN_PER_WEEK,
+        )[:MAX_RESULTS]
+        if bench
+        else []  # Home only wants the best lineup add
+    )
     picks = [("lineup", g.player_id, g.gain, g.drop_id) for g in gains] + [
         ("bench", s.player_id, s.gain, s.drop_id) for s in swaps
     ]

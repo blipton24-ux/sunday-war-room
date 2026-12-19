@@ -156,9 +156,18 @@ def test_bench_upgrade_replaces_the_weakest_bench_player() -> None:
 
 def test_bench_upgrade_needs_the_minimum_gain() -> None:
     roster = bench_roster()
-    assert bench_upgrades(BENCH_SLOTS, roster, [vp(50, "K", 2.5)], ONE_WEEK, 7, 1.0) == []
-    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "K", 3)], ONE_WEEK, 7, 1.0)
+    assert bench_upgrades(BENCH_SLOTS, roster, [vp(50, "TE", 2.5)], ONE_WEEK, 7, 1.0) == []
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "TE", 3)], ONE_WEEK, 7, 1.0)
     assert [(r.drop_id, r.gain) for r in out] == [(7, 1.0)]
+
+
+def test_bench_upgrade_only_replaces_a_comparable_position() -> None:
+    """A QB, kicker or defense is measured against his own position; RB, WR and TE against
+    each other (they share flex slots). A QB never replaces a kicker."""
+    roster = [*bench_roster(), vp(8, "K", 7), vp(9, "DEF", 6)]
+    assert bench_upgrades(BENCH_SLOTS, roster, [vp(50, "QB", 18)], ONE_WEEK, 9, 1.0) == []
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "K", 9), vp(51, "WR", 9)], ONE_WEEK, 9, 1.0)
+    assert [(r.player_id, r.drop_id, r.gain) for r in out] == [(51, 7, 7.0), (50, 8, 2.0)]
 
 
 def test_bench_upgrade_keeps_the_last_backup_rb_and_wr() -> None:
@@ -174,7 +183,9 @@ def test_bench_upgrade_keeps_the_last_backup_rb_and_wr() -> None:
 def test_bench_upgrade_may_drop_a_backup_qb_te_kicker_or_defense() -> None:
     roster = [*bench_roster(), vp(8, "QB", 3)]
     out = bench_upgrades(BENCH_SLOTS, roster, [vp(50, "WR", 9)], ONE_WEEK, 8, 1.0)
-    assert [(r.drop_id, r.gain) for r in out] == [(7, 7.0)]  # the TE2 at 2 goes, then the QB2
+    assert [(r.drop_id, r.gain) for r in out] == [(7, 7.0)]  # the TE2 at 2 goes
+    out = bench_upgrades(BENCH_SLOTS, roster, [vp(51, "QB", 9)], ONE_WEEK, 8, 1.0)
+    assert [(r.drop_id, r.gain) for r in out] == [(8, 6.0)]  # the QB2 may go
 
 
 def test_bench_upgrade_with_an_open_spot_suggests_no_drop() -> None:

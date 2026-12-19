@@ -178,6 +178,22 @@ async def test_bench_upgrades_beat_the_weakest_bench_player(
         select(LeagueMembership).where(LeagueMembership.league_id == league.id)
     )
     assert membership is not None
+    # A bench RB who scores almost nothing, and a free-agent WR who is decent but not good
+    # enough to start: he beats the RB, a comparable position, without changing the lineup.
+    ridley = await db.scalar(select(Player).where(Player.name == "Calvin Ridley"))
+    weak = await db.scalar(select(Player).where(Player.name == "Keaton Mitchell"))
+    assert ridley is not None and weak is not None
+    for pl, stats in (
+        (ridley, {"receptions": 4.0, "receiving_yards": 50.0}),
+        (weak, {"rushing_yards": 1.0}),
+    ):
+        await db.execute(
+            update(PlayerWeekStats).where(PlayerWeekStats.gsis_id == pl.gsis_id).values(stats=stats)
+        )
+    await db.commit()
+    pool = await projection_pool(db, league, 9)
+    await compute_projections(db, league, 9, now=BEFORE, player_ids=pool)
+    await compute_rest_of_season(db, league, 9, pool)
     # A full roster, so each bench upgrade names who goes.
     count = len((await db.scalars(
         select(RosterEntry).where(RosterEntry.team_id == team.id, RosterEntry.week == 9,

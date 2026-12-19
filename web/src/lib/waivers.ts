@@ -4,13 +4,11 @@
  */
 
 import type { Schemas } from "./api/client";
-import { platformName } from "./format";
-import { ordinal } from "./home";
+import { kickoffLabel, platformName } from "./format";
+import { ordinal, plural } from "./home";
 
 type Row = Schemas["WaiverPlayer"];
 type Waivers = Schemas["WaiversOut"];
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The league's rules in one or two sentences, under the title. */
 export function rulesLine(w: Waivers): string {
@@ -24,12 +22,7 @@ export function rulesLine(w: Waivers): string {
 
 export function statusText(r: Row): string {
   if (r.status !== "waivers" || !r.on_waivers_until) return "Free agent, add now";
-  const when = new Date(r.on_waivers_until).toLocaleString(undefined, {
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return `On waivers until ${when}`;
+  return `On waivers until ${kickoffLabel(r.on_waivers_until)}`;
 }
 
 export function bidText(r: Row): string | null {

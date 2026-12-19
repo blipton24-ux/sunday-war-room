@@ -200,6 +200,13 @@ def waiver_gains(
 
 
 KEEP_A_BACKUP = frozenset({"RB", "WR"})  # a bench upgrade never drops the last one (ADR-141)
+# Points only compare fairly inside a group: RB, WR and TE share flex slots; a QB, kicker or
+# defense is measured against his own position.
+_FLEX_GROUP = frozenset({"RB", "WR", "TE"})
+
+
+def _comparable(a: str, b: str) -> bool:
+    return a == b or (a in _FLEX_GROUP and b in _FLEX_GROUP)
 
 
 @dataclass(frozen=True)
@@ -220,16 +227,17 @@ def bench_upgrades(
     """Free agents who beat the weakest bench player, best first (ADR-141).
 
     A player-against-player comparison of points over the horizon, not a lineup gain: the
-    bench is the roster outside the best lineup. A backup RB or WR is dropped only when
-    another stays on the bench, or the free agent plays his position.
+    bench is the roster outside the best lineup, and a free agent is compared with a bench
+    player of a comparable position. A backup RB or WR is dropped only when another stays on
+    the bench, or the free agent plays his position.
     """
 
     def value(p: ValuePlayer) -> float:
         return sum(p.weekly.get(w, 0.0) * wt for w, wt in weights.items())
 
     counted = [p for p in roster if p.counts_toward_limit]
-    _, used = best_lineup(slots, [(p.position, value(p)) for p in counted if p.can_start])
     starting = [p for p in counted if p.can_start]
+    _, used = best_lineup(slots, [(p.position, value(p)) for p in starting])
     in_lineup = {starting[i].player_id for i in used}
     bench = sorted((p for p in counted if p.player_id not in in_lineup),
                    key=lambda p: (value(p), p.player_id))  # fmt: skip
@@ -245,7 +253,9 @@ def bench_upgrades(
 
     out = []
     for c in candidates:
-        drop = next((d for d in bench if droppable(d, c)), None)
+        drop = next(
+            (d for d in bench if _comparable(d.position, c.position) and droppable(d, c)), None
+        )
         if drop is None:
             continue
         gain = round(value(c) - value(drop), 2)

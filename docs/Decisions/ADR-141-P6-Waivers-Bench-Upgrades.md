@@ -30,6 +30,9 @@ Option C, narrowed by the owner: a free agent shows under "Upgrade your bench" w
 ## Trade-offs accepted
 Bench value is a player-against-player comparison of points per week, not a measured gain to the team; how much a backup is worth as injury cover is not modelled.
 
+## Amended in review (2026-12-19)
+A free agent is compared only with a bench player of a comparable position: RB, WR and TE with each other (they share flex slots), a QB with a QB, a kicker with a kicker, a defense with a defense. Without this, a free-agent QB scoring 18 a week "upgraded" a bench kicker scoring 7, and a bench upgrade list could tell the owner to add a second QB and drop the kicker (found by /code-review). The owner's rule is otherwise unchanged; this narrows "any position" to positions whose points can be compared.
+
 ## Amended in design (2026-12-18)
 "Improve your lineup" shows a free agent only when he adds at least 0.5 points a week to the best lineup (it showed any gain above zero before). The owner's call: a smaller bar than the bench's 1 point, since a lineup gain is measured on the whole team.
 

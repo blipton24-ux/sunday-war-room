@@ -15,7 +15,7 @@ A manager on Tuesday or Wednesday, before waivers run, deciding claims and FAAB 
 - **Rest of season / This week** switch at the top, Rest of season first (as in P2, ADR-047).
 - **The call first**: one card with the best lineup move: who to add, who to drop, the FAAB bid range or claim position, "add now" or "on waivers until Wed 9:00", and the points per week it adds ([ADR-140](../Decisions/ADR-140-P6-Waivers-Leads-With-One-Call.md)).
 - **Improve your lineup**: the other free agents who add at least 0.5 points a week to the best lineup, best first, each with the same facts in a shorter row ([ADR-141](../Decisions/ADR-141-P6-Waivers-Bench-Upgrades.md), amended).
-- **Upgrade your bench**: free agents who would not start but beat the weakest bench player by at least 1 point a week, shown as a swap ("Add Dowdle 6.8/wk, drop Otton 2.1/wk"). A suggested drop never leaves the roster without a backup RB or WR; QB, TE, K and D/ST backups can be dropped ([ADR-141](../Decisions/ADR-141-P6-Waivers-Bench-Upgrades.md)).
+- **Upgrade your bench**: free agents who would not start but beat the weakest bench player of a comparable position (RB, WR and TE together; QB, K and D/ST each their own) by at least 1 point a week, shown as a swap ("Add Dowdle 6.8/wk, drop Otton 2.1/wk"). A suggested drop never leaves the roster without a backup RB or WR; QB, TE, K and D/ST backups can be dropped ([ADR-141](../Decisions/ADR-141-P6-Waivers-Bench-Upgrades.md)).
 - **League rules**: FAAB left or claim position, and how long dropped players stay on waivers.
 - **Nothing is done for the user**: every move is made in the user's fantasy app (read-only, as in P2).
 
@@ -41,6 +41,6 @@ Other screenshots: [FAAB dark](../screenshots/p6-waivers-phone-faab-dark.png), [
 - This week with the player on a bye or out: he can't be the call for this week.
 
 ## Status
-Shaped and decided 2026-12-18 (ADR-140, ADR-141, ADR-142). Designed 2026-12-18 (ADR-143). Built 2026-12-18 except the player sheet (ADR-144): the endpoint, the call card, both lists and the button, with the Home lines rewritten as sentences; backend (785), web (188) and end-to-end tests pass. Next: Review, then the player sheet (phone tap and desktop right column) once the Lineup step merges.
+Shaped and decided 2026-12-18 (ADR-140, ADR-141, ADR-142). Designed 2026-12-18 (ADR-143). Built 2026-12-18 except the player sheet (ADR-144): the endpoint, the call card, both lists and the button, with the Home lines rewritten as sentences; backend (785), web (188) and end-to-end tests pass. Reviewed and tested 2026-12-19. Next: Ship, then the player sheet (phone tap and desktop right column) once the Lineup step merges.
 
 Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Design System](Design-System.md) · [ADR-047](../Decisions/ADR-047-Waivers-Value-Added.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

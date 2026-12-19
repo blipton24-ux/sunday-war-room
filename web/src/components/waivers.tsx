@@ -7,7 +7,7 @@ import { Check, ExternalLink } from "lucide-react";
 import { PlayerAvatar } from "@/components/player/avatar";
 import { Card } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
-import { f1 } from "@/lib/format";
+import { f1, signed } from "@/lib/format";
 import { ordinal } from "@/lib/home";
 import { positionLabel } from "@/lib/positions";
 import { actionLabel, bidText, rowLine, statusText } from "@/lib/waivers";
@@ -56,7 +56,7 @@ export function CallCard({
         : null;
   const third =
     row.over_last_starter != null
-      ? { label: "Over last starter", value: `${row.over_last_starter >= 0 ? "+" : "−"}${f1(Math.abs(row.over_last_starter))}` }
+      ? { label: "Over last starter", value: signed(row.over_last_starter) }
       : null;
   return (
     <section aria-label="Best add" className="rounded-[10px] bg-brand p-3.5 pb-3 text-on-brand">
