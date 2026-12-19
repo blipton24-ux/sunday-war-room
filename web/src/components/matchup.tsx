@@ -5,7 +5,7 @@ import { Ring } from "@/components/ui/ring";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
-import { bestPoints, matchupStatus } from "@/lib/insights";
+import { bestPoints } from "@/lib/insights";
 import { slotBg, slotLabel } from "@/lib/positions";
 
 import { PlayerAvatar, TeamBadge } from "./player/avatar";
@@ -73,37 +73,6 @@ function Sides({ m, showProjection }: { m: Matchup; showProjection?: boolean }) 
 }
 
 /** Score header used on Home and Lineup (mockup "hero"). */
-export function ScoreHero({ matchup: m }: { matchup: Matchup }) {
-  const status = m.outlook ? matchupStatus(m.outlook.win_probability) : null;
-  const diff = (m.me.score ?? 0) - (m.opponent?.score ?? 0);
-  const scored = (m.me.score ?? 0) > 0 || (m.opponent?.score ?? 0) > 0;
-  return (
-    <div className="animate-fade-up relative overflow-hidden rounded-[10px] bg-raised px-[18px] pb-[18px] pt-4 shadow-card">
-      <span className="absolute inset-y-0 left-0 w-1 bg-brand" />
-      <div className="flex items-center justify-between text-xs font-semibold text-ink-mid">
-        <span className="flex items-center gap-2">
-          Week {m.week} <StateChip state={gameState(m)} />
-        </span>
-        <Chip tone="dim" className="nums">
-          Projected final {f1(m.me.projected_total)}
-        </Chip>
-      </div>
-      <Sides m={m} />
-      {status && (
-        <div className="mt-3.5 flex justify-center">
-          <Chip tone={status.tone === "ok" ? "warn" : status.tone} className="px-3 py-1 text-[0.8rem]">
-            {status.emoji} {status.label}
-            {scored && diff !== 0
-              ? `: ${diff > 0 ? "up" : "down"} ${f1(Math.abs(diff))}`
-              : ` · ${pct(m.outlook!.win_probability)} to win`}
-          </Chip>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Scoreboard card with the "Projected to win" panel (Matchup screen). */
 export function MatchupBoard({ matchup: m }: { matchup: Matchup }) {
   const opp = m.opponent;
   const my = m.me.score ?? 0;

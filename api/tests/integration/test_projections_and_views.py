@@ -177,7 +177,7 @@ async def test_matchup_and_lineup_screens(
     d = detail.json()
     assert detail.status_code == 200
     assert d["factors"][0]["name"] == "baseline"
-    assert len(d["recent_games"]) == 4 and d["recent_games"][0]["week"] == 8
+    assert len(d["recent_games"]) == 5 and d["recent_games"][0]["week"] == 8  # ADR-128
 
 
 async def test_screens_need_my_team(

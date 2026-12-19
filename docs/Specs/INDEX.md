@@ -15,6 +15,7 @@ What Sunday War Room is and how it's put together. Read these before building.
 - [UI Screens](UI-Screens.md): screens, style, design system
 - [Design System](Design-System.md): P6 brand, tokens, layout and shared parts
 - [Home screen](Home-Screen.md): P6 Home, an attention list with three rings, across every league
+- [Lineup screen](Lineup-Screen.md): P6 Lineup, the call first, then the roster; open the platform and check back
 - [Projection Model](Projection-Model.md): 1.0.0 method, the planned 2.0.0 machine-learning model, integrity rules, evaluation
 - [Non-Goals](Non-Goals.md): what Sunday War Room deliberately won't do
 - [Open Questions](Open-Questions.md): undecided items and when they're needed

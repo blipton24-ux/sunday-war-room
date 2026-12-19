@@ -20,13 +20,13 @@ Each step is one loop run. A screen's step includes every button, its phone and 
   - [x] 1c. **Logo**: leaning arrowheads on a Volt tile ([ADR-111](../Decisions/ADR-111-P6-Logo-Leaning-Arrowheads.md), SVG masters in `design/logo/`); with 1d, the app's text switches to No Huddle: wordmark (`web/src/components/shell/logo.tsx`), manifest (`web/src/app/manifest.ts`, `manifest.test.ts`), the `layout.tsx` title, sign-in and onboarding copy, email sender (`web/src/lib/server/email.ts`), `web/public/offline.html`, the install card
   - [x] 1d. **Layout and shared parts** (designed: [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) to [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md); built with the rest of step 1): header, bottom tabs and More, page frame, buttons, inputs, cards, player avatar, and the shared loading, empty and error patterns. Backlog: U-14, U-09, P-22, U-15, U-16, U-05, U-03, U-11
 - [ ] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Built 2026-12-17 (ADR-122: one `/home` endpoint). Reviewed (/code-review, /simplify; best call made close calls only) and tested (/qa: 0 issues, phone and desktop, both themes) 2026-12-17. Next: Ship. Backlog: U-04, U-07, U-21, U-23
-- [ ] 3. **Lineup**. Backlog: U-18, U-04
+- [ ] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Designed 2026-12-17 (ADR-128: V1 lines with a slot tag on each, moves inside the call; `mockups/p6-lineup-final.html`). Built 2026-12-17 on branch `p6-lineup`, tests first (`e16c6ae` API: 0.5-point cutoff and last 5 games; `eb2e2b9` web: the call, rows, player sheet); 766 API, 183 web unit and 114 E2E tests pass. Next: Review. Backlog: U-18, U-04, U-03, U-05, U-21
 - [ ] 4. **Matchup**. Backlog: U-08, U-07
 - [ ] 5. **Waivers**
 - [ ] 6. **Trades** (ideas and the analyzer)
 - [ ] 7. **Rankings**
 - [ ] 8. **Accuracy**. Backlog: U-02, U-17
-- [ ] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen. Backlog: U-20
+- [ ] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen; built in step 3 with Lineup (ADR-127), added to the other screens here. Backlog: U-20
 - [ ] 10. **Settings** and the league menu. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
 - [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state)
 - [ ] 12. **Chat ready for P5**: Chat is hidden in P6 (four tabs); the tab bar is built so Chat joins as the fourth tab in P5
@@ -108,18 +108,65 @@ Review of step 1 (brand, theme and layout) with `/plan-design-review`, 2026-12-1
 ### Unresolved Decisions
 None: every step 1 design decision is made (ADR-106 to ADR-115).
 
+## Design Review: Lineup (step 3)
+Shape review of the Lineup screen with `/plan-design-review`, 2026-12-17; the result is the [Lineup screen spec](../Specs/Lineup-Screen.md).
+
+```
++====================================================================+
+|         DESIGN PLAN REVIEW — COMPLETION SUMMARY (LINEUP)           |
++====================================================================+
+| System Audit         | DESIGN.md present; page still in P1 style   |
+| Step 0               | 2/10; all seven passes                      |
+| Pass 1  (Info Arch)  | 2/10 → 8/10 (call first; no score card,     |
+|                      | no posters)                                 |
+| Pass 2  (States)     | 3/10 → 8/10 (You're set, live rows, final)  |
+| Pass 3  (Journey)    | 6/10 → 8/10 (Open Sleeper, check back)      |
+| Pass 4  (AI Slop)    | 6/10 → 8/10 (lines, not boxes)              |
+| Pass 5  (Design Sys) | 5/10 → 8/10 (player sheet now, row tags,    |
+|                      | unscored line)                              |
+| Pass 6  (Responsive) | 5/10 → 8/10 (desktop sheet, screen reader)  |
+| Pass 7  (Decisions)  | 1 resolved (0.5-point cutoff), 0 deferred   |
++--------------------------------------------------------------------+
+| NOT in scope         | written (3 items)                           |
+| What already exists  | written                                     |
+| TODOS.md updates     | 0 (the Improvement Backlog is used)         |
+| Approved Mockups     | 0 (loop step 3, Design)                     |
+| Decisions made       | 15                                          |
+| Decisions deferred   | 0                                           |
+| Overall design score | 2/10 → 8/10                                 |
++====================================================================+
+```
+
+**Journey:** Home "Fix my lineup" (anxious) → the call (two changes, clear) → Open Sleeper (one tap) → back: "Checking Sleeper…" → "You're set" (relief) → 2 pm, live points in the rows (excited).
+
+**NOT in scope:** hindsight "best possible" for a finished week (needs a new calculation; owner chose the plain result line); live "big day" players (Matchup, step 4); visual mockups (loop step 3).
+
+**What already exists:** the shared player row, avatar, team chips and verdict tags (step 1); `Gate` states and banners; pull-to-refresh and `POST /leagues/{id}/refresh`; `LineupOut` with swaps, moves, Questionable plans and win chances; `PlayerLine` with `game_status`, live points and the game clock; locked players already kept out of swaps (`app/model/lineup.py`).
+
+### Implementation Tasks (Lineup)
+- [ ] **L1 (P1)**: page order: drop `ScoreHero` and `TopPerformers` from Lineup; title, call, advice, Starters, Bench, unscored line. Files: `web/src/app/(app)/lineup/page.tsx`, `web/src/components/lineup.tsx`.
+- [ ] **L2 (P1)**: Volt call card with one display-type line per swap, a slot tag on each and the slot moves it needs under it (ADR-128), win chance change, Open Sleeper / Open ESPN link; "You're set" row; finished-week result line.
+- [ ] **L3 (P1)**: hide swaps under 0.5 points (API or one shared helper, so Home's gauge and swap card use the same cutoff).
+- [ ] **L4 (P1)**: refresh on return after Open Sleeper, "Checking Sleeper…" state, failure keeps the call with the shared banner.
+- [ ] **L5 (P1)**: row states: live points with clock and lock, Final, verdict tags only on rows that change.
+- [ ] **L6 (P1)**: the player sheet and number sheet (ADR-098, ADR-114), with the last 5 games chart (ADR-128; `recent_games` limit 4 → 5, then export OpenAPI and regenerate the client), on desktop in the right column opening on the top swap's player.
+- [ ] **L7 (P2)**: unscored-rules line with its list; screen-reader labels for swaps; no live announcements.
+- Verify: unit tests per state, E2E at 390/360/320 px and 1280 px, axe in both themes.
+
+### Unresolved Decisions
+None: every Lineup shape decision is made; they are recorded as ADRs in step 2.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
-| Outside Review | `/plan-design-review` outside voices | Independent 2nd opinion | 1 | skipped | owner chose to skip (Codex not installed) |
+| Outside Review | `/plan-design-review` outside voices | Independent 2nd opinion | 2 | skipped | skipped (Codex not installed) |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
-| Design Review | `/plan-design-review` | UI/UX gaps | 1 | issues_open | score: 2/10 → 6/10, 10 decisions |
+| Design Review | `/plan-design-review` | UI/UX gaps | 2 | clean | Lineup: score 2/10 → 8/10, 15 decisions |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** design phase, skipped by the owner; no outside review completed.
-- **VERDICT:** no review CLEARED; design review has open decisions (steps 1a-1d); eng review required before build.
+- **OUTSIDE COVERAGE:** design phase, skipped (Codex not installed); no outside review completed.
+- **VERDICT:** Design Review clean for Lineup; eng review required before build.
 
-**UNRESOLVED DECISIONS:**
-- 1c: the logo
+NO UNRESOLVED DECISIONS

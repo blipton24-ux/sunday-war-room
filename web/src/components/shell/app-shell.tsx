@@ -20,12 +20,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Sidebar />
         <div className="min-w-0 flex-1">
           <ScoreStrip />
-          <div className="mx-auto flex max-w-5xl flex-col gap-2 px-4 empty:hidden">
+          <div className="mx-auto flex max-w-[1600px] flex-col gap-2 px-4 empty:hidden lg:px-8">
             <OfflineBanner />
             <ReconnectBanner />
             <PreviewBanner />
           </div>
-          <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 pb-28 pt-3.5 lg:pb-10">
+          <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 pb-28 pt-3.5 lg:px-8 lg:pb-10">
             {children}
           </main>
         </div>
