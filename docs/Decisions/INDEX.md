@@ -142,6 +142,7 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-144 How Waivers is built](ADR-144-P6-Waivers-Build-Choices.md): one endpoint with lineup and bench rows, player-against-player bench value, button to the free-agent page
 - [ADR-145 P6 polish after the first screens](ADR-145-P6-Polish-After-The-First-Screens.md): rank and value in the sheet, past weeks fill in, Volt finished scores, Waivers top 3 with Add on every row and This Week first, no league name under titles
 - [ADR-143 Waivers design](ADR-143-P6-Waivers-Design.md): Volt call card with number columns and an Add on Sleeper / Claim on ESPN button, Scores and Adds columns, player sheet on the desktop right
+- [ADR-149 Matchup numbers all bold](ADR-149-P6-Matchup-All-Numbers-Bold.md): every score and projection bold, no leader styling; replaces part of ADR-131 and ADR-134
 - [ADR-146 Rankings is a reference list](ADR-146-P6-Rankings-Is-A-Reference-List.md): no call card, opens on rest of season
 - [ADR-147 Rankings owner filter](ADR-147-P6-Rankings-Owner-Filter.md): All, My team, Free agents, with league-wide ranks kept
 - [ADR-148 Rankings search](ADR-148-P6-Rankings-Search.md): a name search box over the whole list, each row keeping its real rank

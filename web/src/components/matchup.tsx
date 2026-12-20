@@ -12,7 +12,7 @@ import { StateTag } from "@/components/shell/state-tag";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
-import { benchOf, benchTotals, cellValue, rowLeader, rowSentence, shortName } from "@/lib/matchup";
+import { benchOf, benchTotals, cellValue, rowSentence, shortName } from "@/lib/matchup";
 import { slotLabel } from "@/lib/positions";
 
 import { PlayerAvatar } from "./player/avatar";
@@ -27,12 +27,10 @@ const CARD = "overflow-hidden rounded-[10px] border border-line bg-raised";
 /** One half of a row: the player's name and game, and his number. Opens his sheet. */
 function Half({
   p,
-  lead,
   right,
   onOpen,
 }: {
   p: Line | undefined;
-  lead: boolean;
   right?: boolean;
   onOpen: (p: Line) => void;
 }) {
@@ -42,11 +40,9 @@ function Half({
     <span className={cn("w-[42px] shrink-0 leading-[1.1]", right ? "text-left" : "text-right")}>
       <b
         className={cn(
-          "nums block font-sans text-[1.05rem]",
-          lead ? "font-extrabold text-ink" : "font-semibold text-ink-lo",
+          // Every score and projection bold, whichever side leads (ADR-149).
+          "nums block font-sans text-[1.05rem] font-extrabold text-ink",
           c.kind === "final" && "text-accent", // finished scores are Volt (ADR-145)
-          c.kind === "upcoming" && "font-normal",
-          c.kind === "upcoming" && lead && "font-semibold",
         )}
       >
         {c.value}
@@ -117,7 +113,6 @@ function Rows({
       {Array.from({ length: n }, (_, i) => {
         const pa = a[i];
         const pb = b[i];
-        const lead = rowLeader(pa, pb);
         const slot = slots?.[i] ?? pa?.slot ?? pb?.slot ?? "";
         return (
           <li key={i}>
@@ -126,11 +121,11 @@ function Rows({
               aria-label={rowSentence(slotLabel(slot), pa, pb)}
               className="grid grid-cols-[minmax(0,1fr)_34px_minmax(0,1fr)] items-center gap-x-1.5 px-3"
             >
-              <Half p={pa} lead={lead === "a"} onOpen={onOpen} />
+              <Half p={pa} onOpen={onOpen} />
               <span aria-hidden className="text-center font-display text-[0.72rem] font-extrabold tracking-[.04em] text-ink-lo">
                 {slotLabel(slot)}
               </span>
-              <Half p={pb} lead={lead === "b"} right onOpen={onOpen} />
+              <Half p={pb} right onOpen={onOpen} />
             </div>
           </li>
         );
@@ -213,7 +208,7 @@ function GameRow({ g, onOpen }: { g: Game; onOpen: (teamId: number) => void }) {
     <div className="flex items-baseline justify-between gap-2">
       <span className={cn("min-w-0 truncate text-[0.9rem]", leads ? "font-bold" : "font-medium text-ink-mid")}>{name}</span>
       <span className="nums flex shrink-0 items-baseline gap-2">
-        <b className={cn("text-[0.95rem]", leads ? "font-extrabold" : "font-semibold text-ink-lo")}>{f1(score)}</b>
+        <b className="text-[0.95rem] font-extrabold">{f1(score)}</b>
         <small className="w-9 text-right text-[0.76rem] text-ink-lo">
           {favored && (
             <>

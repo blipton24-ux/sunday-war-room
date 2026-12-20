@@ -35,7 +35,7 @@ test.describe("Matchup", () => {
     await expect(page.getByText("Jordan Love").first()).toBeVisible();
   });
 
-  test("the live game shows points so far with the clock, and the leader in each row", async ({ page }) => {
+  test("the live game shows points so far with the clock", async ({ page }) => {
     await page.goto("/matchup");
     await expect(page.getByText(/4:12 - 3rd/).first()).toBeVisible(); // Chase's game clock
     await expect(page.getByText(/Game clocks are down/)).toHaveCount(0);

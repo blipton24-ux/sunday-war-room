@@ -10,7 +10,6 @@ import {
   gameState,
   needsLine,
   resultLine,
-  rowLeader,
   rowSentence,
   shortName,
 } from "./matchup";
@@ -86,30 +85,6 @@ describe("cellValue", () => {
   });
   it("falls back to platform points for a final game with no stored actual", () => {
     expect(cellValue(line("Y", { game_status: "final", live_points: 12.3 })).value).toBe("12.3");
-  });
-});
-
-describe("rowLeader", () => {
-  it("compares projections only when neither has played", () => {
-    expect(rowLeader(upcoming("A", 12), upcoming("B", 9))).toBe("a");
-    expect(rowLeader(upcoming("A", 9), upcoming("B", 12))).toBe("b");
-  });
-  it("compares points scored once either game has started: a live 14.2 beats a projected 21.3", () => {
-    expect(rowLeader(live("A", 14.2), upcoming("B", 21.3))).toBe("a");
-    expect(rowLeader(upcoming("A", 21.3), live("B", 0.4))).toBe("b");
-  });
-  it("counts a final or live number against a live one", () => {
-    expect(rowLeader(final("A", 8.1), live("B", 9.4))).toBe("b");
-  });
-  it("has no leader on a tie", () => {
-    expect(rowLeader(upcoming("A", 10), upcoming("B", 10))).toBeNull();
-    expect(rowLeader(live("A", 5), live("B", 5))).toBeNull();
-  });
-  it("never lets a bye or an empty slot lead", () => {
-    expect(rowLeader(bye("A"), upcoming("B", 3))).toBe("b");
-    expect(rowLeader(upcoming("A", 3), undefined)).toBe("a");
-    expect(rowLeader(bye("A"), bye("B"))).toBeNull();
-    expect(rowLeader(undefined, undefined)).toBeNull();
   });
 });
 

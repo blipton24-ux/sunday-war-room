@@ -19,7 +19,7 @@ Matchup's head to head was 18 small rounded boxes (9 slots × 2 sides), against 
 
 ## Decision
 - **Rows**: one mirrored plain row per starting slot with a 1 px `line` under it, no boxes: the user's player and number on the left, the slot tag (DESIGN.md tag size) in the centre, the opponent's number and player on the right. Small avatars from about 420 px wide; on a phone, initial and last name with the team code. Live: points so far and the clock ("8.2 · 3rd 4:12"); Final: "31.4 Final"; upcoming: projection and kickoff; bye: BYE.
-- **Leader**: the higher number in each row in bold `text`, the lower in `text-muted`; no color.
+- **Leader**: the higher number in each row in bold `text`, the lower in `text-muted`; no color. *Replaced 2026-12-20 by [ADR-149](ADR-149-P6-Matchup-All-Numbers-Bold.md): every number bold.*
 - **Benches**: a folded section under the starters, closed by default, with each side's bench total (points so far, or projected before kickoff); opened, both benches as mirrored rows paired by position order. Bench points never count toward the score or the win chance; IR and taxi players are left out. The matchup response gains both benches.
 - **Tapping**: every player on Matchup, the user's, the opponent's and those in other matchups (ADR-132), opens the shared player sheet (ADR-098). Each half of a row is its own tap target of at least 44 px.
 - **Screen readers**: each row reads as one sentence ("WR: Ja'Marr Chase 31.4, final, against Garrett Wilson 8.2, 3rd quarter 4:12"); live points are not announced on every change (as on Lineup).

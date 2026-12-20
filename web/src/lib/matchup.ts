@@ -51,25 +51,6 @@ export function cellValue(p: Line | undefined): Cell {
 
 const started = (p: Line | undefined) => p?.game_status === "in_progress" || p?.game_status === "final";
 
-/**
- * The leader of a row, in bold; the other side is muted. Projections only while neither has
- * played; once either game has started, points scored (an upcoming player counts as 0), so a
- * live 14.2 is never "behind" a projected 21.3. A tie, a bye and an empty slot lead nothing.
- */
-export function rowLeader(a: Line | undefined, b: Line | undefined): "a" | "b" | null {
-  const useProjection = !started(a) && !started(b);
-  const score = (p: Line | undefined): number => {
-    if (!p || p.game_status === "bye") return -1;
-    if (useProjection) return p.projection?.points ?? 0;
-    if (!started(p)) return 0;
-    return p.game_status === "final" ? (p.actual_points ?? p.live_points ?? 0) : (p.live_points ?? 0);
-  };
-  const x = score(a);
-  const y = score(b);
-  if (x === y) return null;
-  return x > y ? "a" : "b";
-}
-
 /** A side's bench as Matchup lists it: no IR or taxi players (ADR-131). */
 export function benchOf(side: Matchup["me"] | undefined): Line[] {
   return (side?.bench ?? []).filter((p) => p.slot !== "IR" && p.slot !== "TAXI");
