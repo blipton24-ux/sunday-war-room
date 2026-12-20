@@ -1,0 +1,39 @@
+---
+title: "Player sheet"
+date: 2026-12-20
+tags: [spec, p6, player-sheet]
+---
+# Player sheet
+
+## Purpose
+The player sheet answers "what do I need to know about this player?" in one place, over whatever screen the player was tapped on ([ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md)): this week's projection and range, why, his season, who he plays next and how much he plays.
+
+## Users
+A manager on any screen (Lineup, Matchup, Waivers, Rankings, Trades) who taps a player to decide whether to start, add, trade or keep him.
+
+## Behaviour
+- Opens over the current screen on a phone (swipe down or Close to return); on desktop it fills the right column.
+- **Card**: in his NFL team's color, his position rank large in the background, photo, name, team and position, then Rank, Value and Owner ([ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md)).
+- **Projection**: the number large, with only the game ("vs CHI, Sun 1:00") and the change from his usual ("▲ 1.6 over his usual") beside it; then the bad day to big day range bar.
+- **Why**: each reason on one line with its points.
+- **This season**: a grid with one square per week, darker for a bigger game, his best week ringed, byes dashed; then games, points, points a game and his rank at his position this season.
+- **Coming up**: this week and the next three, each a tile with the opponent, his projection and Easy, Fair or Tough: green when the defense is in the easiest third against his position, amber the middle third, red the toughest third.
+- **How much he plays**: snaps, carries, targets and red zone touches a game over his last 3 games, each with its change from his season.
+- **News** and **What these numbers mean**, as today.
+
+## Design
+Approved 2026-12-20 after two rounds ([ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md); mockup `mockups/p6-player-sheet-final.html`, earlier rounds `p6-player-sheet.html` and `p6-player-sheet-r2.html`).
+
+![Player sheet, phone, light and dark](../screenshots/p6-player-sheet-final.png)
+
+## Edge cases
+- Kicker or defense: no usage tiles; Coming up still shows the matchup.
+- Bye this week: the projection area says "On bye this week"; Coming up starts with the bye week.
+- Rookie or a player with few games: the grid shows only the weeks he played; season rank left out under 3 games.
+- Player on no fantasy team: Owner reads "Free agent".
+- No data yet for a section: that section is left out, not shown empty.
+
+## Status
+Designed 2026-12-20 (ADR-150). Not built: Coming up, How much he plays and the season grid need a new API addition (the data is already stored: rest-of-season projections, `player_week_usage`, weekly points). Next: Build.
+
+Related: [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-127](../Decisions/ADR-127-P6-Player-Sheet-Built-With-Lineup.md) · [ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md) · [Rankings screen](Rankings-Screen.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

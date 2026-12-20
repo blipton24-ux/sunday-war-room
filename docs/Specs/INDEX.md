@@ -16,6 +16,7 @@ What Sunday War Room is and how it's put together. Read these before building.
 - [Design System](Design-System.md): P6 brand, tokens, layout and shared parts
 - [Home screen](Home-Screen.md): P6 Home, an attention list with three rings, across every league
 - [Waivers screen](Waivers-Screen.md): P6 Waivers, one call first, then lineup adds and bench upgrades
+- [Player sheet](Player-Sheet.md): P6 player sheet, team-color card, season grid, matchup tiles, usage
 - [Rankings screen](Rankings-Screen.md): P6 Rankings, a reference list of every player with owner filter and search
 - [Lineup screen](Lineup-Screen.md): P6 Lineup, the call first, then the roster; open the platform and check back
 - [Matchup screen](Matchup-Screen.md): P6 Matchup, the strip grows into the scoreboard, mirrored head-to-head rows, Around the league
