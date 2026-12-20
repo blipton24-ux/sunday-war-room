@@ -57,6 +57,15 @@ describe("tiers", () => {
     expect(t.has(6)).toBe(false);
   });
 
+  it("a row with no value joins the tier above it instead of splitting it (review fix)", () => {
+    const list = [ranked(1, 90), ranked(2, null), ranked(3, 89), ranked(4, 80)];
+    const groups = groupByTier(list, tiers(list));
+    expect(groups.map((g) => [g.tier, g.rows.map((r) => r.player.player_id)])).toEqual([
+      [1, [1, 2, 3]],
+      [2, [4]],
+    ]);
+  });
+
   it("groups consecutive rows of a filtered list by their league-wide tier", () => {
     const list = [ranked(1, 100), ranked(2, 88), ranked(3, 86), ranked(5, 79)];
     const t = tiers(list);

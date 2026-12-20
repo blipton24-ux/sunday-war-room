@@ -41,16 +41,28 @@ const PAGE = 100;
 export default function RankingsPage() {
   const { leagueId } = useLeague();
   const [horizon, setHorizon] = useState<WaiverHorizon>("ros");
+  // Filters, search and the open sheet live here, outside Gate, so they survive the horizon
+  // switch (Gate unmounts the list while the other horizon loads).
+  const view = useViewState();
   const rankings = useRankings(leagueId, horizon);
   return (
     // Desktop: a fixed-height area under the score strip, so the list and the sheet scroll on
     // their own (the same frame as Waivers and Lineup).
     <div className="flex flex-col lg:h-[calc(100dvh-8rem)]">
       <Gate query={rankings}>
-        {(r) => <RankingsView r={r} horizon={horizon} onHorizon={setHorizon} leagueId={leagueId} />}
+        {(r) => <RankingsView r={r} horizon={horizon} onHorizon={setHorizon} leagueId={leagueId} view={view} />}
       </Gate>
     </div>
   );
+}
+
+function useViewState() {
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const [owner, setOwner] = useState<Owner>("all");
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(PAGE);
+  const [tapped, setTapped] = useState<{ id: number; leagueId: number | null } | null>(null);
+  return { filter, setFilter, owner, setOwner, query, setQuery, shown, setShown, tapped, setTapped };
 }
 
 function RankingsView({
@@ -58,22 +70,17 @@ function RankingsView({
   horizon,
   onHorizon,
   leagueId,
+  view,
 }: {
   r: Rankings;
   horizon: WaiverHorizon;
   onHorizon: (h: WaiverHorizon) => void;
   leagueId: number | null;
+  view: ReturnType<typeof useViewState>;
 }) {
   const desktop = useIsDesktop();
-  const [filter, setFilter] = useState<Filter>("ALL");
-  const [owner, setOwner] = useState<Owner>("all");
-  const [query, setQuery] = useState("");
-  const [shown, setShown] = useState(PAGE);
-  const [tapped, setTapped] = useState<{
-    id: number;
-    leagueId: number | null;
-  } | null>(null);
-  const close = useCallback(() => setTapped(null), []);
+  const { filter, setFilter, owner, setOwner, query, setQuery, shown, setShown, tapped, setTapped } = view;
+  const close = useCallback(() => setTapped(null), [setTapped]);
 
   // League-wide ranks and tiers, kept through every filter (ADR-147).
   const ranked = useMemo<Ranked[]>(() => r.players.map((p, i) => ({ ...p, rank: i + 1 })), [r.players]);
@@ -120,6 +127,7 @@ function RankingsView({
           query={query}
           onQuery={(q) => reset(() => setQuery(q))}
           ros={r.horizon === "ros"}
+          ready={r.ready}
         />
         {!r.ready ? (
           <EmptyState icon={ListOrdered} title="Projecting players">
@@ -169,6 +177,7 @@ function Controls({
   query,
   onQuery,
   ros,
+  ready,
 }: {
   horizon: WaiverHorizon;
   onHorizon: (h: WaiverHorizon) => void;
@@ -179,6 +188,7 @@ function Controls({
   query: string;
   onQuery: (q: string) => void;
   ros: boolean;
+  ready: boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -281,7 +291,7 @@ function Controls({
           </button>
         ))}
       </div>
-      <ColumnLabels ros={ros} />
+      {ready && <ColumnLabels ros={ros} />}
     </div>
   );
 }
@@ -312,7 +322,7 @@ function Switch<T extends string>({
           aria-pressed={value === key}
           onClick={() => onChange(key)}
           className={cn(
-            "min-h-11 flex-1 whitespace-nowrap rounded-[4px] px-3 text-[0.84rem] font-bold text-ink-lo transition-colors duration-150",
+            "min-h-11 min-w-11 flex-1 whitespace-nowrap rounded-[4px] px-3 text-[0.84rem] font-bold text-ink-lo transition-colors duration-150",
             value === key && "bg-ink text-page",
           )}
         >

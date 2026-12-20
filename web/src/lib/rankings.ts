@@ -74,7 +74,10 @@ export function tiers<T extends { value: number | null; player: { player_id: num
   return out;
 }
 
-/** Consecutive runs of rows in the same tier, for the section headers. */
+/**
+ * Consecutive runs of rows in the same tier, for the section headers. A row with no tier (no
+ * value) joins the run above it, so a tier is never split into two headers.
+ */
 export function groupByTier<T extends { player: { player_id: number } }>(
   rows: T[],
   tierOf: Map<number, number>,
@@ -83,7 +86,7 @@ export function groupByTier<T extends { player: { player_id: number } }>(
   for (const r of rows) {
     const t = tierOf.get(r.player.player_id) ?? null;
     const last = groups[groups.length - 1];
-    if (last && last.tier === t) last.rows.push(r);
+    if (last && (last.tier === t || t == null)) last.rows.push(r);
     else groups.push({ tier: t, rows: [r] });
   }
   return groups;

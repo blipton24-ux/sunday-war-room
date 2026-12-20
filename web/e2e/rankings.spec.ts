@@ -12,20 +12,20 @@ test.describe("Rankings", () => {
     await expect(page.getByRole("heading", { name: "Rankings", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "Rest of season" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("heading", { name: "Tier 1" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^1\. / })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^1 ?\./ })).toBeVisible();
   });
 
   test("search finds a player by name and keeps his league-wide rank", async ({ page }) => {
     await page.goto("/rankings");
-    const first = page.getByRole("button", { name: /^1\. / });
+    const first = page.getByRole("button", { name: /^1 ?\./ });
     await expect(first).toBeVisible();
     await page.getByRole("textbox", { name: "Search players" }).fill(BREAKOUT.toLowerCase());
     await expect(page.getByText(/^1 match/)).toBeVisible();
     const row = page.getByRole("button", {
-      name: new RegExp(`^\\d+\\..*${BREAKOUT}`),
+      name: new RegExp(`^\\d+ ?\\..*${BREAKOUT}`),
     });
     await expect(row).toBeVisible();
-    await expect(row).not.toHaveAccessibleName(/^1\. /);
+    await expect(row).not.toHaveAccessibleName(/^1 ?\./);
     await page.getByRole("textbox", { name: "Search players" }).fill("zzzz");
     await expect(page.getByText('No player named "zzzz"')).toBeVisible();
     await page.getByRole("button", { name: "Clear search" }).last().click();
@@ -40,6 +40,21 @@ test.describe("Rankings", () => {
     for (const text of await rows.allInnerTexts()) expect(text).toContain("Your team");
     await expect(page.locator("ol li button.before\\:bg-brand").first()).toBeVisible();
     await page.getByRole("button", { name: "Free agents" }).click();
+    await expect(page.getByRole("button", { name: new RegExp(BREAKOUT) })).toBeVisible();
+  });
+
+  test("switching rest of season and this week keeps the filters and search (review fix)", async ({ page }) => {
+    await page.goto("/rankings");
+    await page.getByRole("group", { name: "Position" }).getByRole("button", { name: "RB", exact: true }).click();
+    await page.getByRole("button", { name: "Free agents" }).click();
+    await page.getByRole("textbox", { name: "Search players" }).fill("blue");
+    await page.getByRole("button", { name: "This week" }).click();
+    await page.getByRole("button", { name: "Rest of season" }).click();
+    await expect(
+      page.getByRole("group", { name: "Position" }).getByRole("button", { name: "RB", exact: true }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "Free agents" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("textbox", { name: "Search players" })).toHaveValue("blue");
     await expect(page.getByRole("button", { name: new RegExp(BREAKOUT) })).toBeVisible();
   });
 
@@ -63,10 +78,13 @@ test.describe("Rankings", () => {
 
   test("tapping a player opens his sheet", async ({ page }) => {
     await page.goto("/rankings");
-    await page.getByRole("button", { name: /^1\. / }).click();
-    const sheet = page.getByRole("dialog");
-    const panel = page.getByRole("complementary");
-    await expect(sheet.or(panel).first()).toBeVisible();
-    await expect(sheet.or(panel).first().getByRole("heading", { name: "This season" })).toBeVisible();
+    // The desktop project: the sheet is the right-hand panel, named after the player.
+    const row = page.getByRole("button", { name: /^2 ?\./ });
+    const name = (await row.innerText()).split("\n").find((t) => /[a-z]/.test(t))!;
+    await row.click();
+    const panel = page.getByRole("complementary", { name });
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "This season" })).toBeVisible();
+    await expect(row).toHaveAttribute("aria-current", "true");
   });
 });
