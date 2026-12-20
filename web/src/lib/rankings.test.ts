@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterRows, groupByTier, normalize, ownerRows, searchRows, tierOfValue, tiers } from "./rankings";
+import { filterRows, groupByTier, normalize, ownerRows, searchRows, tierOfValue, tiers, weekNumber } from "./rankings";
 
 const rows = ["QB", "RB", "WR", "TE", "K", "DEF", "RB"].map((position, i) => ({
   id: i,
@@ -84,5 +84,32 @@ describe("tiers", () => {
       [2, [3]],
       [3, [5]],
     ]);
+  });
+});
+
+describe("weekNumber", () => {
+  const row = (scored: number | null, game_state: "upcoming" | "live" | "final" | null) => ({
+    points_per_week: 14.2,
+    scored,
+    game_state,
+  });
+
+  it("before kickoff: the projection, labelled proj", () => {
+    expect(weekNumber(row(null, "upcoming"))).toEqual({ points: 14.2, word: "proj" });
+    expect(weekNumber(row(null, null))).toEqual({ points: 14.2, word: "proj" });
+  });
+
+  it("live: points so far", () => {
+    expect(weekNumber(row(6.4, "live"))).toEqual({ points: 6.4, word: "so far" });
+  });
+
+  it("final: points scored, zero included", () => {
+    expect(weekNumber(row(21.5, "final"))).toEqual({ points: 21.5, word: "scored" });
+    expect(weekNumber(row(0, "final"))).toEqual({ points: 0, word: "scored" });
+  });
+
+  it("a started game with nothing scored yet keeps the projection", () => {
+    expect(weekNumber(row(null, "live"))).toEqual({ points: 14.2, word: "proj" });
+    expect(weekNumber(row(null, "final"))).toEqual({ points: 14.2, word: "proj" });
   });
 });

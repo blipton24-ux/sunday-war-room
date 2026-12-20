@@ -135,9 +135,10 @@ export function PlayerPanel({
     // Fills its grid cell and scrolls on its own; the lineup beside it has its own scroll.
     <aside
       aria-label={player.name}
-      className="scrollbar-none relative h-full overflow-y-auto overscroll-contain rounded-[10px] bg-raised p-4 shadow-card"
+      className="scrollbar-none relative h-full overflow-y-auto overscroll-contain rounded-[10px] bg-raised px-4 pb-4 shadow-card"
     >
-      <PlayerSheetBody player={player} leagueId={leagueId} week={week} onClose={onClose} />
+      {/* The team card runs to the panel's top edge, so it lines up with the card beside it. */}
+      <PlayerSheetBody player={player} leagueId={leagueId} week={week} onClose={onClose} flush />
     </aside>
   );
 }
@@ -147,7 +148,10 @@ function PlayerSheetBody({
   leagueId,
   week,
   onClose,
+  flush = false,
 }: {
+  /** Desktop panel: the team card fills the top of the panel, edge to edge. */
+  flush?: boolean;
   player: Line;
   leagueId: number;
   week: number;
@@ -175,7 +179,7 @@ function PlayerSheetBody({
 
   return (
     <div style={{ "--team": teamChipColor(player.nfl_team) } as React.CSSProperties}>
-      <PlayerCard player={player} ranked={ranked} onClose={onClose} />
+      <PlayerCard player={player} ranked={ranked} onClose={onClose} flush={flush} />
 
       {pr && player.game_status !== "bye" ? (
         <>
@@ -308,7 +312,9 @@ function PlayerCard({
   player,
   ranked,
   onClose,
+  flush = false,
 }: {
+  flush?: boolean;
   player: Line;
   ranked: Schemas["RankedPlayer"] | undefined;
   onClose?: () => void;
@@ -317,7 +323,7 @@ function PlayerCard({
   const owner = ranked ? (ranked.is_mine ? "You" : (ranked.team_name ?? "Free agent")) : null;
   return (
     <div
-      className="relative overflow-hidden rounded-[10px] p-3.5 text-white"
+      className={cn("relative overflow-hidden rounded-[10px] p-3.5 text-white", flush && "-mx-4 rounded-b-none p-4")}
       style={{ backgroundColor: teamChipColor(player.nfl_team) }}
     >
       {ranked && (

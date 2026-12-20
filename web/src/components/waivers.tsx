@@ -65,13 +65,11 @@ export function CallCard({
         ? { label: "Your claim", value: ordinal(w.my_waiver_position) }
         : null;
   const third =
-    row.over_last_starter != null
-      ? { label: "Over last starter", value: signed(row.over_last_starter) }
-      : null;
+    row.over_last_starter != null ? { label: "Over last starter", value: signed(row.over_last_starter) } : null;
   return (
     <section aria-label="Best add" className="rounded-[10px] bg-brand p-3.5 pb-3 text-on-brand">
       <div className="flex justify-between gap-2 text-[0.8rem] font-bold">
-        <span>Best add</span>
+        <span>{row.section === "bench" ? "Best add, upgrades your bench" : "Best add"}</span>
         <span className="opacity-75">{statusText(row)}</span>
       </div>
       <button
@@ -85,7 +83,12 @@ export function CallCard({
         <span className="min-w-0 flex-1">
           <span className="block font-display text-[1.35rem] font-extrabold leading-none tracking-tight">{p.name}</span>
           <span className="mt-1 block text-[0.84rem] font-semibold opacity-75">
-            {rankText(p.position, ranked?.position_rank)}, {p.nfl_team ?? "free agent"}.{row.drop ? ` Drop ${row.drop.name}.` : ""}
+            {rankText(p.position, ranked?.position_rank)}, {p.nfl_team ?? "free agent"}.
+            {row.drop
+              ? row.section === "bench" && row.drop_points_per_week != null
+                ? ` Replaces ${row.drop.name} (${f1(row.drop_points_per_week)}).`
+                : ` Drop ${row.drop.name}.`
+              : ""}
           </span>
         </span>
         <span className="block text-right font-display font-black leading-none">
@@ -154,7 +157,9 @@ export function WaiverRows({
   return (
     <section aria-label={title} className="mt-5">
       <div className="mb-1.5 grid grid-cols-[1fr_38px_42px_34px_48px] items-end gap-x-1.5 pr-2">
-        <h3 className={cn("font-display text-[0.98rem] font-extrabold", rows.length === 0 && "col-span-full")}>{title}</h3>
+        <h3 className={cn("font-display text-[0.98rem] font-extrabold", rows.length === 0 && "col-span-full")}>
+          {title}
+        </h3>
         {rows.length > 0 && (
           <>
             <span className={head}>Scores</span>
@@ -199,9 +204,13 @@ export function WaiverRows({
                       </b>
                       <span className="mt-0.5 block text-[0.82rem] leading-snug text-ink-lo">{rowLine(r)}</span>
                     </span>
-                    <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{f1(r.points_per_week)}</span>
+                    <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">
+                      {f1(r.points_per_week)}
+                    </span>
                     <span className="nums text-right font-extrabold text-good">+{f1(r.gain_per_week)}</span>
-                    <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">{ranked?.value ?? "–"}</span>
+                    <span className="nums text-right text-[0.92rem] font-bold text-ink-mid">
+                      {ranked?.value ?? "–"}
+                    </span>
                   </button>
                   {href ? (
                     <a
@@ -262,7 +271,9 @@ export function WaiverSheet({
   week: number;
   onClose: () => void;
 }) {
-  return <PlayerSheet player={useWaiverLine(player, leagueId, week)} leagueId={leagueId} week={week} onClose={onClose} />;
+  return (
+    <PlayerSheet player={useWaiverLine(player, leagueId, week)} leagueId={leagueId} week={week} onClose={onClose} />
+  );
 }
 
 export function WaiverPanel({ player, leagueId, week }: { player: Row["player"]; leagueId: number; week: number }) {

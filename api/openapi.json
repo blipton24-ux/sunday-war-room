@@ -4016,6 +4016,33 @@
           "is_mine": {
             "type": "boolean",
             "title": "Is Mine"
+          },
+          "game_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "upcoming",
+                  "live",
+                  "final"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game State"
+          },
+          "scored": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored"
           }
         },
         "type": "object",
@@ -4026,7 +4053,9 @@
           "over_last_starter",
           "value",
           "team_name",
-          "is_mine"
+          "is_mine",
+          "game_state",
+          "scored"
         ],
         "title": "RankedPlayer"
       },

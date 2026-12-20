@@ -412,6 +412,11 @@ class RankedPlayer(Schema):
     value: int | None  # rest of season only: 0-100, S-curve, best player 100 (ADR-091)
     team_name: str | None  # the fantasy team that has him; None = free agent
     is_mine: bool
+    # This week only (owner, 2026-12-20): where his game stands (None: rest of season, or a bye)
+    # and his points so far once it has started. Rostered players: the platform's points; free
+    # agents: nflverse's once published, else None (the screen shows the projection).
+    game_state: Literal["upcoming", "live", "final"] | None
+    scored: float | None
 
 
 class RankingsOut(Schema):

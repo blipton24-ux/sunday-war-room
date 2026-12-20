@@ -88,9 +88,16 @@ def headshot(p: Player) -> str | None:
 
 
 async def load_week(
-    db: AsyncSession, league: League, week: int, player_ids: set[int], *, preview: bool = False
+    db: AsyncSession,
+    league: League,
+    week: int,
+    player_ids: set[int],
+    *,
+    preview: bool = False,
+    notes: bool = True,
 ) -> WeekData:
-    """`preview`: the owner viewing the unshipped model (ADR-081); its rows replace 1.0.0's."""
+    """`preview`: the owner viewing the unshipped model (ADR-081); its rows replace 1.0.0's.
+    `notes=False` skips news and practice (Rankings loads every player and shows neither)."""
     key = league.scoring_key or scoring_key(league.scoring_rules)
     players = {p.id: p for p in await db.scalars(select(Player).where(Player.id.in_(player_ids)))}
     projections = choose_projections(  # frozen rows keep their version (backlog M-01)
@@ -127,9 +134,12 @@ async def load_week(
         if p.nfl_team in final_teams and pid not in actuals:
             actuals[pid] = 0.0
     live = await live_games_for_week(db, league.season, week)
-    statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
-    news = await week_news(db, list(players.values()), league.season, week, statuses)
-    practice = await last_practice(db, list(players.values()), league.season, week)
+    news: dict[int, PickedNote] = {}
+    practice: dict[int, str] = {}
+    if notes:
+        statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
+        news = await week_news(db, list(players.values()), league.season, week, statuses)
+        practice = await last_practice(db, list(players.values()), league.season, week)
     return WeekData(league, week, key, players, projections, games, actuals, final_teams,
                     datetime.now(UTC), live, news=news, practice=practice)  # fmt: skip
 

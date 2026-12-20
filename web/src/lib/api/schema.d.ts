@@ -1078,6 +1078,10 @@ export interface components {
             team_name: string | null;
             /** Is Mine */
             is_mine: boolean;
+            /** Game State */
+            game_state: ("upcoming" | "live" | "final") | null;
+            /** Scored */
+            scored: number | null;
         };
         /** RankingsOut */
         RankingsOut: {

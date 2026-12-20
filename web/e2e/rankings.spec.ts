@@ -58,6 +58,34 @@ test.describe("Rankings", () => {
     await expect(page.getByRole("button", { name: new RegExp(BREAKOUT) })).toBeVisible();
   });
 
+  test("this week: one Points column, right-most, each number labelled proj, so far or scored", async ({ page }) => {
+    await page.goto("/rankings");
+    await expect(page.getByRole("heading", { name: "Tier 1" })).toBeVisible();
+    await page.getByRole("button", { name: "This week" }).click();
+    const empty = page.getByRole("heading", { name: "Projecting players" });
+    const points = page.getByTestId("week-points");
+    await expect(empty.or(points.first())).toBeVisible();
+    // The seed may hold no week projections for the screens' model (V-60): then only the empty
+    // state can be checked.
+    test.skip(await empty.isVisible(), "the seed has no week projections for this model (V-60)");
+    await expect(page.getByTestId("rankings-column").getByText("Points", { exact: true })).toBeVisible();
+    await expect(page.getByText(/proj for the rest\. Week \d+\./)).toBeVisible();
+    const layout = await page.locator("ol li button").evaluateAll((rows) =>
+      rows.slice(0, 30).map((row) => {
+        const cell = row.querySelector<HTMLElement>("[data-testid=week-points]")!;
+        const word = cell.querySelector("small")!.textContent;
+        const last = row.lastElementChild === cell;
+        return { word, last, right: Math.round(cell.getBoundingClientRect().right) };
+      }),
+    );
+    expect(layout.length).toBeGreaterThan(0);
+    for (const r of layout) {
+      expect(["proj", "so far", "scored"]).toContain(r.word);
+      expect(r.last).toBe(true);
+    }
+    expect(new Set(layout.map((r) => r.right)).size).toBe(1); // lined up on every row
+  });
+
   test("team chips are never cut off", async ({ page }) => {
     await page.goto("/rankings");
     await expect(page.getByRole("heading", { name: "Tier 1" })).toBeVisible();

@@ -53,6 +53,21 @@ export function searchRows<T extends { player: { name: string } }>(rows: T[], qu
 }
 
 /**
+ * This week's one number (owner, 2026-12-20): points scored once his game has started ("so far"
+ * while it is live), else the projection. A started game with no points yet (a free agent before
+ * nflverse publishes) keeps the projection, labelled as one.
+ */
+export function weekNumber(row: {
+  points_per_week: number;
+  scored: number | null;
+  game_state: "upcoming" | "live" | "final" | null;
+}): { points: number; word: "scored" | "so far" | "proj" } {
+  if (row.scored != null && row.game_state === "live") return { points: row.scored, word: "so far" };
+  if (row.scored != null && row.game_state === "final") return { points: row.scored, word: "scored" };
+  return { points: row.points_per_week, word: "proj" };
+}
+
+/**
  * Tiers are 10-point value bands (ADR-152): Tier 1 is 90-100, Tier 2 is 80-89, down to Tier 10 at
  * 0-9. The same value always means the same tier, in every league and every week. Players with no
  * value get no tier.

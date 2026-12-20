@@ -25,16 +25,8 @@ type Game = Schemas["ScoreboardGame"];
 const CARD = "overflow-hidden rounded-[10px] border border-line bg-raised";
 
 /** One half of a row: the player's name and game, and his number. Opens his sheet. */
-function Half({
-  p,
-  right,
-  onOpen,
-}: {
-  p: Line | undefined;
-  right?: boolean;
-  onOpen: (p: Line) => void;
-}) {
-  if (!p) return <div aria-hidden className="min-h-[54px]" />;
+function Half({ p, right, onOpen }: { p: Line | undefined; right?: boolean; onOpen: (p: Line) => void }) {
+  if (!p) return <div aria-hidden className="min-h-[54px] lg:min-h-[48px]" />;
   const c = cellValue(p);
   const number = (
     <span className={cn("w-[42px] shrink-0 leading-[1.1]", right ? "text-left" : "text-right")}>
@@ -85,7 +77,7 @@ function Half({
       aria-haspopup="dialog"
       className={cn(
         // Its own padded, rounded box, so the highlight never touches the number (ADR-145).
-        "-mx-1 my-1 flex min-h-[56px] min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-overlay/60",
+        "-mx-1 my-1 flex min-h-[56px] min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-overlay/60 lg:my-0.5 lg:min-h-[50px] lg:py-1",
         right && "flex-row-reverse",
       )}
     >
@@ -122,7 +114,10 @@ function Rows({
               className="grid grid-cols-[minmax(0,1fr)_34px_minmax(0,1fr)] items-center gap-x-1.5 px-3"
             >
               <Half p={pa} onOpen={onOpen} />
-              <span aria-hidden className="text-center font-display text-[0.72rem] font-extrabold tracking-[.04em] text-ink-lo">
+              <span
+                aria-hidden
+                className="text-center font-display text-[0.72rem] font-extrabold tracking-[.04em] text-ink-lo"
+              >
                 {slotLabel(slot)}
               </span>
               <Half p={pb} right onOpen={onOpen} />
@@ -151,11 +146,15 @@ export function HeadToHead({
       <div className="flex min-h-[42px] items-center justify-between gap-3 border-b border-line px-3 font-display text-[0.9rem] font-extrabold">
         <span className="min-w-0 truncate">
           {m.me.name}
-          {m.me.team_id === userTeamId && <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>}
+          {m.me.team_id === userTeamId && (
+            <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>
+          )}
         </span>
         <span className="min-w-0 truncate text-right">
           {opp.name}
-          {opp.team_id === userTeamId && <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>}
+          {opp.team_id === userTeamId && (
+            <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>
+          )}
         </span>
       </div>
       <Rows a={m.me.starters} b={opp.starters} onOpen={onOpen} />
@@ -190,7 +189,12 @@ export function Benches({
         <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-lo transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t border-line">
-        <Rows a={mine} b={theirs} slots={Array.from({ length: Math.max(mine.length, theirs.length) }, () => "BN")} onOpen={onOpen} />
+        <Rows
+          a={mine}
+          b={theirs}
+          slots={Array.from({ length: Math.max(mine.length, theirs.length) }, () => "BN")}
+          onOpen={onOpen}
+        />
       </div>
     </details>
   );
@@ -206,7 +210,9 @@ function GameRow({ g, onOpen }: { g: Game; onOpen: (teamId: number) => void }) {
   const chance = pct(homeFavored ? g.win_probability : 1 - g.win_probability);
   const line = (name: string, score: number, leads: boolean, favored: boolean) => (
     <div className="flex items-baseline justify-between gap-2">
-      <span className={cn("min-w-0 truncate text-[0.9rem]", leads ? "font-bold" : "font-medium text-ink-mid")}>{name}</span>
+      <span className={cn("min-w-0 truncate text-[0.9rem]", leads ? "font-bold" : "font-medium text-ink-mid")}>
+        {name}
+      </span>
       <span className="nums flex shrink-0 items-baseline gap-2">
         <b className="text-[0.95rem] font-extrabold">{f1(score)}</b>
         <small className="w-9 text-right text-[0.76rem] text-ink-lo">

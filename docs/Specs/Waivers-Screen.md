@@ -25,7 +25,7 @@ Approved 2026-12-18 ([ADR-143](../Decisions/ADR-143-P6-Waivers-Design.md); mocku
 - **Phone**: title, rules line in a sentence, This Week / Rest of Season switch, the Volt call card (bid or claim place, what he scores, points over the last starter, "Add on Sleeper" or "Claim on ESPN"), then "Improve your lineup" and "Upgrade your bench", at most 3 rows each, with Scores, Adds and Value columns, the position rank by each name and a compact Add button on every row (ADR-145). Tapping a row opens the player sheet.
 - **Desktop**: left column title, rules, switch, call card and both lists; right column the player sheet, opening on the best add and switching on a click, for research before adding.
 - **Writing**: no middle dots between words; each row's second line is one sentence ([ADR-142](../Decisions/ADR-142-P6-No-Middle-Dots.md)).
-- **States**: "Projecting free agents" while free agents are not projected; "Your team is set" when nobody adds 0.5 a week to the lineup or 1 a week to the bench; a bench section with nobody says so in one line.
+- **States**: "Projecting free agents" while free agents are not projected; "Your team is set" when nobody adds 0.5 a week to the lineup or 1 a week to the bench (when only bench upgrades qualify, the best one is the Best add, ADR-153); a bench section with nobody says so in one line.
 
 ![Waivers, phone, FAAB league, light](../screenshots/p6-waivers-phone-faab-light.png)
 ![Waivers, phone, claim order league, dark](../screenshots/p6-waivers-phone-claim-dark.png)

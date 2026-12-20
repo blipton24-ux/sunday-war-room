@@ -25,6 +25,7 @@ import {
   ownerRows,
   searchRows,
   tiers,
+  weekNumber,
 } from "@/lib/rankings";
 
 type Rankings = Schemas["RankingsOut"];
@@ -333,7 +334,10 @@ function Switch<T extends string>({
   );
 }
 
-const COLS = "grid-cols-[44px_40px_minmax(0,1fr)_56px] lg:grid-cols-[44px_40px_minmax(0,1fr)_56px_56px_64px]";
+// Rest of season: Value, then Over and Weekly on desktop. This week: one Points column, right-most.
+const ROS_COLS = "grid-cols-[44px_40px_minmax(0,1fr)_56px] lg:grid-cols-[44px_40px_minmax(0,1fr)_56px_56px_64px]";
+const WEEK_COLS = "grid-cols-[44px_40px_minmax(0,1fr)_56px]";
+const cols = (ros: boolean) => (ros ? ROS_COLS : WEEK_COLS);
 
 function ColumnLabels({ ros }: { ros: boolean }) {
   return (
@@ -341,22 +345,19 @@ function ColumnLabels({ ros }: { ros: boolean }) {
       aria-hidden
       className={cn(
         "grid items-end gap-x-3 pb-2 pl-[7px] pr-[13px] pt-1 text-[0.8rem] font-semibold text-ink-lo",
-        COLS,
+        cols(ros),
+        // The rows' right padding plus their 1 px border, so Points sits over the numbers.
+        "lg:pr-[17px]",
       )}
     >
       <span className="text-center">Rank</span>
       <span />
       <span>Player</span>
-      <span className="text-right">{ros ? "Value" : "Proj"}</span>
-      {ros ? (
+      <span className="text-right">{ros ? "Value" : "Points"}</span>
+      {ros && (
         <>
           <span className="hidden text-right lg:block">Over</span>
           <span className="hidden text-right lg:block">Weekly</span>
-        </>
-      ) : (
-        <>
-          <span className="hidden lg:block" />
-          <span className="hidden lg:block" />
         </>
       )}
     </div>
@@ -466,7 +467,8 @@ function List({
           </>
         ) : (
           <>
-            <b className="font-bold text-ink">Proj</b> is his week {r.week} projection.
+            <b className="font-bold text-ink">Scored</b> for players whose game has started (so far while it&apos;s
+            live); <b className="font-bold text-ink">proj</b> for the rest. Week {r.week}.
           </>
         )}
       </p>
@@ -528,7 +530,7 @@ function RankRow({
         style={delay < 12 ? { animationDelay: `${delay * 30}ms` } : undefined}
         className={cn(
           "relative grid w-full items-center gap-x-3 pl-1.5 pr-3 text-left transition-colors duration-150 hover:bg-overlay active:bg-overlay focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink lg:pr-4",
-          COLS,
+          cols(ros),
           top ? "h-[72px]" : "h-[60px]",
           delay < 12 && "animate-fade-up",
           // Your players: the Volt edge, with an olive line beside it in light (ADR-151).
@@ -588,13 +590,20 @@ function RankRow({
             </span>
           </>
         ) : (
-          <>
-            <b className={cn(num, "text-right")}>{f1(row.points_per_week)}</b>
-            <span className="hidden lg:block" />
-            <span className="hidden lg:block" />
-          </>
+          <WeekPoints row={row} num={num} />
         )}
       </button>
     </li>
+  );
+}
+
+/** This week's one number: scored once his game has started, else the projection, with its word. */
+function WeekPoints({ row, num }: { row: Row; num: string }) {
+  const { points, word } = weekNumber(row);
+  return (
+    <span className="flex flex-col items-end gap-1" data-testid="week-points">
+      <b className={num}>{f1(points)}</b>
+      <small className="text-[0.8rem] font-semibold leading-none text-ink-lo">{word}</small>
+    </span>
   );
 }
