@@ -142,11 +142,11 @@ test.describe("Lineup", () => {
     await expect(sheet.getByRole("img", { name: /^Range [\d.]+ to [\d.]+, projection [\d.]+$/ })).toBeVisible();
     await expect(sheet.getByRole("heading", { name: "Why" })).toBeVisible();
     // ADR-150: the season grid with his totals, then this week and the next three.
-    await expect(sheet.getByRole("heading", { name: /^This season/ })).toBeVisible();
-    await expect(sheet.getByRole("img", { name: /^This season: week \d/ })).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: /^Season/ })).toBeVisible();
+    // All 18 weeks (ADR-152): played weeks scored, weeks to come projected.
+    await expect(sheet.getByRole("img", { name: /^Season: week 1 .*week 18 / })).toBeVisible();
     await expect(sheet.getByText("A game", { exact: true })).toBeVisible();
-    await expect(sheet.getByRole("heading", { name: /^Coming up/ })).toBeVisible();
-    await expect(sheet.getByText("This week", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Now", { exact: true })).toBeVisible();
     await sheet.getByText("What these numbers mean").click();
     await expect(sheet.getByText("Frozen at kickoff")).toBeVisible();
   });

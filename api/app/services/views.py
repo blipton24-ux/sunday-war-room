@@ -472,7 +472,18 @@ async def lineup_view(
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
     entries = _slot_order(league, await _roster(db, my_id, week))
+    # The matchup row carries the platform's points so far for both sides: without them a live
+    # game reads 0 here while Matchup shows the real score.
+    row = await db.scalar(
+        select(Matchup).where(
+            Matchup.league_id == league.id,
+            Matchup.week == week,
+            (Matchup.home_team_id == my_id) | (Matchup.away_team_id == my_id),
+        )
+    )
+    live_points = _row_points(row) if row is not None else {}
     w = await load_week(db, league, week, {e.player_id for e in entries}, preview=preview)
+    w.live_points = live_points
     lines = {e.player_id: player_line(w, e.player_id, e.slot) for e in entries}
 
     def pts(ln: PlayerLine) -> float:
@@ -504,24 +515,17 @@ async def lineup_view(
 
     # Win chance now vs with the optimal lineup, against this week's opponent.
     opp_lines: list[PlayerLine] = []
-    row = (
-        None
-        if not with_outlook
-        else await db.scalar(
-            select(Matchup).where(
-                Matchup.league_id == league.id,
-                Matchup.week == week,
-                (Matchup.home_team_id == my_id) | (Matchup.away_team_id == my_id),
-            )
-        )
-    )
-    if row is not None:
+    if with_outlook and row is not None:
         opp_id = row.away_team_id if row.home_team_id == my_id else row.home_team_id
         if opp_id:
-            opp_entries = [e for e in await _roster(db, opp_id, week) if e.is_starter]
+            # In Matchup's order, so the seeded simulation gives the same chance on both screens.
+            opp_entries = [
+                e for e in _slot_order(league, await _roster(db, opp_id, week)) if e.is_starter
+            ]
             ow = await load_week(
                 db, league, week, {e.player_id for e in opp_entries}, preview=preview
             )
+            ow.live_points = live_points
             opp_lines = [player_line(ow, e.player_id, e.slot) for e in opp_entries]
 
     starters = [lines[e.player_id] for e in entries if e.is_starter]

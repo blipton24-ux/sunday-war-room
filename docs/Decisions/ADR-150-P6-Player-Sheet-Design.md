@@ -28,6 +28,8 @@ Owner, 2026-12-20: V1's card on top, with:
 - **How much he plays** as four tiles (snaps, carries, targets, red zone touches over the last 3 games with the change from his season);
 - no keys under the grid or the tiles. Last 5 games is replaced by the season grid.
 
+Replaced in part 2026-12-20 by [ADR-152](ADR-152-P6-Season-Grid-And-Value-Tiers.md): the season grid and Coming up are one 18-week grid, and Why keeps only the left arrow.
+
 ## Why
 The owner wanted it playful and pleasing to look at, with less text. The team-color card makes the sheet feel like the player's own; the grid shows a whole season at a glance; the tile colors make a tough week stand out, and each carries its word, so color is never the only signal (DESIGN.md).
 

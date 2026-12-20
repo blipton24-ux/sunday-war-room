@@ -187,6 +187,7 @@ async def test_matchup_and_lineup_screens(
     assert first["week"] == 9 and first["opponent"] is not None
     assert first["points"] == d["player"]["projection"]["points"]
     assert first["matchup"] is None  # every fixture game was against "XX": too few defenses
+    assert [g["week"] for g in s["coming_up"]] == list(range(9, 19))  # through week 18 (ADR-152)
     assert {u["key"]: u["recent"] for u in s["usage"]}["snaps"] == 0.7
 
 

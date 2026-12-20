@@ -16,7 +16,7 @@ Rankings is a reference list ([ADR-146](ADR-146-P6-Rankings-Is-A-Reference-List.
 
 ## Decision
 - The title, the Rest of season / This week switch, the search box, the owner switch, the position chips and the column labels stay pinned under the score strip; only the players scroll. A soft shadow appears under them once the list moves.
-- Rest of season is shown in tiers: a new tier starts where the 0-100 value drops 5 or more from the player above. Tiers come from the whole league list, so a filtered view keeps each player's real tier. This week has no tiers.
+- Rest of season is shown in tiers: a new tier starts where the 0-100 value drops 5 or more from the player above (replaced 2026-12-20 by 10-point bands, [ADR-152](ADR-152-P6-Season-Grid-And-Value-Tiers.md)). Tiers come from the whole league list, so a filtered view keeps each player's real tier. This week has no tiers.
 - Each row: league-wide rank with a position tag carrying his position rank ("RB 2"), photo, name, team chip and owner (with an injury tag), and the value with points a week over the last starter under it (desktop: Value, Over, A week columns). The number one row is taller.
 - Your players get a 4 px Volt edge, with a thin olive line beside it in light so it holds 3:1.
 - Team chips never shrink or cut off; the owner's name gives way instead.

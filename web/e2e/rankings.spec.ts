@@ -84,7 +84,7 @@ test.describe("Rankings", () => {
     await row.click();
     const panel = page.getByRole("complementary", { name });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole("heading", { name: "This season" })).toBeVisible();
+    await expect(panel.getByRole("heading", { name: /^Season/ })).toBeVisible();
     await expect(row).toHaveAttribute("aria-current", "true");
   });
 });

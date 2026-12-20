@@ -67,8 +67,13 @@ Things that are **built but not yet seen working** in a real browser or with rea
 ## Not yet seen working: P6 player sheet (ADR-150, 2026-12-20)
 | # | What | Why not yet seen | How to check | Needs | Status |
 |---|---|---|---|---|---|
-| V-67 | **Easy, Fair and Tough Coming up tiles**: green, amber and red tints with their word | The seed's past games are all against one made-up opponent, so no defense can be ranked and every tile is plain | Open a player's sheet on a real league | Real league | Open |
+| V-67 | **Easy, Fair and Tough Season grid tiles (weeks to come)**: green, amber and red tints with their word | The seed's past games are all against one made-up opponent, so no defense can be ranked and every tile is plain | Open a player's sheet on a real league | Real league | Open |
 | V-68 | **How much he plays with carries and red zone touches**, and the season grid with a bye and a missed week | The seed has snap shares and targets only, no carries, red-zone counts, byes or missed weeks | Open a running back's sheet on a real league | Real league | Open |
+
+## Not yet seen working: Lineup live points fix (2026-12-20)
+| # | What | Why not yet seen | How to check | Needs | Status |
+|---|---|---|---|---|---|
+| V-69 | **Lineup moves with a live game**: each live row's points and the "so far" note beside Starters match Matchup and the platform, and change every 45 s without a reload (Lineup now reads the platform's points from the matchup row and polls while a player is mid-game) | Checked on the owner's three real leagues mid-Sunday by calling the services (starters' sum equals the platform score in all three), and in the E2E world with one frozen game clock; the rebuilt app was not watched through a game window | Rebuild, open Lineup during a game and watch a player score | A Sunday with games | Open |
 
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |

@@ -159,6 +159,40 @@ async def test_live_scoreboard_matches_the_users_own_matchup(
     assert chance == pytest.approx(m["outlook"]["win_probability"], abs=1e-3)
 
 
+async def test_live_lineup_shows_the_same_points_so_far_as_the_matchup(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Lineup reads the platform's live points from the matchup row too (it read 0 before), and
+    its live win chance counts them like Matchup's does."""
+    await live_world(db, world, with_clock=True)
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    lineup = (await client.get(f"/api/v1/leagues/{lid}/lineup?week=9", headers=h)).json()
+    m = (await client.get(f"/api/v1/leagues/{lid}/matchup?week=9", headers=h)).json()
+    live = [s for s in lineup["starters"] if s["game_status"] == "in_progress"]
+    assert live
+    assert all(s["live_points"] == 5.0 for s in live)
+    by_id = {s["player_id"]: s["live_points"] for s in m["me"]["starters"]}
+    assert all(by_id[s["player_id"]] == s["live_points"] for s in lineup["starters"])
+    assert lineup["win_probability_current"] == pytest.approx(
+        m["outlook"]["win_probability"], abs=1e-3
+    )
+
+
+async def test_final_game_on_lineup_uses_platform_points_until_nflverse_publishes(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    await live_world(db, world, with_clock=True)
+    await db.execute(update(LiveGame).values(state="final", remaining_fraction=0.0, detail="Final"))
+    await db.commit()
+    h = auth_headers(world["user"].id)
+    body = (
+        await client.get(f"/api/v1/leagues/{world['league'].id}/lineup?week=9", headers=h)
+    ).json()
+    finals = [s for s in body["starters"] if s["game_status"] == "final"]
+    assert finals and all(s["actual_points"] == 5.0 for s in finals)
+
+
 async def test_without_the_scoreboard_time_left_comes_from_kickoff(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:

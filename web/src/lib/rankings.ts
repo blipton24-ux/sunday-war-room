@@ -52,25 +52,20 @@ export function searchRows<T extends { player: { name: string } }>(rows: T[], qu
   return q ? rows.filter((r) => normalize(r.player.name).includes(q)) : rows;
 }
 
-/** A new tier starts where the value drops this much from the player just above (ADR-151). */
-export const TIER_DROP = 5;
-
 /**
- * Tier number for each player id, over the whole league list in its order, so a filtered view
- * keeps each player's real tier. Players with no value get no tier.
+ * Tiers are 10-point value bands (ADR-152): Tier 1 is 90-100, Tier 2 is 80-89, down to Tier 10 at
+ * 0-9. The same value always means the same tier, in every league and every week. Players with no
+ * value get no tier.
  */
+export function tierOfValue(value: number): number {
+  return Math.min(10, Math.max(1, 10 - Math.floor(Math.min(value, 99) / 10)));
+}
+
 export function tiers<T extends { value: number | null; player: { player_id: number } }>(
   rows: T[],
 ): Map<number, number> {
   const out = new Map<number, number>();
-  let tier = 1;
-  let prev: number | null = null;
-  for (const r of rows) {
-    if (r.value == null) continue;
-    if (prev != null && prev - r.value >= TIER_DROP) tier++;
-    out.set(r.player.player_id, tier);
-    prev = r.value;
-  }
+  for (const r of rows) if (r.value != null) out.set(r.player.player_id, tierOfValue(r.value));
   return out;
 }
 

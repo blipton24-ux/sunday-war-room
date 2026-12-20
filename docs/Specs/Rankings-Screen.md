@@ -32,7 +32,7 @@ To come in loop step 3.
 - About 750 players: shown 100 at a time with "Show more"; search and filters work on the whole list, not just the shown 100.
 
 ## Design
-ADR-151, mockup `mockups/p6-rankings-final.html`: pinned controls, tier headers that pin under them (rest of season, a new tier at a value drop of 5), rank with a position-rank tag, team chip and owner, value with points over the last starter; a Volt edge on your players.
+ADR-151, mockup `mockups/p6-rankings-final.html`: pinned controls, tier headers that pin under them (rest of season, 10-point value bands since ADR-152), rank with a position-rank tag, team chip and owner, value with points over the last starter; a Volt edge on your players.
 
 ## Status
 Shaped and decided 2026-12-20 (ADR-146 to ADR-148). Designed (ADR-151) and built 2026-12-20 on branch `p6-rankings` (`web/src/app/(app)/rankings/page.tsx`, `web/src/lib/rankings.ts`, `web/e2e/rankings.spec.ts`); seen at 390 and 1280 px in both themes. Reviewed and tested 2026-12-20: filters and search now survive the horizon switch, rows with no value no longer split a tier; QA (Edge, phone and desktop, both themes) found nothing serious, two small fixes made. 137 E2E and 243 web unit tests pass. Next: Ship.

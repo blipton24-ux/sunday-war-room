@@ -7,6 +7,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 
+import { lineupIsLive } from "../lineup-call";
 import { createApiClient, unwrap, type Schemas } from "./client";
 
 // Relative base URL: requests go to the same origin that served the page.
@@ -22,8 +23,7 @@ export const keys = {
   scoreboard: (leagueId: number, week: number) => ["scoreboard", leagueId, week] as const,
   lineup: (leagueId: number, week: number) => ["lineup", leagueId, week] as const,
   accuracy: (leagueId: number) => ["accuracy", leagueId] as const,
-  player: (playerId: number, leagueId: number, week: number) =>
-    ["player", playerId, leagueId, week] as const,
+  player: (playerId: number, leagueId: number, week: number) => ["player", playerId, leagueId, week] as const,
   job: (jobId: string) => ["job", jobId] as const,
   waivers: (leagueId: number, horizon: WaiverHorizon) => ["waivers", leagueId, horizon] as const,
   rankings: (leagueId: number, horizon: WaiverHorizon) => ["rankings", leagueId, horizon] as const,
@@ -107,9 +107,7 @@ export function useLeagues() {
     queryFn: () => unwrap(browserApi.GET("/api/v1/leagues")),
     // Poll while any league is syncing so "syncing…" turns into fresh data on its own.
     refetchInterval: (q) =>
-      q.state.data?.some((l) => l.sync_status === "queued" || l.sync_status === "running")
-        ? 2000
-        : false,
+      q.state.data?.some((l) => l.sync_status === "queued" || l.sync_status === "running") ? 2000 : false,
   });
 }
 
@@ -164,10 +162,13 @@ export function useScoreboard(leagueId: number | null, week: number | null) {
   });
 }
 
+/** Polls like the matchup while any of the user's players is mid-game, so live points move. */
 export function useLineup(leagueId: number | null, week: number | null) {
   return useQuery({
     queryKey: keys.lineup(leagueId ?? 0, week ?? 0),
     enabled: leagueId != null && week != null,
+    refetchInterval: (q) => (lineupIsLive(q.state.data) ? LIVE_REFETCH_MS : false),
+    refetchIntervalInBackground: false,
     queryFn: () =>
       unwrap(
         browserApi.GET("/api/v1/leagues/{league_id}/lineup", {
@@ -190,12 +191,7 @@ export function useAccuracy(leagueId: number | null) {
   });
 }
 
-export function usePlayerProjection(
-  playerId: number,
-  leagueId: number | null,
-  week: number | null,
-  enabled: boolean,
-) {
+export function usePlayerProjection(playerId: number, leagueId: number | null, week: number | null, enabled: boolean) {
   return useQuery({
     queryKey: keys.player(playerId, leagueId ?? 0, week ?? 0),
     enabled: enabled && leagueId != null && week != null,
@@ -214,8 +210,7 @@ export function useJob(jobId: string | null) {
   return useQuery({
     queryKey: keys.job(jobId ?? ""),
     enabled: jobId != null,
-    queryFn: () =>
-      unwrap(browserApi.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId! } } })),
+    queryFn: () => unwrap(browserApi.GET("/api/v1/jobs/{job_id}", { params: { path: { job_id: jobId! } } })),
     // Stop once the job ends, or once looking it up fails (the screen shows that as failed).
     refetchInterval: (q) => (q.state.status === "error" || isFinished(q.state.data) ? false : 1000),
   });
@@ -236,8 +231,7 @@ export function useConnectSleeper() {
 /** Ask ESPN (through the worker) whether a pasted league link is a public league. */
 export function useProbeEspn() {
   return useMutation({
-    mutationFn: (link: string) =>
-      unwrap(browserApi.POST("/api/v1/platforms/espn/probe", { body: { link } })),
+    mutationFn: (link: string) => unwrap(browserApi.POST("/api/v1/platforms/espn/probe", { body: { link } })),
   });
 }
 

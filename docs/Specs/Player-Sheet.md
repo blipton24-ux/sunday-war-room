@@ -16,8 +16,7 @@ A manager on any screen (Lineup, Matchup, Waivers, Rankings, Trades) who taps a 
 - **Card**: in his NFL team's color, his position rank large in the background, photo, name, team and position, then Rank, Value and Owner ([ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md)).
 - **Projection**: the number large, with only the game ("vs CHI, Sun 1:00") and the change from his usual ("▲ 1.6 over his usual") beside it; then the bad day to big day range bar.
 - **Why**: each reason on one line with its points.
-- **This season**: a grid with one square per week, darker for a bigger game, his best week ringed, byes dashed; then games, points, points a game and his rank at his position this season.
-- **Coming up**: this week and the next three, each a tile with the opponent, his projection and Easy, Fair or Tough: green when the defense is in the easiest third against his position, amber the middle third, red the toughest third.
+- **Season** (ADR-152): 18 squares, 3 rows of 6, one per NFL week. Played weeks show the opponent and his points in his team's color, darker for a bigger game, best week ringed. This week ("Now", outlined) and later show the opponent, his projection and Easy, Fair or Tough: green when the defense is in the easiest third against his position, amber the middle third, red the toughest third. Byes say Bye, missed games Out. Then games, points, points a game and his rank at his position this season.
 - **How much he plays**: snaps, carries, targets and red zone touches a game over his last 3 games, each with its change from his season.
 - **News** and **What these numbers mean**, as today.
 
@@ -27,13 +26,13 @@ Approved 2026-12-20 after two rounds ([ADR-150](../Decisions/ADR-150-P6-Player-S
 ![Player sheet, phone, light and dark](../screenshots/p6-player-sheet-final.png)
 
 ## Edge cases
-- Kicker or defense: no usage tiles; Coming up still shows the matchup.
-- Bye this week: the projection area says "On bye this week"; Coming up starts with the bye week.
+- Kicker or defense: no usage tiles; the Season grid still shows the matchups.
+- Bye this week: the projection area says "On bye this week"; the Season grid shows Bye on this week.
 - Rookie or late signing: the grid starts at his first game (his bye still shows).
 - Player on no fantasy team: Owner reads "Free agent".
 - No data yet for a section: that section is left out, not shown empty.
 
 ## Status
-Designed 2026-12-20 (ADR-150). Built 2026-12-20 on branch `p6-rankings`: the player endpoint returns `season` (every game, bye week, rank at his position, Coming up with Easy/Fair/Tough, usage), replacing `recent_games` (`api/app/services/player_sheet.py`); the sheet draws the card, season grid, tiles and usage (`web/src/components/player/player-sheet.tsx`, `web/src/lib/player-season.ts`). 805 API, 237 web unit and 131 E2E tests pass; seen in a browser on the test stack at 390 and 1280 px in both themes. Reviewed 2026-12-20: his games are found by id (another position in nflverse no longer hides them), weeks whose stats are not loaded are left out instead of shown as missed. Open: V-67, V-68. Next: Ship.
+Designed 2026-12-20 (ADR-150). Built 2026-12-20 on branch `p6-rankings`: the player endpoint returns `season` (every game, bye week, rank at his position, Coming up with Easy/Fair/Tough, usage), replacing `recent_games` (`api/app/services/player_sheet.py`); the sheet draws the card, season grid, tiles and usage (`web/src/components/player/player-sheet.tsx`, `web/src/lib/player-season.ts`). 805 API, 237 web unit and 131 E2E tests pass; seen in a browser on the test stack at 390 and 1280 px in both themes. Reviewed 2026-12-20: his games are found by id (another position in nflverse no longer hides them), weeks whose stats are not loaded are left out instead of shown as missed. Open: V-67, V-68. Changed 2026-12-20 (ADR-152): one 18-week Season grid replaces This season and Coming up; Why keeps only the left arrow. Next: Ship.
 
 Related: [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-127](../Decisions/ADR-127-P6-Player-Sheet-Built-With-Lineup.md) · [ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md) · [Rankings screen](Rankings-Screen.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

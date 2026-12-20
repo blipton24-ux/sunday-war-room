@@ -115,7 +115,7 @@ function RankingsView({
       <div
         ref={scroller}
         data-testid="rankings-column"
-        className="relative flex min-w-0 flex-col lg:h-full lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-none"
+        className="relative flex min-w-0 flex-col lg:-mx-1 lg:h-full lg:px-1 lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-none"
       >
         <Controls
           horizon={horizon}
@@ -227,7 +227,7 @@ function Controls({
         lifted && "shadow-[0_1px_0_var(--line),0_8px_12px_-10px_rgba(0,0,0,.3)]",
       )}
     >
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <h1 className="page-title">Rankings</h1>
         <Switch
           label="Rank by"
@@ -239,8 +239,8 @@ function Controls({
           ]}
         />
       </div>
-      <div className="mt-2 flex flex-col gap-1 lg:flex-row lg:items-center lg:gap-3">
-        <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-md border border-line bg-raised pl-3 text-ink-lo transition-colors focus-within:border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+      <div className="mt-2 flex flex-col gap-1 lg:flex-row lg:flex-wrap lg:items-center lg:gap-x-3 lg:gap-y-2">
+        <label className="flex h-11 min-w-0 flex-1 items-center lg:min-w-[220px] gap-2 rounded-md border border-line bg-raised pl-3 text-ink-lo transition-colors focus-within:border-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
           <Search className="size-[18px] shrink-0" aria-hidden />
           <input
             ref={input}
@@ -351,7 +351,7 @@ function ColumnLabels({ ros }: { ros: boolean }) {
       {ros ? (
         <>
           <span className="hidden text-right lg:block">Over</span>
-          <span className="hidden text-right lg:block">A week</span>
+          <span className="hidden text-right lg:block">Weekly</span>
         </>
       ) : (
         <>
@@ -534,7 +534,7 @@ function RankRow({
           // Your players: the Volt edge, with an olive line beside it in light (ADR-151).
           row.is_mine &&
             "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-brand before:shadow-[1px_0_0_var(--accent)]",
-          selected && "bg-overlay shadow-[inset_0_0_0_1.5px_var(--ink-hi)]",
+          selected && "z-[1] rounded-[9px] bg-overlay shadow-[inset_0_0_0_2px_var(--ink-hi)]",
         )}
       >
         <span className="flex flex-col items-center gap-1">

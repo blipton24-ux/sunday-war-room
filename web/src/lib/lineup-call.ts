@@ -142,3 +142,20 @@ export function callReason(swap: Swap): string {
   const b = out.projection?.points ?? 0;
   return `${lastName(swap.player_in.name)} projects ${f1(a)}, ${lastName(out.name)} ${f1(b)}`;
 }
+
+/** True while any of the user's players is mid-game: the Lineup query polls then, like Matchup. */
+export function lineupIsLive(lineup: Lineup | undefined): boolean {
+  return [...(lineup?.starters ?? []), ...(lineup?.bench ?? [])].some((p) => p.game_status === "in_progress");
+}
+
+/**
+ * The note beside "Starters": "proj 102.6" before kickoff, "45.5 so far" during (final points plus
+ * the platform's live points), the total once every starter is final.
+ */
+export function startersNote(starters: readonly Schemas["PlayerLine"][], projected: number): string {
+  const started = starters.filter((p) => p.game_status === "in_progress" || p.game_status === "final");
+  if (started.length === 0) return `proj ${f1(projected)}`;
+  const sofar = started.reduce((s, p) => s + (p.actual_points ?? p.live_points ?? 0), 0);
+  const done = starters.every((p) => p.game_status === "final" || p.game_status === "bye");
+  return done ? f1(sofar) : `${f1(sofar)} so far`;
+}

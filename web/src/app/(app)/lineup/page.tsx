@@ -11,8 +11,7 @@ import { Gate, TitleRow } from "@/components/screen";
 import { StaleBanner } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
 import { isFinished, useJob, useLineup, useMatchup, useRefreshLeague, useTeams } from "@/lib/api/queries";
-import { f1 } from "@/lib/format";
-import { platformLink, rowTags, weekResult } from "@/lib/lineup-call";
+import { platformLink, rowTags, startersNote, weekResult } from "@/lib/lineup-call";
 
 type Line = Schemas["PlayerLine"];
 type Lineup = Schemas["LineupOut"];
@@ -127,15 +126,6 @@ function Label({ title, note }: { title: string; note?: string }) {
       {note && <span className="nums font-semibold">{note}</span>}
     </h2>
   );
-}
-
-/** "proj 102.6" before kickoff, "45.5 so far" during, the total once all are final. */
-function startersNote(starters: readonly Line[], projected: number): string {
-  const started = starters.filter((p) => p.game_status === "in_progress" || p.game_status === "final");
-  if (started.length === 0) return `proj ${f1(projected)}`;
-  const sofar = started.reduce((s, p) => s + (p.actual_points ?? p.live_points ?? 0), 0);
-  const done = starters.every((p) => p.game_status === "final" || p.game_status === "bye");
-  return done ? f1(sofar) : `${f1(sofar)} so far`;
 }
 
 /**

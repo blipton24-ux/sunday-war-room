@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterRows, groupByTier, normalize, ownerRows, searchRows, tiers } from "./rankings";
+import { filterRows, groupByTier, normalize, ownerRows, searchRows, tierOfValue, tiers } from "./rankings";
 
 const rows = ["QB", "RB", "WR", "TE", "K", "DEF", "RB"].map((position, i) => ({
   id: i,
@@ -50,15 +50,24 @@ describe("searchRows", () => {
 });
 
 describe("tiers", () => {
-  it("starts a new tier where the value drops 5 or more (ADR-151)", () => {
-    const list = [ranked(1, 100), ranked(2, 88), ranked(3, 86), ranked(4, 84), ranked(5, 79), ranked(6, null)];
+  it("puts players in 10-point value bands (ADR-152)", () => {
+    const list = [
+      ranked(1, 100),
+      ranked(2, 97),
+      ranked(3, 86),
+      ranked(4, 80),
+      ranked(5, 79),
+      ranked(6, null),
+      ranked(7, 3),
+    ];
     const t = tiers(list);
-    expect([1, 2, 3, 4, 5].map((id) => t.get(id))).toEqual([1, 2, 2, 2, 3]);
+    expect([1, 2, 3, 4, 5, 7].map((id) => t.get(id))).toEqual([1, 1, 2, 2, 3, 10]);
     expect(t.has(6)).toBe(false);
+    expect([90, 89, 0].map(tierOfValue)).toEqual([1, 2, 10]);
   });
 
   it("a row with no value joins the tier above it instead of splitting it (review fix)", () => {
-    const list = [ranked(1, 90), ranked(2, null), ranked(3, 89), ranked(4, 80)];
+    const list = [ranked(1, 95), ranked(2, null), ranked(3, 91), ranked(4, 85)];
     const groups = groupByTier(list, tiers(list));
     expect(groups.map((g) => [g.tier, g.rows.map((r) => r.player.player_id)])).toEqual([
       [1, [1, 2, 3]],

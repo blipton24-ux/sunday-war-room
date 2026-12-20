@@ -72,6 +72,33 @@ test.describe("Matchup", () => {
     await expect(page.getByRole("region", { name: "Around the league" })).toBeVisible();
   });
 
+  // Regression (2026-12-20): the open player's panel grew with the page, so a long card scrolled
+  // the whole page and its foot was out of reach. It is pinned under the strip and scrolls itself.
+  test("desktop: an open player's panel scrolls on its own and stays in view", async ({ page }) => {
+    const matchup = await api<Matchup>(page, "/api/v1/leagues/1/matchup?week=9");
+    const theirs = matchup.opponent.starters[0]!.name;
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await page.goto("/matchup");
+    await page.getByRole("button", { name: new RegExp(theirs) }).click();
+    const panel = page.getByRole("complementary", { name: theirs });
+    await expect(panel).toBeVisible();
+    await expect(panel).toHaveCSS("overflow-y", "auto");
+    // Taller than the window, so it scrolls inside itself instead of running down the page.
+    await expect.poll(() => panel.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+    // Fold the grown scoreboard: the page scrolls as before, and the panel stays pinned in view.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+    const box = await panel.boundingBox();
+    expect(box!.y).toBeGreaterThan(0);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(560);
+    // Scrolling the panel leaves the page where it was.
+    await panel.hover();
+    const pageY = await page.evaluate(() => scrollY);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => panel.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(pageY);
+  });
+
   test("Around the league lists the other games, opens one, and Back returns to yours", async ({ page }) => {
     const board = await api<Board>(page, "/api/v1/leagues/1/scoreboard?week=9");
     const others = board.games.filter((g) => !g.mine);

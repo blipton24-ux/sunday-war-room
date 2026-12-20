@@ -1,18 +1,32 @@
-/** The player sheet's season grid, Coming up and usage tiles (ADR-150), as plain data. */
+/** The player sheet's season grid (ADR-150, ADR-152) and usage tiles, as plain data. */
 import type { Schemas } from "@/lib/api/client";
 import { f1 } from "@/lib/format";
 
 type Game = Schemas["GameLine"];
+type Upcoming = Schemas["UpcomingGame"];
 type Usage = Schemas["UsageStat"];
+
+/** The NFL regular season: the grid always shows every week, 3 rows of 6 (ADR-152). */
+export const SEASON_WEEKS = 18;
 
 export interface SeasonCell {
   week: number;
-  /** game: he played; bye: his team's bye; out: his team played and he didn't. */
-  kind: "game" | "bye" | "out";
-  points: number;
+  /**
+   * game: he played; bye: his team's bye; out: his team played and he didn't; next: a game still
+   * to come (his projection and the matchup); none: nothing to show (before his first game, stats
+   * not loaded yet, or no schedule).
+   */
+  kind: "game" | "bye" | "out" | "next" | "none";
+  /** Points scored (game) or projected (next). */
+  points: number | null;
+  /** "CHI" or "@MIN" when known. */
+  opponent: string | null;
   /** 0-3, darker for a bigger game (a share of his best week). */
   level: 0 | 1 | 2 | 3;
   best: boolean;
+  matchup: Upcoming["matchup"];
+  /** The week the app is on. */
+  current: boolean;
 }
 
 export interface SeasonGrid {
@@ -21,35 +35,70 @@ export interface SeasonGrid {
 }
 
 /**
- * One square for every week before `week`: his games, his bye and any week he missed. Weeks after
- * `statsThrough` (stats not loaded yet) are left out rather than called missed.
+ * One square for each of the 18 weeks (ADR-152): weeks before `week` show what he scored (or his
+ * bye, or a game he missed); this week and later show the opponent, his projection and how that
+ * defense does against his position. Weeks after `statsThrough` (stats not loaded yet) and before
+ * his first game show nothing rather than a missed game.
  */
 export function seasonGrid(
   games: readonly Game[],
   byeWeek: number | null | undefined,
   week: number,
   statsThrough: number | null | undefined = week - 1,
+  comingUp: readonly Upcoming[] = [],
 ): SeasonGrid {
-  const byWeek = new Map(games.map((x) => [x.week, x.points]));
+  const played = new Map(games.map((x) => [x.week, x]));
+  const next = new Map(comingUp.map((x) => [x.week, x]));
   const top = Math.max(0, ...games.map((x) => x.points));
-  // Weeks before his first game (a late signing, a rookie's first weeks) are left out.
+  // Weeks before his first game (a late signing, a rookie's first weeks) show nothing.
   const first = games.length ? Math.min(...games.map((x) => x.week)) : week;
+  const blank = { points: null, opponent: null, level: 0 as const, best: false, matchup: null };
   const cells: SeasonCell[] = [];
-  for (let w = 1; w < week; w++) {
-    const points = byWeek.get(w);
-    if (points == null) {
-      if (w !== byeWeek && (w < first || w > (statsThrough ?? 0))) continue;
-      cells.push({ week: w, kind: w === byeWeek ? "bye" : "out", points: 0, level: 0, best: false });
+  for (let w = 1; w <= SEASON_WEEKS; w++) {
+    const current = w === week;
+    if (w >= week) {
+      const u = next.get(w);
+      if (!u) cells.push({ week: w, kind: w === byeWeek ? "bye" : "none", ...blank, current });
+      else if (!u.opponent) cells.push({ week: w, kind: "bye", ...blank, current });
+      else
+        cells.push({
+          week: w,
+          kind: "next",
+          ...blank,
+          points: u.points,
+          opponent: opponentLabel(u),
+          matchup: u.matchup,
+          current,
+        });
       continue;
     }
-    const share = top > 0 ? points / top : 0;
+    const g = played.get(w);
+    if (!g) {
+      const kind = w === byeWeek ? "bye" : w < first || w > (statsThrough ?? 0) ? "none" : "out";
+      cells.push({ week: w, kind, ...blank, current });
+      continue;
+    }
+    const share = top > 0 ? g.points / top : 0;
     const level = share >= 0.75 ? 3 : share >= 0.5 ? 2 : share >= 0.25 ? 1 : 0;
-    cells.push({ week: w, kind: "game", points, level, best: top > 0 && points === top });
+    cells.push({
+      week: w,
+      kind: "game",
+      points: g.points,
+      opponent: g.opponent,
+      level,
+      best: top > 0 && g.points === top,
+      matchup: null,
+      current,
+    });
   }
-  const total = games.reduce((s, x) => s + x.points, 0);
+  const total = games.reduce((sum, x) => sum + x.points, 0);
   return {
     cells,
-    totals: { games: games.length, points: Math.round(total * 100) / 100, perGame: games.length ? total / games.length : 0 },
+    totals: {
+      games: games.length,
+      points: Math.round(total * 100) / 100,
+      perGame: games.length ? total / games.length : 0,
+    },
   };
 }
 

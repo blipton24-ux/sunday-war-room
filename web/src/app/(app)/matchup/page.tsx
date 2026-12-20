@@ -63,7 +63,10 @@ export default function MatchupPage() {
             <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
               <div className="flex min-w-0 flex-col">
                 {m.clock_source === "kickoff_estimate" && (
-                  <p role="status" className="mb-3 rounded-md border border-line bg-raised px-3 py-2 text-[0.84rem] text-ink-lo">
+                  <p
+                    role="status"
+                    className="mb-3 rounded-md border border-line bg-raised px-3 py-2 text-[0.84rem] text-ink-lo"
+                  >
                     Game clocks are down: time left is estimated. Scores are live.
                   </p>
                 )}
@@ -81,7 +84,17 @@ export default function MatchupPage() {
                 <UnscoredLine rules={m.unsupported_rules} />
                 <div className="lg:hidden">{league_}</div>
               </div>
-              <div className="hidden lg:block">
+              {/* Desktop: an open player panel is pinned under the score strip at the window's height
+                  and scrolls on its own (like Waivers and Lineup). The page itself keeps scrolling the
+                  window, which is what folds the grown scoreboard (ADR-129), so no fixed frame here. */}
+              <div
+                data-testid="matchup-side"
+                className={
+                  open && desktop
+                    ? "hidden lg:sticky lg:top-[calc(var(--header-h,71px)+0.875rem)] lg:block lg:h-[calc(100dvh-var(--header-h,71px)-1.75rem)]"
+                    : "hidden lg:block"
+                }
+              >
                 {open && desktop && leagueId != null && week != null ? (
                   <PlayerPanel key={open.player_id} player={open} leagueId={leagueId} week={week} onClose={close} />
                 ) : (

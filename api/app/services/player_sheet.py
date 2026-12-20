@@ -36,7 +36,7 @@ from app.services.projections import (
 Tier = Literal["easy", "fair", "tough"]
 
 RECENT_GAMES = 3  # "how much he plays" compares his last 3 games with his season
-COMING_UP = 4  # this week and the next three
+SEASON_WEEKS = 18  # NFL regular season: the sheet's season grid shows every week (ADR-152)
 MIN_TEAMS = 6  # fewer defenses with games than this: too early to call one easy or tough
 
 
@@ -196,10 +196,11 @@ async def _coming_up(
     this_week: float | None,
     tiers: dict[str, Tier],
 ) -> list[UpcomingGame]:
-    """This week and the next three of the fantasy season: opponent, his projection and how the
-    defense does against his position. A bye week is listed with no opponent."""
+    """Every week from this one to the end of the NFL regular season: opponent, his projection
+    (weeks inside the fantasy season) and how the defense does against his position. A bye week
+    is listed with no opponent."""
     horizon = league_horizon(league, week)
-    weeks = [w for w in horizon.weeks if w >= week][:COMING_UP]
+    weeks = list(range(week, SEASON_WEEKS + 1))
     if not weeks or not player.nfl_team:
         return []
     games = {

@@ -12,7 +12,7 @@ import { usePlayerProjection, useRankValues } from "@/lib/api/queries";
 import { cn } from "@/lib/cn";
 import { f1, kickoffLabel, timeAgo } from "@/lib/format";
 import { explanation } from "@/lib/insights";
-import { MATCHUP_WORD, opponentLabel, seasonGrid, usageTiles } from "@/lib/player-season";
+import { MATCHUP_WORD, seasonGrid, usageTiles } from "@/lib/player-season";
 import { positionLabel } from "@/lib/positions";
 import { teamChipColor } from "@/lib/teams";
 
@@ -42,7 +42,11 @@ function subscribeDesktop(cb: () => void) {
 
 /** True at desktop widths (ADR-104), where the sheet is a right-hand column. */
 export function useIsDesktop(): boolean {
-  return useSyncExternalStore(subscribeDesktop, () => desktop().matches, () => false);
+  return useSyncExternalStore(
+    subscribeDesktop,
+    () => desktop().matches,
+    () => false,
+  );
 }
 
 /** Phone: a modal sheet with a scrim, Close, Escape and swipe down. */
@@ -156,15 +160,17 @@ function PlayerSheetBody({
   const ranked = useRankValues(leagueId).get(player.player_id);
   const season = detail.data?.season;
   // Model 2.x reasons are arrows from his usual (ADR-084); 1.0.0 (kickers, fallback) has factors.
-  const reasons: { key: string; up: boolean | null; arrow: string; text: string }[] = why
-    ? why.reasons.map((r) => ({ key: r.key, up: r.up, arrow: r.arrow, text: r.note || r.label }))
+  const reasons: { key: string; up: boolean | null; text: string }[] = why
+    ? why.reasons.map((r) => ({ key: r.key, up: r.up, text: r.note || r.label }))
     : (detail.data?.factors ?? []).map((f) => ({
         key: f.name,
         up: f.name === "baseline" || f.effect === 0 ? null : f.effect > 0,
-        arrow: "",
         text: f.note || (FACTOR_LABEL[f.name] ?? f.name),
       }));
-  const game = player.game_status === "bye" ? "Bye" : [player.opponent, kickoffLabel(player.kickoff_at)].filter(Boolean).join(", ");
+  const game =
+    player.game_status === "bye"
+      ? "Bye"
+      : [player.opponent, kickoffLabel(player.kickoff_at)].filter(Boolean).join(", ");
   const diff = pr && usual ? pr.points - usual.value : null;
 
   return (
@@ -174,7 +180,12 @@ function PlayerSheetBody({
       {pr && player.game_status !== "bye" ? (
         <>
           <div className="mt-4 flex items-end justify-between gap-3">
-            <b className={cn("font-display text-[3.2rem] font-black leading-[0.9] tracking-[-0.03em]", player.actual_points != null && "text-accent")}>
+            <b
+              className={cn(
+                "font-display text-[3.2rem] font-black leading-[0.9] tracking-[-0.03em]",
+                player.actual_points != null && "text-accent",
+              )}
+            >
               {f1(player.actual_points ?? pr.points)}
             </b>
             <span className="pb-0.5 text-right text-[0.86rem] leading-snug text-ink-lo">
@@ -196,18 +207,25 @@ function PlayerSheetBody({
           <SheetRange p10={pr.p10} points={pr.points} p90={pr.p90} actual={player.actual_points} />
         </>
       ) : detail.isLoading ? null : (
-        <p className="mt-4 text-[0.9rem] text-ink-lo">{player.game_status === "bye" ? "On bye this week." : "No projection yet."}</p>
+        <p className="mt-4 text-[0.9rem] text-ink-lo">
+          {player.game_status === "bye" ? "On bye this week." : "No projection yet."}
+        </p>
       )}
 
       {detail.isLoading && <p className="mt-4 text-[0.84rem] text-ink-lo">Loading the details…</p>}
-      {detail.error && !detail.data && <p className="mt-4 text-[0.84rem] text-ink-lo">Couldn&apos;t load his details.</p>}
+      {detail.error && !detail.data && (
+        <p className="mt-4 text-[0.84rem] text-ink-lo">Couldn&apos;t load his details.</p>
+      )}
 
       {reasons.length > 0 && (
         <>
           <SheetHeading>Why</SheetHeading>
           <ul>
             {reasons.map((r) => (
-              <li key={r.key} className="flex min-h-[34px] items-center gap-2.5 py-1 text-[0.92rem] font-semibold leading-snug">
+              <li
+                key={r.key}
+                className="flex min-h-[34px] items-center gap-2.5 py-1 text-[0.92rem] font-semibold leading-snug"
+              >
                 {r.up != null && (
                   <i
                     aria-label={r.up ? "up" : "down"}
@@ -220,11 +238,6 @@ function PlayerSheetBody({
                   </i>
                 )}
                 <span className="min-w-0 flex-1">{r.text}</span>
-                {r.arrow && (
-                  <b aria-hidden className={cn("shrink-0 font-extrabold", r.up ? "text-good" : "text-bad")}>
-                    {r.arrow}
-                  </b>
-                )}
               </li>
             ))}
           </ul>
@@ -232,7 +245,6 @@ function PlayerSheetBody({
       )}
 
       {season && <SeasonSection season={season} week={week} position={player.position} />}
-      {season && season.coming_up.length > 0 && <ComingUp games={season.coming_up} position={player.position} />}
       {season && season.usage.length > 0 && <UsageSection usage={season.usage} />}
 
       {(player.news || player.practice) && (
@@ -250,7 +262,9 @@ function PlayerSheetBody({
                 {player.news.story && player.news.story !== player.news.headline && (
                   <p className="mt-1 text-[0.84rem] text-ink-lo">{player.news.story}</p>
                 )}
-                <small className="mt-1 block text-[0.78rem] text-ink-lo">Rotowire, {timeAgo(player.news.published)}</small>
+                <small className="mt-1 block text-[0.78rem] text-ink-lo">
+                  Rotowire, {timeAgo(player.news.published)}
+                </small>
               </>
             )}
           </div>
@@ -265,9 +279,10 @@ function PlayerSheetBody({
         <dl className="space-y-2 pb-2 text-[0.86rem]">
           <Meaning term="Projection">Our best guess for his points this week.</Meaning>
           <Meaning term="Range">8 times in 10, he lands in this range.</Meaning>
-          <Meaning term="Why">The arrows show what moved it from his usual.</Meaning>
-          <Meaning term="Coming up">
-            Easy, Fair or Tough: how many points that defense allows to his position, against the rest of the league.
+          <Meaning term="Why">The arrow shows which way each reason moved it from his usual.</Meaning>
+          <Meaning term="Season">
+            Played weeks show his points, darker for a bigger game. Weeks to come show his projection, tinted Easy, Fair
+            or Tough: how many points that defense allows to his position, against the rest of the league.
           </Meaning>
           <Meaning term="Frozen at kickoff">
             Once his game starts, the projection stops changing so you can compare it with what happened.
@@ -301,7 +316,10 @@ function PlayerCard({
   const pos = positionLabel(player.position);
   const owner = ranked ? (ranked.is_mine ? "You" : (ranked.team_name ?? "Free agent")) : null;
   return (
-    <div className="relative overflow-hidden rounded-[10px] p-3.5 text-white" style={{ backgroundColor: teamChipColor(player.nfl_team) }}>
+    <div
+      className="relative overflow-hidden rounded-[10px] p-3.5 text-white"
+      style={{ backgroundColor: teamChipColor(player.nfl_team) }}
+    >
       {ranked && (
         <span
           aria-hidden
@@ -325,13 +343,22 @@ function PlayerCard({
       )}
       <div className={cn("relative flex items-center gap-3", onClose && "pr-10")}>
         <span className="rounded-full bg-raised shadow-[0_0_0_3px_rgba(255,255,255,.9)]">
-          <PlayerAvatar name={player.name} team={player.nfl_team} position={player.position} imageUrl={player.headshot_url} size={58} />
+          <PlayerAvatar
+            name={player.name}
+            team={player.nfl_team}
+            position={player.position}
+            imageUrl={player.headshot_url}
+            size={58}
+          />
         </span>
         <div className="min-w-0">
           <h2 className="font-display text-[1.45rem] font-black leading-[1.05] tracking-[-0.02em]">{player.name}</h2>
           <span className="mt-1 flex items-center gap-1.5 text-[0.86rem] text-white">
             {player.nfl_team && (
-              <span className="rounded-[3px] bg-white px-1 font-display text-[0.62rem] font-extrabold leading-[15px]" style={{ color: teamChipColor(player.nfl_team) }}>
+              <span
+                className="rounded-[3px] bg-white px-1 font-display text-[0.62rem] font-extrabold leading-[15px]"
+                style={{ color: teamChipColor(player.nfl_team) }}
+              >
                 {player.nfl_team}
               </span>
             )}
@@ -367,34 +394,81 @@ function CardFact({ term, small, children }: { term: string; small?: boolean; ch
   return (
     <div className="min-w-0 px-2.5 py-1.5 [&+&]:border-l [&+&]:border-white/20">
       <dt className="text-[0.72rem] font-semibold text-white">{term}</dt>
-      <dd className={cn("nums truncate font-extrabold", small ? "pt-0.5 text-[0.95rem]" : "text-[1.2rem]")}>{children}</dd>
+      <dd className={cn("nums truncate font-extrabold", small ? "pt-0.5 text-[0.95rem]" : "text-[1.2rem]")}>
+        {children}
+      </dd>
     </div>
   );
 }
 
-/** One square a week, darker for a bigger game, then his season in four numbers (ADR-150). */
-function SeasonSection({ season, week, position }: { season: Schemas["SeasonOut"]; week: number; position: string | null }) {
-  const grid = seasonGrid(season.games, season.bye_week, week, season.stats_through);
-  if (grid.cells.length === 0) return null;
+/**
+ * The whole season in 18 squares, 3 rows of 6 (ADR-152): played weeks in his team's color, darker
+ * for a bigger game; weeks to come tinted by the matchup with his projection. Then his season in
+ * four numbers.
+ */
+function SeasonSection({
+  season,
+  week,
+  position,
+}: {
+  season: Schemas["SeasonOut"];
+  week: number;
+  position: string | null;
+}) {
+  const grid = seasonGrid(season.games, season.bye_week, week, season.stats_through, season.coming_up);
+  if (!grid.cells.some((c) => c.kind !== "none")) return null;
+  const versus = POSITION_NAME[position ?? ""]?.toLowerCase();
   const label =
-    "This season: " +
-    grid.cells.map((c) => `week ${c.week} ${c.kind === "game" ? `${f1(c.points)} points` : c.kind === "bye" ? "bye" : "did not play"}`).join("; ");
+    "Season: " +
+    grid.cells
+      .map((c) => {
+        const head = `week ${c.week}${c.opponent ? ` ${c.opponent}` : ""}`;
+        if (c.kind === "game") return `${head} scored ${f1(c.points ?? 0)}`;
+        if (c.kind === "next")
+          return `${head}${c.points != null ? ` projected ${f1(c.points)}` : ""}${c.matchup ? `, ${MATCHUP_WORD[c.matchup]}` : ""}`;
+        return `${head} ${c.kind === "bye" ? "bye" : c.kind === "out" ? "did not play" : "no game yet"}`;
+      })
+      .join("; ");
   return (
     <>
-      <SheetHeading note={`${grid.totals.games} game${grid.totals.games === 1 ? "" : "s"}`}>This season</SheetHeading>
-      <ol role="img" aria-label={label} className="grid grid-cols-7 gap-[5px]">
+      <SheetHeading note={versus ? `matchups vs ${versus}s` : undefined}>Season</SheetHeading>
+      <ol role="img" aria-label={label} className="grid grid-cols-6 gap-[5px]">
         {grid.cells.map((c) => (
           <li
             key={c.week}
             aria-hidden
             className={cn(
-              "rounded-md py-1.5 text-center",
-              c.kind === "game" ? GRID_LEVEL[c.level] : "border-[1.5px] border-dashed border-line text-ink-lo",
+              "flex min-h-[64px] flex-col items-center justify-center rounded-md px-0.5 py-1.5 text-center",
+              c.kind === "game" && GRID_LEVEL[c.level],
+              c.kind === "next" && (c.matchup ? MATCHUP_TILE[c.matchup] : "bg-overlay/60"),
+              (c.kind === "bye" || c.kind === "out" || c.kind === "none") &&
+                "border-[1.5px] border-dashed border-line text-ink-lo",
               c.best && "shadow-[0_0_0_2.5px_var(--raised),0_0_0_4.5px_var(--ink-hi)]",
+              c.current && "outline-2 outline-offset-2 outline-ink",
             )}
           >
-            <small className="block text-[0.66rem] font-semibold">Wk {c.week}</small>
-            <b className="nums text-[0.95rem] font-extrabold">{c.kind === "game" ? f1(c.points) : c.kind === "bye" ? "bye" : "out"}</b>
+            <small className={cn("block text-[0.7rem] leading-tight", c.current ? "font-extrabold" : "font-semibold")}>
+              {c.current ? "Now" : `Wk ${c.week}`}
+            </small>
+            {c.opponent && (
+              <span className="block font-display text-[0.7rem] font-extrabold leading-tight">{c.opponent}</span>
+            )}
+            <b className="nums block text-[0.92rem] font-extrabold leading-tight">
+              {c.kind === "game" || c.kind === "next"
+                ? c.points != null
+                  ? f1(c.points)
+                  : "--"
+                : c.kind === "bye"
+                  ? "Bye"
+                  : c.kind === "out"
+                    ? "Out"
+                    : "--"}
+            </b>
+            {c.kind === "next" && c.matchup && (
+              <span className="block font-display text-[0.62rem] font-extrabold leading-tight text-[var(--m)]">
+                {MATCHUP_WORD[c.matchup]}
+              </span>
+            )}
           </li>
         ))}
       </ol>
@@ -432,32 +506,6 @@ const MATCHUP_TILE = {
   tough: "bg-bad/12 shadow-[inset_0_-4px_0_var(--bad)] [--m:var(--bad)]",
 } as const;
 
-/** This week and the next three, each tinted by how the defense does against him (ADR-150). */
-function ComingUp({ games, position }: { games: readonly Schemas["UpcomingGame"][]; position: string | null }) {
-  const versus = POSITION_NAME[position ?? ""]?.toLowerCase();
-  return (
-    <>
-      <SheetHeading note={versus ? `matchup vs ${versus}s` : undefined}>Coming up</SheetHeading>
-      <ol className="grid grid-cols-4 gap-1.5">
-        {games.map((g, i) => (
-          <li
-            key={g.week}
-            className={cn("rounded-lg px-1 pb-2.5 pt-2 text-center", g.matchup ? MATCHUP_TILE[g.matchup] : "bg-overlay/60")}
-          >
-            <small className="block text-[0.72rem] font-semibold text-ink-lo">{i === 0 ? "This week" : `Wk ${g.week}`}</small>
-            <b className="mt-px block font-display text-base font-extrabold">{opponentLabel(g)}</b>
-            {g.points != null && <span className="nums block text-[0.95rem] font-extrabold">{f1(g.points)}</span>}
-            {g.matchup && (
-              <span className="mt-0.5 block font-display text-[0.68rem] font-extrabold text-[var(--m)]">{MATCHUP_WORD[g.matchup]}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </>
-  );
-}
-
-/** Snaps, carries, targets and red-zone touches over his last 3 games (ADR-150). */
 function UsageSection({ usage }: { usage: readonly Schemas["UsageStat"][] }) {
   return (
     <>
@@ -511,7 +559,10 @@ function SheetRange({ p10, points, p90, actual }: { p10: number; points: number;
           className="absolute top-[11px] h-2 rounded bg-brand shadow-[inset_0_0_0_1.5px_var(--accent)]"
           style={{ left: `${at(p10)}%`, width: `${at(p90) - at(p10)}%` }}
         />
-        <div className="absolute top-[5px] h-5 w-[3px] -translate-x-1/2 rounded-sm bg-ink" style={{ left: `${at(points)}%` }} />
+        <div
+          className="absolute top-[5px] h-5 w-[3px] -translate-x-1/2 rounded-sm bg-ink"
+          style={{ left: `${at(points)}%` }}
+        />
         {actual != null && (
           <div
             className="absolute top-[9px] size-3 -translate-x-1/2 rounded-full border-2 border-raised bg-ink"
@@ -530,4 +581,3 @@ function SheetRange({ p10, points, p90, actual }: { p10: number; points: number;
     </div>
   );
 }
-
