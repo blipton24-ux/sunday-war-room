@@ -1,0 +1,95 @@
+/**
+ * Rankings (P6, ADR-146 to ADR-148, ADR-151) against the seeded world: a reference list in tiers,
+ * an owner filter and search, and every row opens the player sheet.
+ */
+import { expect, test } from "@playwright/test";
+
+const BREAKOUT = "Jaydon Blue"; // a free agent in the seed
+
+test.describe("Rankings", () => {
+  test("opens on the rest of season in tiers, ranked league-wide", async ({
+    page,
+  }) => {
+    await page.goto("/rankings");
+    await expect(
+      page.getByRole("heading", { name: "Rankings", level: 1 }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Rest of season" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("heading", { name: "Tier 1" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^1\. / })).toBeVisible();
+  });
+
+  test("search finds a player by name and keeps his league-wide rank", async ({
+    page,
+  }) => {
+    await page.goto("/rankings");
+    const first = page.getByRole("button", { name: /^1\. / });
+    await expect(first).toBeVisible();
+    await page
+      .getByRole("textbox", { name: "Search players" })
+      .fill(BREAKOUT.toLowerCase());
+    await expect(page.getByText(/^1 match/)).toBeVisible();
+    const row = page.getByRole("button", {
+      name: new RegExp(`^\\d+\\..*${BREAKOUT}`),
+    });
+    await expect(row).toBeVisible();
+    await expect(row).not.toHaveAccessibleName(/^1\. /);
+    await page.getByRole("textbox", { name: "Search players" }).fill("zzzz");
+    await expect(page.getByText('No player named "zzzz"')).toBeVisible();
+    await page.getByRole("button", { name: "Clear search" }).last().click();
+    await expect(first).toBeVisible();
+  });
+
+  test("the owner filter shows only your players, with the Volt edge", async ({
+    page,
+  }) => {
+    await page.goto("/rankings");
+    await page.getByRole("button", { name: "My team" }).click();
+    const rows = page.getByRole("listitem").getByRole("button");
+    await expect(rows.first()).toBeVisible();
+    for (const text of await rows.allInnerTexts())
+      expect(text).toContain("Your team");
+    await expect(
+      page.locator("ol li button.before\\:bg-brand").first(),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Free agents" }).click();
+    await expect(
+      page.getByRole("button", { name: new RegExp(BREAKOUT) }),
+    ).toBeVisible();
+  });
+
+  test("team chips are never cut off", async ({ page }) => {
+    await page.goto("/rankings");
+    await expect(page.getByRole("heading", { name: "Tier 1" })).toBeVisible();
+    const clipped = await page.locator("ol li button").evaluateAll((rows) =>
+      rows.slice(0, 40).flatMap((row) => {
+        const chip = [...row.querySelectorAll("span")].find(
+          (s) =>
+            /^[A-Z]{2,3}$/.test(s.textContent ?? "") && s.style.backgroundColor,
+        );
+        if (!chip) return [];
+        const c = chip.getBoundingClientRect();
+        const r = row.getBoundingClientRect();
+        const full =
+          chip.scrollWidth <= chip.clientWidth + 1 &&
+          c.width > 12 &&
+          c.right <= r.right;
+        return full ? [] : [row.textContent];
+      }),
+    );
+    expect(clipped).toEqual([]);
+  });
+
+  test("tapping a player opens his sheet", async ({ page }) => {
+    await page.goto("/rankings");
+    await page.getByRole("button", { name: /^1\. / }).click();
+    const sheet = page.getByRole("dialog");
+    const panel = page.getByRole("complementary");
+    await expect(sheet.or(panel).first()).toBeVisible();
+    await expect(
+      sheet.or(panel).first().getByRole("heading", { name: "This season" }),
+    ).toBeVisible();
+  });
+});

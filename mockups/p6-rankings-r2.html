@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle Rankings, round 2 (P6 step 3)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--track:#E3E6DE;--ghost:#E9ECE4;--ring:rgba(0,0,0,0)}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--track:#2E332B;--ghost:#262A24;--ring:rgba(238,241,234,.28)}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font-family:inherit}
+body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text);padding-bottom:120px}
+[data-theme=dark] body{background:#050605}
+.top{position:sticky;top:0;z-index:20;background:#0b0c0a;color:#EEF1EA;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font:800 1.1rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem;max-width:900px}
+.seg{margin-left:auto;display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:36px}
+.seg button.on{background:#C8F031;color:#12140F}
+.group{padding:28px 28px 0}
+.group>h2{font:800 1.25rem "Schibsted Grotesk";color:#12140F;margin-bottom:4px}
+[data-theme=dark] .group>h2{color:#EEF1EA}
+.group>p.lede{color:#3d423a;max-width:920px;margin-bottom:18px}
+[data-theme=dark] .group>p.lede{color:#9AA196}
+.row{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-start}
+.ver{width:390px}
+.ver>h3{font:800 1rem "Schibsted Grotesk";color:#12140F;margin-bottom:2px}
+[data-theme=dark] .ver>h3{color:#EEF1EA}
+.ver>p{font-size:.86rem;color:#3d423a;margin-bottom:10px;min-height:40px}
+[data-theme=dark] .ver>p{color:#9AA196}
+.deskwrap{overflow-x:auto;padding-bottom:12px}
+.looks{display:flex;gap:6px;margin-bottom:12px}
+.looks button{font:700 .85rem "Source Sans 3";border:1.5px solid #9aa196;background:#fff;color:#12140F;border-radius:6px;padding:0 14px;height:36px;cursor:pointer}
+.looks button.on{background:#12140F;color:#fff;border-color:#12140F}
+[data-theme=dark] .looks button{background:#1B1E1A;color:#EEF1EA;border-color:#33382F}
+[data-theme=dark] .looks button.on{background:#EEF1EA;color:#12140F}
+@media (max-width:460px){.group{padding:20px 0 0}.group>h2,.group>p.lede,.ver>h3,.ver>p,.looks{padding:0 14px}.top{padding:12px 14px}.phone{border-radius:0!important;box-shadow:none!important}}
+/* phone shell (from p6-waivers-r3) */
+.phone{width:390px;height:844px;background:var(--bg);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 10px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font:700 .95rem "Source Sans 3";color:var(--text);background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 0}
+.strip .r{display:flex;align-items:center;gap:12px;height:44px}
+.tile{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;line-height:1}
+.sc small{font-size:.68rem;color:var(--muted);font-weight:600}
+.sc b{font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tag{font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid var(--line);color:var(--muted);border-radius:4px;padding:1px 5px}
+.pct{font:900 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--track);margin:6px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:8px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 .72rem "Source Sans 3";color:var(--muted)}
+.tabs i{width:44px;height:26px;border-radius:13px;display:grid;place-items:center}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand);color:var(--on-brand)}
+.tabs svg{width:18px;height:18px}
+/* pinned controls + scrolling list */
+.body{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.pin{flex:none;padding:12px 16px 0;background:var(--bg);position:relative;z-index:3;transition:box-shadow .15s cubic-bezier(.16,1,.3,1)}
+.pin.lift{box-shadow:0 1px 0 var(--line),0 6px 12px -8px rgba(0,0,0,.25)}
+.lst{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:0 16px 24px;position:relative;scrollbar-width:none}
+.lst::-webkit-scrollbar{width:0}
+.tr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.title{font:800 1.5rem "Schibsted Grotesk";letter-spacing:-.01em}
+/* shared parts */
+.av{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;font:800 .76rem "Schibsted Grotesk";color:#fff;box-shadow:0 0 0 1px var(--ring)}
+.chip{font-style:normal;font:800 .62rem "Schibsted Grotesk";color:#fff;border-radius:3px;padding:1px 4px;flex:none;letter-spacing:.02em;box-shadow:0 0 0 1px var(--ring)}
+.vt{display:inline;font:800 .62rem "Schibsted Grotesk";letter-spacing:.02em;border:1.5px solid currentColor;border-radius:4px;padding:0 4px;white-space:nowrap;color:var(--close);vertical-align:2px;margin-left:3px}
+.n{font-variant-numeric:tabular-nums}
+.btn2{display:flex;align-items:center;justify-content:center;height:44px;border-radius:6px;background:var(--surface);border:1.5px solid var(--line);color:var(--text);font:700 .9rem "Source Sans 3";margin-top:12px;width:100%;cursor:pointer}
+.foot{font-size:.8rem;color:var(--muted);margin-top:12px;line-height:1.35}
+.foot b{color:var(--text)}
+.rows{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;position:relative}
+.seg2{display:flex;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:2px;flex:none}
+.seg2 button{border:0;background:none;font:700 .84rem "Source Sans 3";color:var(--muted);min-height:40px;padding:0 10px;border-radius:4px;cursor:pointer;white-space:nowrap;flex:1}
+.seg2 button.on{background:var(--text);color:var(--surface)}
+.srch{display:flex;align-items:center;gap:8px;height:44px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 0 0 12px;color:var(--muted);flex:1;min-width:0;margin-top:10px}
+.srch svg{width:18px;height:18px;flex:none}
+.srch input{flex:1;border:0;background:none;font:400 1rem "Source Sans 3";color:var(--text);min-width:0;outline:none;height:100%}
+.srch input::placeholder{color:var(--muted);opacity:1}
+.srch:focus-within{outline:2px solid var(--text);outline-offset:2px}
+.srch .clr{width:44px;height:44px;border:0;background:none;color:var(--muted);display:grid;place-items:center;cursor:pointer;flex:none}
+.srch .clr i{width:22px;height:22px;border-radius:50%;background:var(--raised);display:grid;place-items:center;font-style:normal;font-size:.9rem;color:var(--text)}
+.rail{display:flex;gap:6px;overflow-x:auto;margin:4px -16px 0;padding:0 16px;scrollbar-width:none}
+.rail::-webkit-scrollbar{display:none}
+.fc{height:44px;display:flex;align-items:center;border:0;background:none;padding:0;cursor:pointer;flex:none}
+.fc span{display:flex;align-items:center;justify-content:center;gap:6px;min-width:44px;height:34px;padding:0 11px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);font:700 .84rem "Source Sans 3";color:var(--text);white-space:nowrap}
+.fc.on span{background:var(--text);border-color:var(--text);color:var(--surface)}
+.fc span i{width:8px;height:8px;border-radius:2px;flex:none}
+.vdiv{width:1px;background:var(--line);margin:9px 3px;flex:none}
+.ownrow{margin-top:6px}
+.menuwrap{position:relative;flex:none;margin-top:10px}
+.mbtn{height:44px;border:1.5px solid var(--line);background:var(--surface);border-radius:6px;padding:0 10px 0 12px;display:flex;align-items:center;gap:6px;font:700 .88rem "Source Sans 3";color:var(--text);cursor:pointer;white-space:nowrap}
+.mbtn svg{width:14px;height:14px;color:var(--muted)}
+.menu{display:none;position:absolute;right:0;top:50px;z-index:6;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:4px;min-width:168px}
+.menuwrap.open .menu{display:block}
+.menu button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;border:0;background:none;border-radius:6px;padding:0 10px;font:600 .92rem "Source Sans 3";color:var(--text);cursor:pointer}
+.menu button.on{font-weight:800}
+.menu button.on::after{content:"✓";color:var(--text)}
+.menu button:hover{background:var(--raised)}
+.colh{display:grid;gap:0 10px;align-items:end;padding:10px 12px 6px 8px}
+.colh span{font:700 .74rem "Source Sans 3";color:var(--muted);text-align:right}
+.colh span:first-child{text-align:center}
+.cnt{font-size:.84rem;color:var(--muted);margin:2px 0 8px}
+.cnt b{color:var(--text)}
+.empty{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 14px}
+.empty p{font-size:.95rem}
+/* rows: common */
+.rr{display:grid;gap:0 10px;align-items:center;padding:9px 12px 9px 8px;min-height:60px;cursor:pointer;position:relative;z-index:1}
+.rr+.rr{border-top:1px solid var(--line)}
+.rr:hover{background:color-mix(in srgb,var(--raised) 70%,transparent)}
+.rk{font:800 .9rem "Source Sans 3";color:var(--muted);text-align:center;font-variant-numeric:tabular-nums}
+.nm{min-width:0}
+.nm b{display:block;font-weight:700;font-size:.95rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm .l2{display:flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden}
+.nm .l2 strong{color:var(--text);font-weight:700}
+.val{text-align:right;font:900 1.12rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.sub{text-align:right;font:700 .86rem "Source Sans 3";color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.vs{text-align:right;line-height:1}
+.vs b{display:block;font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.vs small{display:block;font:700 .74rem "Source Sans 3";color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+/* position rank, treatment A: filled tag before the name */
+.ptag{display:inline-block;font:800 .7rem "Schibsted Grotesk";color:#12140F;border-radius:4px;padding:1px 5px 1px;margin-right:6px;vertical-align:1px;letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.gA{grid-template-columns:26px 38px minmax(0,1fr) 40px 46px}
+/* treatment B: two-line rank block */
+.rblk{display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1}
+.rblk b{font:900 1.15rem "Schibsted Grotesk";letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rblk span{font:800 .66rem "Schibsted Grotesk";color:#12140F;border-radius:4px;padding:2px 4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gB{grid-template-columns:44px 38px minmax(0,1fr) 46px}
+/* treatment C: jersey column */
+.jer{width:40px;height:42px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#12140F;line-height:1;justify-self:end}
+.jer small{font:800 .6rem "Schibsted Grotesk";letter-spacing:.03em;opacity:.8}
+.jer b{font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:1px}
+.gC{grid-template-columns:26px 38px minmax(0,1fr) 40px 46px}
+/* tiers, look 1: ink band */
+.band{display:flex;align-items:center;gap:10px;background:var(--text);color:var(--surface);border-radius:6px;padding:0 12px 0 0;height:40px;margin:16px 0 6px;overflow:hidden}
+.band:first-child{margin-top:4px}
+.band .tn{height:100%;min-width:40px;display:grid;place-items:center;font:900 1.3rem "Schibsted Grotesk";border-right:1.5px solid color-mix(in srgb,var(--surface) 25%,transparent)}
+.band b{font:800 1rem "Schibsted Grotesk";flex:1}
+.band span{font:700 .8rem "Source Sans 3";opacity:.8;font-variant-numeric:tabular-nums}
+.bandnote{font:600 .78rem "Source Sans 3";color:var(--muted);margin:-2px 0 6px 2px}
+/* look 2: value staircase in a left gutter */
+.tg{display:grid;grid-template-columns:30px minmax(0,1fr);gap:0 6px;margin-top:14px}
+.tg:first-child{margin-top:4px}
+.gut{position:relative}
+.gut b{position:absolute;top:0;left:var(--x);font:900 1.25rem "Schibsted Grotesk";line-height:1;transform:translateX(-35%)}
+.gut::before{content:"";position:absolute;left:var(--x);top:26px;bottom:6px;width:3px;border-radius:2px;background:var(--text)}
+.gut::after{content:"";position:absolute;left:calc(var(--x) - 4px);bottom:6px;width:11px;height:3px;border-radius:2px;background:var(--text)}
+.tgh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 6px}
+.tgh h4{font:800 .98rem "Schibsted Grotesk"}
+.tgh span{font:600 .8rem "Source Sans 3";color:var(--muted)}
+.tgh span b{color:var(--text)}
+/* look 3: faded tier numeral and a drop divider */
+.ghostn{position:absolute;right:92px;top:-34px;font:900 11rem "Schibsted Grotesk";line-height:1;color:var(--ghost);z-index:0;pointer-events:none;letter-spacing:-.04em}
+.rows.g3{background:var(--surface)}
+.drop{display:flex;align-items:center;gap:10px;margin:14px 4px 10px;font:700 .8rem "Source Sans 3";color:var(--muted);white-space:nowrap}
+.drop::before,.drop::after{content:"";flex:1;border-top:1.5px dashed var(--line)}
+.drop b{color:var(--text)}
+.drop svg{width:13px;height:13px;vertical-align:-2px;margin-right:3px}
+.t3h{display:flex;justify-content:space-between;align-items:baseline;margin:4px 2px 6px}
+.t3h h4{font:800 .98rem "Schibsted Grotesk"}
+.t3h span{font:600 .8rem "Source Sans 3";color:var(--muted)}
+.t3h span b{color:var(--text)}
+/* desktop */
+.desk{width:1280px;height:800px;background:var(--bg);display:flex;box-shadow:0 18px 40px rgba(0,0,0,.25);border-radius:10px;overflow:hidden}
+.side{width:240px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px;flex:none}
+.side .wm{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.side a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.side a.on{background:var(--brand);color:var(--on-brand)}
+.side .lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-weight:600}
+.side .lgb small{display:block;color:var(--muted);font-size:.72rem}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:8px 24px 0}
+.dbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;padding:0 28px}
+.dleft{display:flex;flex-direction:column;min-height:0;min-width:0}
+.dleft .pin{padding:20px 0 0;margin:0}
+.dleft .lst{padding:0 0 24px}
+.dleft .rail{margin:6px 0 0;padding:0;overflow:visible}
+.dright{overflow:auto;padding:20px 0 24px}
+.dctl{display:flex;gap:10px;align-items:center}
+.dctl .srch{margin-top:0}
+.dr{grid-template-columns:var(--dcols);padding:8px 14px 8px 8px;min-height:56px}
+.dr.sel{background:var(--raised);box-shadow:inset 3px 0 0 var(--brand-ink)}
+.dr .own{font-size:.86rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dr .own strong{color:var(--text)}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.phold{font:700 .8rem "Source Sans 3";color:var(--muted);border:1.5px dashed var(--line);border-radius:6px;padding:6px 10px;margin-bottom:14px;text-align:center}
+.sh-h{display:flex;gap:12px;align-items:center}
+.sh-h .av{width:56px;height:56px;font-size:1.05rem}
+.sh-h h2{font:800 1.3rem "Schibsted Grotesk";letter-spacing:-.01em}
+.sh-h span{display:flex;gap:6px;align-items:center;font-size:.84rem;color:var(--muted);margin-top:3px}
+.wstat{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:6px;margin-top:14px}
+.wstat div{padding:8px 10px}.wstat div+div{border-left:1px solid var(--line)}
+.wstat small{display:block;font:700 .72rem "Source Sans 3";color:var(--muted)}.wstat b{font:800 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.proj{display:flex;align-items:baseline;gap:10px;margin:16px 0 4px}
+.proj b{font:900 2rem "Schibsted Grotesk";letter-spacing:-.02em}
+.proj span{font-size:.86rem;color:var(--muted)}
+.rb{position:relative;height:30px;margin:8px 0 2px}
+.rb .t{position:absolute;top:11px;left:0;right:0;height:8px;border-radius:4px;background:var(--raised);border:1px solid var(--line)}
+.rb .b{position:absolute;top:11px;height:8px;border-radius:4px;background:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand-ink)}
+.rb .m{position:absolute;top:5px;width:3px;height:20px;border-radius:2px;background:var(--text)}
+.rbl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.rbl b{color:var(--text);font-weight:700}
+.ghost{height:12px;border-radius:4px;background:var(--raised);margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Rankings, round 2: V1a, V1b, V1c</h1><p>Built from V1. Every player, number and fantasy team name is made up (a 12-team half PPR league, week 15, Tuesday). The controls stay pinned at the top and only the list scrolls: scroll inside any phone to see it. Every phone works: type, tap chips, flip the switch.</p></div>
+<div class="seg" id="theme"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+
+<section class="group"><h2>How tiers break (placeholder rule)</h2><p class="lede">A new tier starts wherever the value drops 5 or more from the player ranked just above. With these made-up numbers that gives: Tier 1 Gibbs alone (100, then a 12-point drop), Tier 2 ranks 2 to 6, Tier 3 ranks 7 to 14, Tier 4 ranks 15 to 30, Tier 5 from 31. The rule itself would be a decision for later. Tiers are worked out on the whole league list, so a filtered view (Free agents, RB) keeps each player's real tier. This week shows no tiers: they come from the rest of season value.</p></section>
+
+<section class="group"><h2>V1a: one chip row, position tag, ink tier bands</h2><p class="lede">The fewest pinned rows: switch in the title row, search, then one sideways chip row with the positions (each with a small dot in its position color), a divider, then All teams, My team and Free agents. Position rank is a filled tag in the position's color right before the name ("RB 2  Ashton Jeanty"). Tiers start with a dark ink band: the tier number in its own square, the name, and the value range, with a short "12-point drop after Gibbs" line under it.</p><div class="row" id="va"></div></section>
+
+<section class="group"><h2>V1b: owner on its own row, rank block, value staircase</h2><p class="lede">Positions get the chip row to themselves and owner is a three-way switch under it (All, My team, Free agents), so both are always visible. The rank and the position rank stack in one block on the left: the overall rank big, the position tag right under it. Tiers hang off a staircase in a left gutter: each tier's line steps one notch to the right, like the value stepping down, with the tier number on top.</p><div class="row" id="vb"></div></section>
+
+<section class="group"><h2>V1c: owner in a menu, jersey numbers, faded tier numerals</h2><p class="lede">Search and an owner menu share one row (tap "All teams" to pick My team or Free agents), positions in the row below. Position rank is a little jersey in the position's color: "RB" small on top, the number big. Each tier sits on a huge faint numeral behind its rows, and between tiers a dashed divider says how big the drop is ("8-point drop after Allen"). Second phone: the owner menu open.</p><div class="row" id="vc"></div></section>
+
+<section class="group"><h2>Desktop</h2><p class="lede">Title, switch, search, owner and positions stay pinned above the list; the list scrolls on its own, and the player sheet scrolls on its own in the right column (placeholder: the sheet is being redesigned). Click a row to change the sheet. The buttons below switch the list between the three looks (mockup only).</p><div class="looks" id="looks"><button class="on" data-l="a">V1a look</button><button data-l="b">V1b look</button><button data-l="c">V1c look</button></div><div class="deskwrap" id="d1"></div></section>
+
+<script>
+/* ---------- data (made up) ---------- */
+const TEAM = {DET:["#0076B6","Detroit"],CIN:["#000000","Cincinnati"],LV:["#000000","Las Vegas"],ATL:["#A71930","Atlanta"],LAR:["#003594","Los Angeles"],BUF:["#00338D","Buffalo"],DAL:["#003594","Dallas"],BAL:["#241773","Baltimore"],MIA:["#005778","Miami"],SF:["#AA0000","San Francisco"],MIN:["#4F2683","Minnesota"],ARI:["#97233F","Arizona"],NYG:["#0B2265","New York"],PHI:["#004C54","Philadelphia"],NYJ:["#125740","New York"],IND:["#002C5F","Indianapolis"],TB:["#D50A0A","Tampa Bay"],SEA:["#002244","Seattle"],WAS:["#5A1414","Washington"],CAR:["#101820","Carolina"],PIT:["#101820","Pittsburgh"],JAX:["#006778","Jacksonville"],NO:["#101820","New Orleans"],HOU:["#03202F","Houston"],GB:["#203731","Green Bay"]};
+const POSC = {QB:"#FB7185",RB:"#34D399",WR:"#60A5FA",TE:"#FBBF24",K:"#C084FC",DST:"#22D3EE"};
+const LS = {QB:17.6,RB:11.1,WR:11.4,TE:8.6,K:8.2,DST:7.5};
+const BEST = 11.7, MID = BEST/4, WID = BEST/3;
+const S = x => 1/(1+Math.exp(-(x-MID)/WID));
+const value = e => Math.round(100*S(e)/S(BEST));
+const RAW = [
+ [1,"Jahmyr Gibbs","RB",1,"DET","me",11.7],[2,"Ja'Marr Chase","WR",1,"CIN","Riverside",8.3],[3,"Ashton Jeanty","RB",2,"LV","me",8.0],
+ [4,"Bijan Robinson","RB",3,"ATL","Northgate",7.7],[5,"Puka Nacua","WR",2,"LAR","Lakeside",7.3],[6,"Josh Allen","QB",1,"BUF","Harbor City",7.0],
+ [7,"CeeDee Lamb","WR",3,"DAL","Riverside",5.6],[8,"Lamar Jackson","QB",2,"BAL","Pine Hollow",5.4],[9,"Amon-Ra St. Brown","WR",4,"DET","me",5.2],
+ [10,"Brock Bowers","TE",1,"LV","Old Mill",4.9],[11,"De'Von Achane","RB",4,"MIA","Lakeside",4.8],[12,"Brock Purdy","QB",3,"SF","Northgate",4.6],
+ [13,"Justin Jefferson","WR",5,"MIN","Cedar Park",4.2],[14,"Trey McBride","TE",2,"ARI","Harbor City",3.9,"Q"],[15,"Derrick Henry","RB",5,"BAL","Westbrook",3.2],
+ [16,"Malik Nabers","WR",6,"NYG","Summit",3.1],[17,"Jalen Hurts","QB",4,"PHI","Bay Street",3.0],[18,"Kyren Williams","RB",6,"LAR","Ironwood",2.9],
+ [19,"Garrett Wilson","WR",7,"NYJ","me",2.8],[20,"Jonathan Taylor","RB",7,"IND","Old Mill",2.7],
+ [21,"Tyreek Hill","WR",8,"MIA","Westbrook",2.6],[22,"George Kittle","TE",3,"SF","Summit",2.5],[23,"Breece Hall","RB",8,"NYJ","Ironwood",2.45],
+ [24,"Nico Collins","WR",9,"HOU","Bay Street",2.35],[25,"Josh Jacobs","RB",9,"GB","Cedar Park",2.25],[26,"Baker Mayfield","QB",5,"TB","Riverside",2.15],
+ [27,"Brandon Aubrey","K",1,"DAL","Bay Street",2.1],[28,"Zay Flowers","WR",12,"BAL","Ironwood",2.05],[29,"Steelers DST","DST",1,"PIT","Summit",2.0],
+ [30,"Chuba Hubbard","RB",11,"CAR","Pine Hollow",1.95],
+ [31,"Mike Evans","WR",14,"TB","Summit",1.2],[32,"Kenneth Walker III","RB",12,"SEA","Westbrook",1.17],[33,"Jayden Daniels","QB",7,"WAS","Pine Hollow",1.15],
+ [34,"Sam LaPorta","TE",5,"DET","me",1.12],[35,"Drake London","WR",15,"ATL","Bay Street",1.1],[36,"James Cook","RB",13,"BUF","Ironwood",1.07],
+ [37,"Tee Higgins","WR",16,"CIN","Riverside",1.05],[38,"Joe Burrow","QB",8,"CIN","Cedar Park",1.02],[39,"Chase Brown","RB",14,"CIN","Lakeside",1.0],
+ [40,"DK Metcalf","WR",17,"PIT","Old Mill",0.95],
+ [41,"Rico Dowdle","RB",15,"CAR","FA",0.9],[57,"Jalen McMillan","WR",24,"TB","FA",0.6],[63,"J.J. McCarthy","QB",12,"MIN","FA",0.2],
+ [71,"Jake Ferguson","TE",8,"DAL","FA",-0.1,"Q"],[84,"Braelon Allen","RB",27,"NYJ","FA",-0.6],[95,"Cam Little","K",9,"JAX","FA",-0.95],
+ [96,"Tre Tucker","WR",38,"LV","FA",-1.0],[103,"Kenneth Gainwell","RB",31,"PIT","FA",-1.2],[111,"Saints DST","DST",14,"NO","FA",-1.4],
+ [118,"Mason Taylor","TE",12,"NYJ","FA",-1.6],[140,"Kyle Pitts","TE",16,"ATL","Cedar Park",-2.4]
+];
+const ini = n => n.endsWith("DST") ? null : n.split(" ").filter(w=>/^[A-Z]/.test(w)&&!/^(III|Jr)$/.test(w)).slice(0,2).map(w=>w[0]).join("");
+const ROS = RAW.map(r=>({rank:r[0],name:r[1],pos:r[2],pr:r[3],t:r[4],own:r[5],edge:r[6],inj:r[7]||null,ini:ini(r[1])||r[4],val:value(r[6]),ppw:+(LS[r[2]]+r[6]).toFixed(1)}));
+// tiers: placeholder rule, a drop of 5 or more from the player ranked just above
+const TIER = {}; { let t=1, prev=null;
+  ROS.forEach(p=>{ if (prev && prev.val-p.val>=5) t++; if (!TIER[t]) TIER[t]={n:t,hi:p.val,lo:p.val,drop:prev?prev.val-p.val:0,after:prev?prev.name:null}; TIER[t].lo=p.val; p.tier=t; prev=p; }); }
+const WEEK = [
+ [1,"Josh Allen","QB",1,"BUF","Harbor City",26.4,17.0,36.9],[2,"Lamar Jackson","QB",2,"BAL","Pine Hollow",24.9,15.2,35.8],
+ [3,"Jalen Hurts","QB",3,"PHI","Bay Street",22.6,13.8,32.4],[4,"Jahmyr Gibbs","RB",1,"DET","me",22.1,11.9,34.6],
+ [5,"Jayden Daniels","QB",4,"WAS","Pine Hollow",21.8,12.7,31.5],[6,"Ja'Marr Chase","WR",1,"CIN","Riverside",19.8,9.1,32.0],
+ [7,"Bijan Robinson","RB",2,"ATL","Northgate",19.5,9.8,30.7],[8,"Ashton Jeanty","RB",3,"LV","me",18.7,9.0,29.9],
+ [9,"Puka Nacua","WR",2,"LAR","Lakeside",17.9,8.4,29.2],[10,"De'Von Achane","RB",4,"MIA","Lakeside",17.4,7.6,29.8],
+ [11,"Brock Purdy","QB",5,"SF","Northgate",17.2,9.9,25.6],[12,"Amon-Ra St. Brown","WR",3,"DET","me",16.8,8.2,26.9],
+ [13,"CeeDee Lamb","WR",4,"DAL","Riverside",16.5,7.4,27.1],[14,"Brock Bowers","TE",1,"LV","Old Mill",14.9,6.8,24.2],
+ [15,"Trey McBride","TE",2,"ARI","Harbor City",14.1,6.0,23.5],[16,"Jalen McMillan","WR",9,"TB","FA",13.8,5.1,23.9]
+].map(r=>({rank:r[0],name:r[1],pos:r[2],pr:r[3],t:r[4],own:r[5],proj:r[6],lo:r[7],hi:r[8],ini:ini(r[1]),inj:null}));
+
+/* ---------- small parts ---------- */
+const svg = {
+  logo:'<svg width="18" height="18" viewBox="0 0 64 64"><path fill="#12140F" d="M14 14h14l14 18-14 18H14l14-18z"/><path fill="#12140F" d="M32 14h10l14 18-14 18H32l14-18z" opacity=".9"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  dropArrow:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>'
+};
+const chip = t => `<i class="chip" style="background:${TEAM[t][0]}">${t}</i>`;
+const av = p => `<div class="av" style="background:${TEAM[p.t][0]}">${p.ini}</div>`;
+const ownTxt = o => o==="me" ? "<strong>Your team</strong>" : o==="FA" ? "Free agent" : o;
+const inj = p => p.inj ? `<span class="vt">${p.inj}</span>` : "";
+const sgn = x => (x>0?"+":x<0?"−":"")+Math.abs(x).toFixed(1);
+const esc = s => s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const last = n => n.replace(/ (III|Jr\.?)$/,"").split(" ").slice(-1)[0];
+const POS = [["ALL","All"],["QB","QB"],["RB","RB"],["WR","WR"],["TE","TE"],["FLEX","Flex"],["K","K"],["DST","DST"]];
+const OWN = [["all","All teams"],["my","My team"],["fa","Free agents"]];
+const ptag = p => `<span class="ptag" style="background:${POSC[p.pos]}">${p.pos} ${p.pr}</span>`;
+
+function phone(content) {
+  return `<div class="phone"><div class="sb"><span>Tue 9:41</span><span>●●● ▮</span></div>
+  <div class="strip"><div class="r"><div class="tile">${svg.logo}</div><div class="sc"><small>You</small><b>0.0</b></div><div class="sc"><small>Northgate</small><b>0.0</b></div><span style="flex:1"></span><span class="tag">PROJ</span><span class="pct">58%</span></div><div class="bar"><i style="width:58%"></i></div></div>
+  <div class="body">${content}</div>
+  <div class="tabs">
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11 12 4l8 7v9H4z"/></svg></i>Home</div>
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/></svg></i>Lineup</div>
+    <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 5 14 14M19 5 5 19"/></svg></i>Matchup</div>
+    <div class="on"><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</div>
+  </div></div>`;
+}
+
+/* ---------- filtering ---------- */
+function pick(s) {
+  let src = s.hz==="week" ? WEEK : ROS;
+  if (s.pos==="FLEX") src = src.filter(p=>["RB","WR","TE"].includes(p.pos));
+  else if (s.pos!=="ALL") src = src.filter(p=>p.pos===s.pos);
+  if (s.own==="my") src = src.filter(p=>p.own==="me");
+  if (s.own==="fa") src = src.filter(p=>p.own==="FA");
+  if (s.q) src = src.filter(p=>norm(p.name).includes(norm(s.q)));
+  return src;
+}
+const isPlain = s => !s.q && s.pos==="ALL" && s.own==="all";
+function countLine(s, n) {
+  if (s.q) return `<p class="cnt"><b>${n} match${n===1?"":"es"}</b> for "${esc(s.q)}". Ranks stay league-wide.</p>`;
+  if (s.own==="fa") return `<p class="cnt"><b>Free agents</b>, best first. Ranks stay league-wide.</p>`;
+  if (s.own==="my") return `<p class="cnt"><b>Your team</b>, best first. Ranks stay league-wide.</p>`;
+  return "";
+}
+function emptyBox(s) {
+  if (s.q) return `<div class="empty"><p>No player named "${esc(s.q)}".</p><button class="btn2" data-clear="q">Clear search</button></div>`;
+  const pl = POS.find(x=>x[0]===s.pos)[1];
+  const msg = s.own==="my" ? `Nobody on your team plays ${pl}.` : s.own==="fa" ? `No free agent ${pl} in this mockup's sample.` : `No ${pl} players.`;
+  return `<div class="empty"><p>${msg}</p><button class="btn2" data-clear="f">Clear filters</button></div>`;
+}
+const foot = s => s.hz==="week"
+  ? `<p class="foot"><b>Proj</b> is his week 15 projection. <b>Range</b>: 8 times in 10 he lands in it. No tiers on this view.</p>`
+  : `<p class="foot"><b>Value</b> 0 to 100, rest of season. <b>Over</b> is points a week over the last starter at his position, weeks 15 to 17. Tiers use a placeholder rule.</p>`;
+
+/* ---------- rows: three position-rank treatments ---------- */
+function numsWide(p, s) { // two columns
+  return s.hz==="week" ? `<div class="val">${p.proj.toFixed(1)}</div><div class="sub">${Math.round(p.lo)}–${Math.round(p.hi)}</div>`
+                       : `<div class="val">${p.val}</div><div class="sub">${sgn(p.edge)}</div>`;
+}
+function numsStack(p, s) { // one column, second number under
+  return s.hz==="week" ? `<div class="vs"><b>${p.proj.toFixed(1)}</b><small>${Math.round(p.lo)}–${Math.round(p.hi)}</small></div>`
+                       : `<div class="vs"><b>${p.val}</b><small>${sgn(p.edge)}</small></div>`;
+}
+const ROW = {
+  a: (p,s) => `<div class="rr gA" data-pick="${esc(p.name)}"><div class="rk">${p.rank}</div>${av(p)}<div class="nm"><b>${ptag(p)}${p.name}</b><div class="l2">${chip(p.t)}<span>${ownTxt(p.own)}</span>${inj(p)}</div></div>${numsWide(p,s)}</div>`,
+  b: (p,s) => `<div class="rr gB" data-pick="${esc(p.name)}"><div class="rblk"><b>${p.rank}</b><span style="background:${POSC[p.pos]}">${p.pos} ${p.pr}</span></div>${av(p)}<div class="nm"><b>${p.name}${inj(p)}</b><div class="l2">${chip(p.t)}<span>${ownTxt(p.own)}</span></div></div>${numsStack(p,s)}</div>`,
+  c: (p,s) => `<div class="rr gC" data-pick="${esc(p.name)}"><div class="rk">${p.rank}</div>${av(p)}<div class="nm"><b>${p.name}${inj(p)}</b><div class="l2">${chip(p.t)}<span>${ownTxt(p.own)}</span></div></div><div class="jer" style="background:${POSC[p.pos]}"><small>${p.pos}</small><b>${p.pr}</b></div>${numsStack(p,s)}</div>`
+};
+const HEAD = {
+  a: s => `<div class="colh" style="grid-template-columns:26px 38px minmax(0,1fr) 40px 46px"><span>Rank</span><span></span><span style="text-align:left">Player, position rank</span><span>${s.hz==="week"?"Proj":"Value"}</span><span>${s.hz==="week"?"Range":"Over"}</span></div>`,
+  b: s => `<div class="colh" style="grid-template-columns:${s.hz==="week"?"":"30px "}44px 38px minmax(0,1fr) 46px;${s.hz==="week"?"":"padding-left:44px"}"><span>Rank</span><span></span><span></span><span>${s.hz==="week"?"Proj":"Value"}</span></div>`.replace(/<span>Rank<\/span>/, `<span>Rank</span>`),
+  c: s => `<div class="colh" style="grid-template-columns:26px 38px minmax(0,1fr) 40px 46px"><span>Rank</span><span></span><span></span><span>Pos</span><span>${s.hz==="week"?"Proj":"Value"}</span></div>`
+};
+// V1b with a gutter: header must line up with the rows inside the gutter grid
+HEAD.b = s => s.hz==="week"
+  ? `<div class="colh" style="grid-template-columns:44px 38px minmax(0,1fr) 46px"><span>Rank</span><span></span><span></span><span>Proj</span></div>`
+  : `<div class="colh" style="grid-template-columns:44px 38px minmax(0,1fr) 46px;padding-left:44px"><span>Rank</span><span></span><span></span><span>Value</span></div>`;
+
+/* ---------- tiers: three looks ---------- */
+function groups(rows) { const g=[]; rows.forEach(p=>{ const k=p.tier; if (!g.length || g[g.length-1].t!==k) g.push({t:k,rows:[]}); g[g.length-1].rows.push(p); }); return g; }
+const rangeTxt = T => T.hi===T.lo ? `value <b class="n">${T.hi}</b>` : `value <b class="n">${T.hi}</b> to <b class="n">${T.lo}</b>`;
+const TIERLOOK = {
+  a: (rows,s,row) => groups(rows).map(g=>{ const T=TIER[g.t];
+      return `<div class="band" data-tier="${g.t}"><span class="tn">${g.t}</span><b>Tier ${g.t}</b><span>${T.hi===T.lo?T.hi:`${T.hi} to ${T.lo}`}</span></div>` +
+        (T.drop?`<p class="bandnote">A ${T.drop}-point drop after ${last(T.after)}.</p>`:`<p class="bandnote">${T.hi===T.lo?"In a class of his own.":"The top of the list."}</p>`) +
+        `<div class="rows">${g.rows.map(p=>row(p,s)).join("")}</div>`; }).join(""),
+  b: (rows,s,row) => groups(rows).map(g=>{ const T=TIER[g.t];
+      return `<div class="tg" data-tier="${g.t}"><div class="gut" style="--x:${5+(g.t-1)*5}px"><b>${g.t}</b></div><div><div class="tgh"><h4>Tier ${g.t}</h4><span>${rangeTxt(T)}${T.drop?`, ${T.drop} down`:""}</span></div><div class="rows">${g.rows.map(p=>row(p,s)).join("")}</div></div></div>`; }).join(""),
+  c: (rows,s,row) => groups(rows).map((g,i)=>{ const T=TIER[g.t];
+      return (i && T.drop ? `<div class="drop">${svg.dropArrow}<span><b>${T.drop}-point drop</b> after ${last(T.after)}</span></div>` : i ? `<div class="drop"><span>Tier ${g.t}</span></div>` : "") +
+        `<div data-tier="${g.t}"><div class="t3h"><h4>Tier ${g.t}</h4><span>${rangeTxt(T)}</span></div><div class="rows g3"><span class="ghostn">${g.t}</span>${g.rows.map(p=>row(p,s)).join("")}</div></div>`; }).join("")
+};
+function listHtml(look, s, row=ROW[look]) {
+  const rows = pick(s);
+  if (!rows.length) return emptyBox(s);
+  const shown = isPlain(s) ? rows.filter(p=>p.rank<=40) : rows;
+  const body = s.hz==="week" ? `<div class="rows">${shown.map(p=>row(p,s)).join("")}</div>` : TIERLOOK[look](shown, s, row);
+  return countLine(s, rows.length) + body + (isPlain(s)?`<button class="btn2">Show more (${s.hz==="week"?"638":"652"} left)</button>`:"") + foot(s);
+}
+
+/* ---------- pinned controls: three arrangements ---------- */
+const hzSeg = s => `<div class="seg2" role="group" aria-label="Rank by"><button data-hz="ros" class="${s.hz==="ros"?"on":""}">Rest of season</button><button data-hz="week" class="${s.hz==="week"?"on":""}">This week</button></div>`;
+const search = s => `<label class="srch">${svg.search}<input data-q placeholder="Search players" value="${esc(s.q)}" aria-label="Search players"><button class="clr" data-clear="q" aria-label="Clear search" style="${s.q?"":"visibility:hidden"}"><i>×</i></button></label>`;
+const posChips = (s, dots) => POS.map(([k,t])=>`<button class="fc${s.pos===k?" on":""}" data-pos="${k}"><span>${dots&&POSC[k]?`<i style="background:${POSC[k]}"></i>`:""}${t}</span></button>`).join("");
+const ownSeg = s => `<div class="seg2 ownrow" role="group" aria-label="Owner">${OWN.map(([k,t])=>`<button data-own="${k}" class="${s.own===k?"on":""}">${k==="all"?"All":t}</button>`).join("")}</div>`;
+const ownMenu = (s, open) => `<div class="menuwrap${open?" open":""}"><button class="mbtn" data-menu>${OWN.find(o=>o[0]===s.own)[1]}${svg.down}</button><div class="menu" role="menu">${OWN.map(([k,t])=>`<button data-own="${k}" class="${s.own===k?"on":""}">${t}</button>`).join("")}</div></div>`;
+const CTRL = {
+  a: s => `<div class="tr"><h1 class="title">Rankings</h1>${hzSeg(s)}</div>${search(s)}<div class="rail" role="group" aria-label="Filters">${posChips(s,true)}<span class="vdiv"></span>${OWN.map(([k,t])=>`<button class="fc${s.own===k?" on":""}" data-own="${k}"><span>${t}</span></button>`).join("")}</div>`,
+  b: s => `<div class="tr"><h1 class="title">Rankings</h1>${hzSeg(s)}</div>${search(s)}<div class="rail" role="group" aria-label="Position">${posChips(s,true)}</div>${ownSeg(s)}`,
+  c: (s,open) => `<div class="tr"><h1 class="title">Rankings</h1>${hzSeg(s)}</div><div style="display:flex;gap:8px">${search(s)}${ownMenu(s,open)}</div><div class="rail" role="group" aria-label="Position">${posChips(s,true)}</div>`
+};
+
+/* ---------- wiring ---------- */
+function wire(el, s, render) {
+  const sync = () => {
+    el.querySelectorAll("[data-hz]").forEach(b=>b.classList.toggle("on", b.dataset.hz===s.hz));
+    el.querySelectorAll("[data-pos]").forEach(b=>b.classList.toggle("on", b.dataset.pos===s.pos));
+    el.querySelectorAll("[data-own]").forEach(b=>b.classList.toggle("on", b.dataset.own===s.own));
+    el.querySelectorAll("[data-menu]").forEach(b=>b.firstChild.textContent = OWN.find(o=>o[0]===s.own)[1]);
+    const inp = el.querySelector("[data-q]"); if (inp && inp.value!==s.q) inp.value = s.q;
+    const c = el.querySelector(".srch [data-clear]"); if (c) c.style.visibility = s.q ? "" : "hidden";
+    render();
+  };
+  el.addEventListener("input", e => { if (e.target.matches("[data-q]")) { s.q = e.target.value; sync(); } });
+  el.addEventListener("click", e => {
+    const m = e.target.closest("[data-menu]"); if (m) { m.parentElement.classList.toggle("open"); return; }
+    const b = e.target.closest("[data-hz],[data-pos],[data-own],[data-clear]"); if (!b) return;
+    e.preventDefault();
+    if (b.dataset.hz) s.hz = b.dataset.hz;
+    if (b.dataset.pos) s.pos = b.dataset.pos;
+    if (b.dataset.own) { s.own = b.dataset.own; el.querySelectorAll(".menuwrap").forEach(w=>w.classList.remove("open")); }
+    if (b.dataset.clear==="q") s.q = "";
+    if (b.dataset.clear==="f") { s.pos="ALL"; s.own="all"; }
+    sync();
+  });
+  el.querySelectorAll(".lst").forEach(l => l.addEventListener("scroll", () => l.previousElementSibling.classList.toggle("lift", l.scrollTop>2)));
+}
+const st = (o={}) => Object.assign({hz:"ros",pos:"ALL",own:"all",q:""}, o);
+function mountPhone(host, look, s, {open=false, scrollTier=0}={}) {
+  host.innerHTML = phone(`<div class="pin">${CTRL[look](s,open)}<div class="ch">${HEAD[look](s)}</div></div><div class="lst">${listHtml(look,s)}</div>`);
+  const lst = host.querySelector(".lst"), ch = host.querySelector(".ch");
+  wire(host, s, () => { lst.innerHTML = listHtml(look,s); ch.innerHTML = HEAD[look](s); });
+  if (scrollTier) { const t = lst.querySelector(`[data-tier="${scrollTier}"]`); if (t) { lst.scrollTop = t.offsetTop - 6; lst.previousElementSibling.classList.add("lift"); } }
+  const r = host.querySelector(".rail"), on = r && r.querySelector("[data-own].on:not([data-own=all])"); if (on) r.scrollLeft = r.scrollWidth;
+}
+const ver = (t, d) => { const w = document.createElement("div"); w.className="ver"; w.innerHTML = `<h3>${t}</h3><p>${d}</p><div></div>`; return w; };
+function addPhones(id, look, list) {
+  const row = document.getElementById(id);
+  list.forEach(([t,d,s,opt]) => { const w = ver(t,d); row.appendChild(w); mountPhone(w.lastChild, look, s, opt); });
+}
+addPhones("va","a",[
+  ["V1a: as it opens","Rest of season, everyone. Gibbs sits alone in Tier 1.",st()],
+  ["V1a: scrolled to Tier 4","The controls and column labels stay put; the list slides under them.",st(),{scrollTier:4}],
+  ["V1a: Free agents","Owner chips scrolled into view. Ranks skip (41, 57, 63) and each keeps his league-wide tier.",st({own:"fa"})]
+]);
+addPhones("vb","b",[
+  ["V1b: as it opens","Rank and position rank in one block on the left; the staircase steps down with each tier.",st()],
+  ["V1b: scrolled to Tier 3","The step between Tier 2 and 3 and between 3 and 4 shows on the left.",st(),{scrollTier:3}],
+  ["V1b: RB only","Position filter on: overall ranks skip (1, 3, 4, 11...), the RB number still counts up.",st({pos:"RB"})]
+]);
+addPhones("vc","c",[
+  ["V1c: as it opens","Jerseys carry the position rank; a giant faint 1 and 2 sit behind each tier.",st()],
+  ["V1c: scrolled to Tier 3","A dashed divider names the drop between tiers.",st(),{scrollTier:3}],
+  ["V1c: owner menu open","Tap All teams to choose; the menu closes on a pick.",st(),{open:true}]
+]);
+
+/* ---------- desktop ---------- */
+const DCOLS = {a:"36px 38px minmax(0,1fr) 120px 48px 48px 52px", b:"44px 38px minmax(0,1fr) 120px 48px 48px 52px", c:"36px 38px minmax(0,1fr) 44px 120px 48px 48px 52px"};
+function deskRow(look, sel) { return (p,s) => {
+  const nums = s.hz==="week"
+    ? `<div class="val" style="font-size:1rem">${p.proj.toFixed(1)}</div><div class="sub">${Math.round(p.lo)}–${Math.round(p.hi)}</div><div class="sub">${(ROS.find(r=>r.name===p.name)||{}).val ?? ""}</div>`
+    : `<div class="val" style="font-size:1rem">${p.val}</div><div class="sub">${sgn(p.edge)}</div><div class="sub">${p.ppw.toFixed(1)}</div>`;
+  const first = look==="b" ? `<div class="rblk"><b>${p.rank}</b><span style="background:${POSC[p.pos]}">${p.pos} ${p.pr}</span></div>` : `<div class="rk">${p.rank}</div>`;
+  const name = look==="a" ? `${ptag(p)}${p.name}` : p.name;
+  const jer = look==="c" ? `<div class="jer" style="background:${POSC[p.pos]}"><small>${p.pos}</small><b>${p.pr}</b></div>` : "";
+  return `<div class="rr dr${p.name===sel?" sel":""}" style="--dcols:${DCOLS[look]}" data-pick="${esc(p.name)}">${first}${av(p)}<div class="nm"><b>${name}${inj(p)}</b><div class="l2">${chip(p.t)}<span>${TEAM[p.t][1]}</span></div></div>${jer}<div class="own">${ownTxt(p.own)}</div>${nums}</div>`; }; }
+function deskHead(look, s) {
+  const c = s.hz==="week" ? ["Proj","Range","Value"] : ["Value","Over","Pts/wk"];
+  const lead = look==="c" ? `<span>Rank</span><span></span><span style="text-align:left">Player</span><span>Pos</span>` : `<span>Rank</span><span></span><span style="text-align:left">${look==="a"?"Player, position rank":"Player"}</span>`;
+  return `<div class="colh" style="grid-template-columns:${DCOLS[look]};padding:12px 14px 6px ${look==="b"?"52px":"8px"}">${lead}<span style="text-align:left">Owner</span><span>${c[0]}</span><span>${c[1]}</span><span>${c[2]}</span></div>`;
+}
+function deskSheet(name) {
+  const r = ROS.find(p=>p.name===name) || ROS[0];
+  const w = WEEK.find(p=>p.name===name);
+  const proj = w ? w.proj : +(r.ppw*0.97).toFixed(1), lo = w ? w.lo : +(proj*0.45).toFixed(1), hi = w ? w.hi : +(proj*1.6).toFixed(1);
+  const sc = v => Math.round(v/(hi*1.15)*100);
+  const owner = r.own==="me" ? "Your team" : r.own==="FA" ? "Free agent" : r.own;
+  return `<div class="sheet"><div class="phold">Player sheet, being redesigned</div>
+  <div class="sh-h">${av(r)}<div><h2>${r.name}</h2><span>${chip(r.t)} ${r.pos}, ${TEAM[r.t][1]}. ${owner}.</span></div></div>
+  <div class="wstat"><div><small>Rank</small><b>${r.rank}</b></div><div><small>${r.pos} rank</small><b>${r.pr}</b></div><div><small>Value</small><b>${r.val}</b></div></div>
+  <div class="proj"><b class="n">${proj.toFixed(1)}</b><span>projected in week 15.</span></div>
+  <div class="rb"><div class="t"></div><div class="b" style="left:${sc(lo)}%;width:${sc(hi)-sc(lo)}%"></div><div class="m" style="left:${sc(proj)}%"></div></div>
+  <div class="rbl"><span>Bust <b>${lo.toFixed(1)}</b></span><span>Proj <b>${proj.toFixed(1)}</b></span><span>Boom <b>${hi.toFixed(1)}</b></span></div>
+  <p style="font-size:.8rem;color:var(--muted);margin-top:4px">8 times in 10, he lands in this range.</p>
+  <div class="ghost" style="width:60%;margin-top:22px"></div><div class="ghost"></div><div class="ghost" style="width:85%"></div><div class="ghost" style="width:70%"></div></div>`;
+}
+{
+  const el = document.getElementById("d1"), s = st(); let sel = "Jahmyr Gibbs", look = "a";
+  el.innerHTML = `<div class="desk"><aside class="side"><div class="wm"><div class="tile">${svg.logo}</div>No Huddle</div>
+    ${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map(n=>`<a class="${n==='Rankings'?'on':''}">${n}</a>`).join("")}
+    <div class="lgb">Fixture League<small>synced 2m ago</small></div></aside>
+    <div class="dmain"><div class="dstrip"><div class="strip" style="border:0;padding:0"><div class="r"><div class="sc"><small>You</small><b>0.0</b></div><div class="sc"><small>Northgate</small><b>0.0</b></div><span style="flex:1"></span><span class="tag">PROJ</span><span class="pct">58%</span></div><div class="bar"><i style="width:58%"></i></div></div></div>
+    <div class="dbody"><div class="dleft">
+      <div class="pin">
+        <div class="tr"><h1 class="title">Rankings</h1><div style="width:260px">${hzSeg(s)}</div></div>
+        <div class="dctl" style="margin-top:12px">${search(s)}<div style="width:300px">${ownSeg(s).replace("ownrow","")}</div></div>
+        <div class="rail">${posChips(s,true)}</div>
+        <div class="ch"></div>
+      </div>
+      <div class="lst"></div></div>
+      <div class="dright"></div></div></div></div>`;
+  const list = el.querySelector(".lst"), right = el.querySelector(".dright"), ch = el.querySelector(".ch");
+  const render = () => { list.innerHTML = listHtml(look, s, deskRow(look, sel)); ch.innerHTML = deskHead(look, s); right.innerHTML = deskSheet(sel); };
+  wire(el, s, render);
+  el.addEventListener("click", e => { if (e.target.closest("[data-clear],[data-hz],[data-pos],[data-own]")) return; const r = e.target.closest("[data-pick]"); if (r) { sel = r.dataset.pick; const top = list.scrollTop; render(); list.scrollTop = top; } });
+  document.querySelectorAll("#looks button").forEach(b => b.onclick = () => { look = b.dataset.l; document.querySelectorAll("#looks button").forEach(x=>x.classList.toggle("on", x===b)); render(); });
+  render();
+}
+
+/* ---------- theme ---------- */
+document.querySelectorAll("#theme button").forEach(b => b.onclick = () => {
+  document.documentElement.dataset.theme = b.dataset.t;
+  document.querySelectorAll("#theme button").forEach(x => x.classList.toggle("on", x === b));
+});
+const q = new URLSearchParams(location.search);
+if (q.get("theme")) document.querySelector(`#theme button[data-t=${q.get("theme")}]`).click();
+if (q.get("look")) document.querySelector(`#looks button[data-l=${q.get("look")}]`).click();
+</script>
+</body></html>

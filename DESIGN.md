@@ -215,5 +215,6 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-18 | Desktop uses the window: max width 1280 to 1600 px, flexible main column, right column scrolls on its own | Owner request: the content left huge margins on a large monitor (ADR-104 updated) |
 | 2026-12-18 | Waivers: Volt call card with number columns, player sheet on the desktop right | Owner decision after three mockup rounds (ADR-140 to ADR-143) |
 | 2026-12-18 | No middle dots between words; numbers in labelled columns, not pill tags | Owner decision (ADR-142): dot-joined facts and pill tags read as machine-made |
+| 2026-12-20 | Rankings: Volt edge on your players (olive line beside it in light), position tag with his position rank, tier headers that pin | Owner decision after four mockup rounds (ADR-151) |
 | 2026-12-20 | Player sheet: team-color card, season grid, Easy/Fair/Tough tiles | Owner decision after two mockup rounds (ADR-150) |
 | 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |

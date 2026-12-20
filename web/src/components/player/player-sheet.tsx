@@ -329,7 +329,7 @@ function PlayerCard({
         </span>
         <div className="min-w-0">
           <h2 className="font-display text-[1.45rem] font-black leading-[1.05] tracking-[-0.02em]">{player.name}</h2>
-          <span className="mt-1 flex items-center gap-1.5 text-[0.86rem] text-white/90">
+          <span className="mt-1 flex items-center gap-1.5 text-[0.86rem] text-white">
             {player.nfl_team && (
               <span className="rounded-[3px] bg-white px-1 font-display text-[0.62rem] font-extrabold leading-[15px]" style={{ color: teamChipColor(player.nfl_team) }}>
                 {player.nfl_team}
@@ -366,7 +366,7 @@ const POSITION_NAME: Record<string, string> = {
 function CardFact({ term, small, children }: { term: string; small?: boolean; children: React.ReactNode }) {
   return (
     <div className="min-w-0 px-2.5 py-1.5 [&+&]:border-l [&+&]:border-white/20">
-      <dt className="text-[0.72rem] font-semibold text-white/85">{term}</dt>
+      <dt className="text-[0.72rem] font-semibold text-white">{term}</dt>
       <dd className={cn("nums truncate font-extrabold", small ? "pt-0.5 text-[0.95rem]" : "text-[1.2rem]")}>{children}</dd>
     </div>
   );
@@ -393,7 +393,7 @@ function SeasonSection({ season, week, position }: { season: Schemas["SeasonOut"
               c.best && "shadow-[0_0_0_2.5px_var(--raised),0_0_0_4.5px_var(--ink-hi)]",
             )}
           >
-            <small className="block text-[0.66rem] font-semibold opacity-80">Wk {c.week}</small>
+            <small className="block text-[0.66rem] font-semibold">Wk {c.week}</small>
             <b className="nums text-[0.95rem] font-extrabold">{c.kind === "game" ? f1(c.points) : c.kind === "bye" ? "bye" : "out"}</b>
           </li>
         ))}
