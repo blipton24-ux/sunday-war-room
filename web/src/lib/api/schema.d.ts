@@ -1152,6 +1152,8 @@ export interface components {
         SeasonOut: {
             /** Games */
             games: components["schemas"]["GameLine"][];
+            /** Stats Through */
+            stats_through: number | null;
             /** Bye Week */
             bye_week: number | null;
             /** Rank */

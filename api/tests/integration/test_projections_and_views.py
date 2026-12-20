@@ -181,6 +181,7 @@ async def test_matchup_and_lineup_screens(
     # position, this week first with the same projection the sheet shows.
     s = d["season"]
     assert [g["week"] for g in s["games"]] == list(range(1, 9))
+    assert s["stats_through"] == 8
     assert s["rank"] is not None and s["rank"] >= 1
     first = s["coming_up"][0]
     assert first["week"] == 9 and first["opponent"] is not None
@@ -255,6 +256,25 @@ async def test_screens_need_my_team(
         f"/api/v1/leagues/{world['league'].id}/matchup", headers=auth_headers(world["user"].id)
     )
     assert resp.status_code == 409 and resp.json()["code"] == "team_not_chosen"
+
+
+async def test_player_sheet_season_finds_his_games_under_another_position(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Review fix: nflverse may file him under another position (a fullback listed as RB by the
+    platform); his season, usage and rank must still come back."""
+    league, h = world["league"], auth_headers(world["user"].id)
+    rb = await db.scalar(select(Player).where(Player.position == "RB").limit(1))
+    assert rb is not None
+    await db.execute(update(PlayerWeekStats).where(PlayerWeekStats.gsis_id == rb.gsis_id)
+                     .values(position="FB"))  # fmt: skip
+    await db.commit()
+    await compute_projections(db, league, 9, now=BEFORE)
+    d = (await client.get(f"/api/v1/players/{rb.id}/projection?league_id={league.id}&week=9",
+                          headers=h)).json()  # fmt: skip
+    assert len(d["season"]["games"]) == 8
+    assert d["season"]["rank"] is not None
+    assert d["season"]["usage"]
 
 
 async def test_player_projection_is_tenant_scoped(

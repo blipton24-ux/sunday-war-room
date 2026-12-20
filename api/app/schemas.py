@@ -325,6 +325,7 @@ class UsageStat(Schema):
 
 class SeasonOut(Schema):
     games: list[GameLine]  # every game this season before the week, scored with league rules
+    stats_through: int | None  # the latest week with stats loaded: later weeks are unknown
     bye_week: int | None
     rank: int | None  # by season points among players at his position
     coming_up: list[UpcomingGame]

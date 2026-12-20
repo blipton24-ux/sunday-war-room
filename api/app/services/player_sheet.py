@@ -8,11 +8,12 @@ play-by-play red-zone counts, the schedule and the rest-of-season projections.
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Sequence
 from statistics import mean
 from typing import Literal
 
 import pandas as pd
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -89,54 +90,65 @@ async def season_view(
 ) -> SeasonOut:
     """His season before `week`, his rank at his position, the next four weeks and his usage.
     `this_week`: his projection for `week` as the screens show it."""
-    position = player.position
-    games: list[GameLine] = []
-    rank: int | None = None
-    tiers: dict[str, Tier] = {}
-    usage: list[UsageStat] = []
-    if position:
-        rows = (
+    before = (PlayerWeekStats.season == league.season, PlayerWeekStats.week < week)
+    # His own games by id: nflverse may file him under another position than the platform does.
+    mine = (
+        (
             await db.scalars(
-                select(PlayerWeekStats).where(
-                    PlayerWeekStats.season == league.season,
-                    PlayerWeekStats.week < week,
-                    PlayerWeekStats.position == position,
-                )
+                select(PlayerWeekStats)
+                .where(*before, PlayerWeekStats.gsis_id == player.gsis_id)
+                .order_by(PlayerWeekStats.week)
             )
         ).all()
-        if rows:
-            frame = pd.DataFrame([{**r.stats, "position": r.position} for r in rows])
-            points = [float(p) for p in score(frame, league.scoring_rules)]
-            totals: dict[str, float] = defaultdict(float)
-            allowed: dict[tuple[str, int], float] = defaultdict(float)
-            for r, p in zip(rows, points, strict=True):
-                totals[r.gsis_id] += p
-                if r.opponent:
-                    allowed[(r.opponent, r.week)] += p
-                if r.gsis_id == player.gsis_id:
-                    games.append(GameLine(week=r.week, opponent=r.opponent, points=round(p, 2)))
-            per_team: dict[str, list[float]] = defaultdict(list)
-            for (team, _), p in allowed.items():
-                per_team[team].append(p)
-            tiers = matchup_tiers({t: mean(v) for t, v in per_team.items()})
-            if player.gsis_id:
-                rank = season_rank(totals, player.gsis_id)
-            games.sort(key=lambda g: g.week)
-            usage = await _usage(db, league, player, rows)
+        if player.gsis_id
+        else []
+    )
+    games = [
+        GameLine(week=r.week, opponent=r.opponent, points=round(p, 2))
+        for r, p in zip(mine, _scored(mine, league), strict=True)
+    ]
+
+    # Everyone at his position, for his rank and for how each defense does against it.
+    rank: int | None = None
+    tiers: dict[str, Tier] = {}
+    if player.position:
+        same_position = PlayerWeekStats.position == player.position
+        pool = (await db.scalars(select(PlayerWeekStats).where(*before, same_position))).all()
+        totals: dict[str, float] = defaultdict(float)
+        allowed: dict[tuple[str, int], float] = defaultdict(float)
+        for r, p in zip(pool, _scored(pool, league), strict=True):
+            totals[r.gsis_id] += p
+            if r.opponent:
+                allowed[(r.opponent, r.week)] += p
+        per_team: dict[str, list[float]] = defaultdict(list)
+        for (team, _), p in allowed.items():
+            per_team[team].append(p)
+        tiers = matchup_tiers({t: mean(v) for t, v in per_team.items()})
+        if player.gsis_id and games:
+            totals[player.gsis_id] = sum(g.points for g in games)
+            rank = season_rank(totals, player.gsis_id)
 
     return SeasonOut(
         games=games,
+        stats_through=await db.scalar(select(func.max(PlayerWeekStats.week)).where(*before)),
         bye_week=await _bye_week(db, league.season, player.nfl_team),
         rank=rank,
         coming_up=await _coming_up(db, league, player, week, this_week, tiers),
-        usage=usage,
+        usage=await _usage(db, league, player, mine),
     )
 
 
+def _scored(rows: Sequence[PlayerWeekStats], league: League) -> list[float]:
+    """Each stat row's points under the league's rules."""
+    if not rows:
+        return []
+    frame = pd.DataFrame([{**r.stats, "position": r.position} for r in rows])
+    return [float(p) for p in score(frame, league.scoring_rules)]
+
+
 async def _usage(
-    db: AsyncSession, league: League, player: Player, rows: list[PlayerWeekStats]
+    db: AsyncSession, league: League, player: Player, mine: Sequence[PlayerWeekStats]
 ) -> list[UsageStat]:
-    mine = [r for r in rows if r.gsis_id == player.gsis_id]
     if not mine:
         return []
     red_zone = {

@@ -4235,6 +4235,17 @@
             "type": "array",
             "title": "Games"
           },
+          "stats_through": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats Through"
+          },
           "bye_week": {
             "anyOf": [
               {
@@ -4275,6 +4286,7 @@
         "type": "object",
         "required": [
           "games",
+          "stats_through",
           "bye_week",
           "rank",
           "coming_up",

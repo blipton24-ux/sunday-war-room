@@ -11,6 +11,12 @@ describe("seasonGrid", () => {
     expect(s.cells.map((c) => c.week)).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
+  it("leaves out weeks whose stats aren't loaded yet instead of calling them missed", () => {
+    const s = seasonGrid([g(1, 10), g(2, 12)], null, 5, 2);
+    expect(s.cells.map((c) => c.week)).toEqual([1, 2]);
+    expect(seasonGrid([g(1, 10)], 3, 5, 2).cells.map((c) => c.kind)).toEqual(["game", "out", "bye"]);
+  });
+
   it("shades bigger games darker in four steps and marks his best week", () => {
     const s = seasonGrid([g(1, 2), g(2, 12), g(3, 18), g(4, 30)], null, 5);
     expect(s.cells.map((c) => c.level)).toEqual([0, 1, 2, 3]);

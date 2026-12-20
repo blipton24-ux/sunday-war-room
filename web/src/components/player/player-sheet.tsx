@@ -374,7 +374,7 @@ function CardFact({ term, small, children }: { term: string; small?: boolean; ch
 
 /** One square a week, darker for a bigger game, then his season in four numbers (ADR-150). */
 function SeasonSection({ season, week, position }: { season: Schemas["SeasonOut"]; week: number; position: string | null }) {
-  const grid = seasonGrid(season.games, season.bye_week, week);
+  const grid = seasonGrid(season.games, season.bye_week, week, season.stats_through);
   if (grid.cells.length === 0) return null;
   const label =
     "This season: " +

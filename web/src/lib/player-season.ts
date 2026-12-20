@@ -20,8 +20,16 @@ export interface SeasonGrid {
   totals: { games: number; points: number; perGame: number };
 }
 
-/** One square for every week before `week`: his games, his bye and any week he missed. */
-export function seasonGrid(games: readonly Game[], byeWeek: number | null | undefined, week: number): SeasonGrid {
+/**
+ * One square for every week before `week`: his games, his bye and any week he missed. Weeks after
+ * `statsThrough` (stats not loaded yet) are left out rather than called missed.
+ */
+export function seasonGrid(
+  games: readonly Game[],
+  byeWeek: number | null | undefined,
+  week: number,
+  statsThrough: number | null | undefined = week - 1,
+): SeasonGrid {
   const byWeek = new Map(games.map((x) => [x.week, x.points]));
   const top = Math.max(0, ...games.map((x) => x.points));
   // Weeks before his first game (a late signing, a rookie's first weeks) are left out.
@@ -30,7 +38,7 @@ export function seasonGrid(games: readonly Game[], byeWeek: number | null | unde
   for (let w = 1; w < week; w++) {
     const points = byWeek.get(w);
     if (points == null) {
-      if (w !== byeWeek && w < first) continue;
+      if (w !== byeWeek && (w < first || w > (statsThrough ?? 0))) continue;
       cells.push({ week: w, kind: w === byeWeek ? "bye" : "out", points: 0, level: 0, best: false });
       continue;
     }
