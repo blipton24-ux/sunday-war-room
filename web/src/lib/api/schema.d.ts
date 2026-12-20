@@ -996,8 +996,7 @@ export interface components {
             player: components["schemas"]["PlayerLine"];
             /** Factors */
             factors: components["schemas"]["Factor"][];
-            /** Recent Games */
-            recent_games: components["schemas"]["GameLine"][];
+            season: components["schemas"]["SeasonOut"];
             /** Unsupported Rules */
             unsupported_rules: string[];
         };
@@ -1148,6 +1147,19 @@ export interface components {
             score: number | null;
             /** Projected Total */
             projected_total: number;
+        };
+        /** SeasonOut */
+        SeasonOut: {
+            /** Games */
+            games: components["schemas"]["GameLine"][];
+            /** Bye Week */
+            bye_week: number | null;
+            /** Rank */
+            rank: number | null;
+            /** Coming Up */
+            coming_up: components["schemas"]["UpcomingGame"][];
+            /** Usage */
+            usage: components["schemas"]["UsageStat"][];
         };
         /** SetMyTeamIn */
         SetMyTeamIn: {
@@ -1320,6 +1332,37 @@ export interface components {
             is_mine: boolean;
             /** Players */
             players: components["schemas"]["RosterPlayer"][];
+        };
+        /**
+         * UpcomingGame
+         * @description One week of the player sheet's Coming up (ADR-150); no opponent on a bye.
+         */
+        UpcomingGame: {
+            /** Week */
+            week: number;
+            /** Opponent */
+            opponent: string | null;
+            /** Home */
+            home: boolean | null;
+            /** Points */
+            points: number | null;
+            /** Matchup */
+            matchup: ("easy" | "fair" | "tough") | null;
+        };
+        /**
+         * UsageStat
+         * @description A game's worth of one kind of usage: his last 3 games against his season (ADR-150).
+         */
+        UsageStat: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "snaps" | "carries" | "targets" | "red_zone";
+            /** Recent */
+            recent: number;
+            /** Season */
+            season: number;
         };
         /** WaiverPlayer */
         WaiverPlayer: {

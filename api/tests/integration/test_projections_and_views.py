@@ -177,7 +177,16 @@ async def test_matchup_and_lineup_screens(
     d = detail.json()
     assert detail.status_code == 200
     assert d["factors"][0]["name"] == "baseline"
-    assert len(d["recent_games"]) == 5 and d["recent_games"][0]["week"] == 8  # ADR-128
+    # The season, Coming up and usage (ADR-150): eight past weeks in order, his rank among his
+    # position, this week first with the same projection the sheet shows.
+    s = d["season"]
+    assert [g["week"] for g in s["games"]] == list(range(1, 9))
+    assert s["rank"] is not None and s["rank"] >= 1
+    first = s["coming_up"][0]
+    assert first["week"] == 9 and first["opponent"] is not None
+    assert first["points"] == d["player"]["projection"]["points"]
+    assert first["matchup"] is None  # every fixture game was against "XX": too few defenses
+    assert {u["key"]: u["recent"] for u in s["usage"]}["snaps"] == 0.7
 
 
 async def test_matchup_shows_both_benches_and_says_it_is_mine(

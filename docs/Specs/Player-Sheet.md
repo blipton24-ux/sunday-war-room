@@ -29,11 +29,11 @@ Approved 2026-12-20 after two rounds ([ADR-150](../Decisions/ADR-150-P6-Player-S
 ## Edge cases
 - Kicker or defense: no usage tiles; Coming up still shows the matchup.
 - Bye this week: the projection area says "On bye this week"; Coming up starts with the bye week.
-- Rookie or a player with few games: the grid shows only the weeks he played; season rank left out under 3 games.
+- Rookie or late signing: the grid starts at his first game (his bye still shows).
 - Player on no fantasy team: Owner reads "Free agent".
 - No data yet for a section: that section is left out, not shown empty.
 
 ## Status
-Designed 2026-12-20 (ADR-150). Not built: Coming up, How much he plays and the season grid need a new API addition (the data is already stored: rest-of-season projections, `player_week_usage`, weekly points). Next: Build.
+Designed 2026-12-20 (ADR-150). Built 2026-12-20 on branch `p6-rankings`: the player endpoint returns `season` (every game, bye week, rank at his position, Coming up with Easy/Fair/Tough, usage), replacing `recent_games` (`api/app/services/player_sheet.py`); the sheet draws the card, season grid, tiles and usage (`web/src/components/player/player-sheet.tsx`, `web/src/lib/player-season.ts`). 805 API, 237 web unit and 131 E2E tests pass; seen in a browser on the test stack at 390 and 1280 px in both themes. Open: V-67, V-68. Next: Review.
 
 Related: [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-127](../Decisions/ADR-127-P6-Player-Sheet-Built-With-Lineup.md) · [ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md) · [Rankings screen](Rankings-Screen.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

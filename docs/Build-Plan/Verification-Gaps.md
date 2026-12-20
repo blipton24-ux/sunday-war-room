@@ -64,6 +64,12 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-65 | **A missed past week fills in on a real league**: week 11 has no stored roster in both real ESPN leagues, so Lineup and Matchup show nothing for it | The fix (`final_through_week`: every past week not yet synced after it ended is fetched) is tested on the synthetic Sleeper league only | After the next sync of a real league, open Lineup and Matchup on week 11 | Next real sync | Open |
 | V-66 | **Waiver rows on a real league**: up to 3 per list, each with its rank, Value and its own Add button, at 360 px | The seed has one lineup add and no bench upgrade; the e2e test feeds made-up rows, which Rankings does not list, so their rank and Value are blank | Open Waivers on a real league with several adds | Real league | Open |
 
+## Not yet seen working: P6 player sheet (ADR-150, 2026-12-20)
+| # | What | Why not yet seen | How to check | Needs | Status |
+|---|---|---|---|---|---|
+| V-67 | **Easy, Fair and Tough Coming up tiles**: green, amber and red tints with their word | The seed's past games are all against one made-up opponent, so no defense can be ranked and every tile is plain | Open a player's sheet on a real league | Real league | Open |
+| V-68 | **How much he plays with carries and red zone touches**, and the season grid with a bye and a missed week | The seed has snap shares and targets only, no carries, red-zone counts, byes or missed weeks | Open a running back's sheet on a real league | Real league | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|

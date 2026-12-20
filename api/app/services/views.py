@@ -39,7 +39,6 @@ from app.schemas import (
     AccuracyOut,
     AccuracyWeek,
     Factor,
-    GameLine,
     LineupOut,
     MatchupOut,
     MoveOut,
@@ -58,6 +57,7 @@ from app.schemas import (
 from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
 from app.services.news import PickedNote, last_practice, week_news
+from app.services.player_sheet import season_view
 from app.services.projections import GameInfo, has_kicked_off, week_games
 from app.services.versions import CURRENT_VERSION, choose_projections, shown_version
 
@@ -617,30 +617,11 @@ async def player_projection_view(
     line = player_line(w, player_id, entry or "FA")
     proj = w.projections.get(player_id)
 
-    recent: list[GameLine] = []
-    if player.gsis_id:
-        rows = (
-            await db.scalars(
-                select(PlayerWeekStats)
-                .where(
-                    PlayerWeekStats.gsis_id == player.gsis_id,
-                    PlayerWeekStats.season == league.season,
-                    PlayerWeekStats.week < week,
-                )
-                .order_by(PlayerWeekStats.week.desc())
-                .limit(5)  # the last 5 games, as the player sheet shows them (ADR-128)
-            )
-        ).all()
-        if rows:
-            frame = pd.DataFrame([{**r.stats, "position": r.position} for r in rows])
-            recent = [
-                GameLine(week=r.week, opponent=r.opponent, points=float(p))
-                for r, p in zip(rows, score(frame, league.scoring_rules), strict=True)
-            ]
+    this_week = line.projection.points if line.projection else None
     return PlayerProjectionOut(
         player=line,
         factors=[Factor(**f) for f in (proj.factors if proj else [])],
-        recent_games=recent,
+        season=await season_view(db, league, player, week, this_week),
         unsupported_rules=sorted(check_rules(league.scoring_rules).unsupported),
     )
 

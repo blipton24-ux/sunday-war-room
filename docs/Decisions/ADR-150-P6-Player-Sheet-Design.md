@@ -32,6 +32,7 @@ Owner, 2026-12-20: V1's card on top, with:
 The owner wanted it playful and pleasing to look at, with less text. The team-color card makes the sheet feel like the player's own; the grid shows a whole season at a glance; the tile colors make a tough week stand out, and each carries its word, so color is never the only signal (DESIGN.md).
 
 ## Trade-offs accepted
+- The mockup showed points beside each reason ("+1.9"); the model gives each reason a direction and strength, not points ([ADR-084](ADR-084-P4-Explanations-As-Directions-With-Facts.md)), so the built sheet shows the reason's fact with its arrows (↑↑) instead.
 - Team color now fills the card at the top of the sheet, not only the small chip; DESIGN.md is updated to allow it there only.
 - The season grid, Coming up and How much he plays need an API addition; the data is stored already.
 - The Easy/Fair/Tough thirds use points allowed to his position this season; a defense's early weeks count as much as recent ones (a later refinement could weight recent weeks).

@@ -303,10 +303,38 @@ class GameLine(Schema):
     points: float
 
 
+class UpcomingGame(Schema):
+    """One week of the player sheet's Coming up (ADR-150); no opponent on a bye."""
+
+    week: int
+    opponent: str | None
+    home: bool | None
+    points: float | None  # his projection that week
+    # How the defense does against his position this season: the third allowing the most
+    # points is easy, the third allowing the least is tough; None too early to say.
+    matchup: Literal["easy", "fair", "tough"] | None
+
+
+class UsageStat(Schema):
+    """A game's worth of one kind of usage: his last 3 games against his season (ADR-150)."""
+
+    key: Literal["snaps", "carries", "targets", "red_zone"]  # snaps: share of offense snaps
+    recent: float
+    season: float
+
+
+class SeasonOut(Schema):
+    games: list[GameLine]  # every game this season before the week, scored with league rules
+    bye_week: int | None
+    rank: int | None  # by season points among players at his position
+    coming_up: list[UpcomingGame]
+    usage: list[UsageStat]
+
+
 class PlayerProjectionOut(Schema):
     player: PlayerLine
     factors: list[Factor]
-    recent_games: list[GameLine]  # this season, scored with the league's rules
+    season: SeasonOut
     unsupported_rules: list[str]
 
 
