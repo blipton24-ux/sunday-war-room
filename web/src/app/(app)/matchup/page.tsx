@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
 import { UnscoredLine } from "@/components/lineup-call";
@@ -11,6 +11,7 @@ import { Gate } from "@/components/screen";
 import type { Schemas } from "@/lib/api/client";
 import { useMatchup, useScoreboard } from "@/lib/api/queries";
 import { benchOf } from "@/lib/matchup";
+import { useFillHeight } from "@/lib/use-fill-height";
 
 type Line = Schemas["PlayerLine"];
 
@@ -32,6 +33,11 @@ export default function MatchupPage() {
   const close = useCallback(() => setTapped(null), []);
   const tap = useCallback((p: Line) => setTapped({ id: p.player_id, leagueId, week }), [leagueId, week]);
   const games = board.data?.games ?? [];
+  // Desktop: the scoreboard stays put and the two columns scroll on their own, each ending at the
+  // bottom of the window (owner, 2026-12-20).
+  const frame = useRef<HTMLDivElement>(null);
+  // 40 px = the page's bottom padding, so the window itself never scrolls (and the scoreboard stays).
+  const frameHeight = useFillHeight(frame, desktop && matchup.data != null, 40);
 
   return (
     <div className="mt-1">
@@ -56,12 +62,20 @@ export default function MatchupPage() {
                 focus.open(teamId);
                 close();
                 window.scrollTo({ top: 0 });
+                frame.current?.querySelector("[data-testid=matchup-main]")?.scrollTo({ top: 0 });
               }}
             />
           );
           return (
-            <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-6">
-              <div className="flex min-w-0 flex-col">
+            <div
+              ref={frame}
+              style={frameHeight ? { height: frameHeight } : undefined}
+              className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-6"
+            >
+              <div
+                data-testid="matchup-main"
+                className="flex min-w-0 flex-col lg:-mx-1 lg:min-h-0 lg:overflow-y-auto [&>*]:shrink-0 lg:overscroll-contain lg:px-1 lg:pb-2 lg:scrollbar-none"
+              >
                 {m.clock_source === "kickoff_estimate" && (
                   <p
                     role="status"
@@ -84,16 +98,10 @@ export default function MatchupPage() {
                 <UnscoredLine rules={m.unsupported_rules} />
                 <div className="lg:hidden">{league_}</div>
               </div>
-              {/* Desktop: an open player panel is pinned under the score strip at the window's height
-                  and scrolls on its own (like Waivers and Lineup). The page itself keeps scrolling the
-                  window, which is what folds the grown scoreboard (ADR-129), so no fixed frame here. */}
+              {/* Desktop: the right column (an open player's panel, or the league) scrolls on its own. */}
               <div
                 data-testid="matchup-side"
-                className={
-                  open && desktop
-                    ? "hidden lg:sticky lg:top-[calc(var(--header-h,71px)+0.875rem)] lg:block lg:h-[calc(100dvh-var(--header-h,71px)-1.75rem)]"
-                    : "hidden lg:block"
-                }
+                className="hidden lg:block lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:scrollbar-none"
               >
                 {open && desktop && leagueId != null && week != null ? (
                   <PlayerPanel key={open.player_id} player={open} leagueId={leagueId} week={week} onClose={close} />

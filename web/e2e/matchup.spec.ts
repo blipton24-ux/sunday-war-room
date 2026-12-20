@@ -72,9 +72,9 @@ test.describe("Matchup", () => {
     await expect(page.getByRole("region", { name: "Around the league" })).toBeVisible();
   });
 
-  // Regression (2026-12-20): the open player's panel grew with the page, so a long card scrolled
-  // the whole page and its foot was out of reach. It is pinned under the strip and scrolls itself.
-  test("desktop: an open player's panel scrolls on its own and stays in view", async ({ page }) => {
+  // Owner, 2026-12-20: on desktop the scoreboard stays put and the two sides scroll separately;
+  // the open player's panel ends at the bottom of the window.
+  test("desktop: the scoreboard stays, and the box score and the player panel scroll separately", async ({ page }) => {
     const matchup = await api<Matchup>(page, "/api/v1/leagues/1/matchup?week=9");
     const theirs = matchup.opponent.starters[0]!.name;
     await page.setViewportSize({ width: 1280, height: 560 });
@@ -82,21 +82,28 @@ test.describe("Matchup", () => {
     await page.getByRole("button", { name: new RegExp(theirs) }).click();
     const panel = page.getByRole("complementary", { name: theirs });
     await expect(panel).toBeVisible();
-    await expect(panel).toHaveCSS("overflow-y", "auto");
-    // Taller than the window, so it scrolls inside itself instead of running down the page.
-    await expect.poll(() => panel.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
-    // Fold the grown scoreboard: the page scrolls as before, and the panel stays pinned in view.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
-    const box = await panel.boundingBox();
-    expect(box!.y).toBeGreaterThan(0);
-    expect(box!.y + box!.height).toBeLessThanOrEqual(560);
-    // Scrolling the panel leaves the page where it was.
+    // The panel ends inside the window and scrolls inside itself.
+    await expect
+      .poll(async () => (await panel.boundingBox())!.y + (await panel.boundingBox())!.height)
+      .toBeLessThanOrEqual(560);
+    const side = page.getByTestId("matchup-side");
+    const main = page.getByTestId("matchup-main");
+    const scrolls = (el: typeof side) =>
+      el.evaluate((e) => {
+        const inner = e.querySelector("aside") ?? e;
+        return [e, inner].some((x) => x.scrollHeight > x.clientHeight);
+      });
+    await expect.poll(() => scrolls(side)).toBe(true);
+    // Scrolling either side moves only that side: the page (and so the scoreboard) stays.
     await panel.hover();
-    const pageY = await page.evaluate(() => scrollY);
     await page.mouse.wheel(0, 300);
-    await expect.poll(() => panel.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
-    expect(await page.evaluate(() => scrollY)).toBe(pageY);
+    await expect
+      .poll(() => side.evaluate((e) => e.scrollTop + (e.querySelector("aside")?.scrollTop ?? 0)))
+      .toBeGreaterThan(0);
+    await main.hover();
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => main.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
   test("Around the league lists the other games, opens one, and Back returns to yours", async ({ page }) => {

@@ -84,6 +84,9 @@ PHONE (390 px), 2:40 pm                DESKTOP (≥ 1024 px)
 - A league needing reconnect (expired ESPN cookies): the shared Reconnect state.
 - Offline at the stadium: last data kept with "as of" (ADR-100).
 
+## Desktop frame (owner, 2026-12-20)
+On desktop the scoreboard stays put: the page fills the window and the box score and the right column (the league, or an open player's panel) each scroll on their own, ending at the bottom of the window.
+
 ## Status
 Shaped and decided 2026-12-17 (`/plan-design-review`, all seven passes, 15 owner decisions; ADR-129 to ADR-133). Designed 2026-12-18 (ADR-134: V2 box score, rows right under it). Built 2026-12-19 (tests first: 30 helper tests in `web/src/lib/matchup.test.ts`, 4 new API tests, `web/e2e/matchup.spec.ts` and four phone tests; axe clean in both themes): the API gained both benches, `team_id` for any pair and `GET /leagues/{id}/scoreboard`; the strip is `shell/grown-strip.tsx`. Reviewed, QA'd and shipped as draft PR #6 (2026-12-19). To confirm on a live Sunday: the projected final no longer reads below the live score (backlog U-07).
 

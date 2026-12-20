@@ -322,7 +322,7 @@ function Switch<T extends string>({
           aria-pressed={value === key}
           onClick={() => onChange(key)}
           className={cn(
-            "min-h-11 min-w-11 flex-1 whitespace-nowrap rounded-[4px] px-3 text-[0.84rem] font-bold text-ink-lo transition-colors duration-150",
+            "min-h-11 min-w-11 flex-auto whitespace-nowrap rounded-[4px] px-3 text-[0.84rem] font-bold text-ink-lo transition-colors duration-150",
             value === key && "bg-ink text-page",
           )}
         >
