@@ -179,6 +179,22 @@ async def test_live_lineup_shows_the_same_points_so_far_as_the_matchup(
     )
 
 
+async def test_player_sheet_carries_points_so_far_mid_game(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """The sheet opened from Rankings or Waivers fetches its own line: mid-game it has the
+    platform's points so far, like Lineup (owner, 2026-12-20)."""
+    await live_world(db, world, with_clock=True)
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    lineup = (await client.get(f"/api/v1/leagues/{lid}/lineup?week=9", headers=h)).json()
+    live = next(s for s in lineup["starters"] if s["game_status"] == "in_progress")
+    url = f"/api/v1/players/{live['player_id']}/projection?league_id={lid}&week=9"
+    body = (await client.get(url, headers=h)).json()
+    assert body["player"]["game_status"] == "in_progress"
+    assert body["player"]["live_points"] == 5.0
+
+
 async def test_final_game_on_lineup_uses_platform_points_until_nflverse_publishes(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:

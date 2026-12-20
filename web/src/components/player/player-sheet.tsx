@@ -176,6 +176,12 @@ function PlayerSheetBody({
       ? "Bye"
       : [player.opponent, kickoffLabel(player.kickoff_at)].filter(Boolean).join(", ");
   const diff = pr && usual ? pr.points - usual.value : null;
+  // Mid-game the sheet leads with his points so far (owner, 2026-12-20); after the game, his score.
+  // The fetched line has the game's state and points even when the screen that opened the sheet
+  // (Rankings, Waivers) doesn't carry them; until it loads, the opener's line stands in.
+  const fresh = detail.data?.player ?? player;
+  const live = fresh.game_status === "in_progress" ? (fresh.live_points ?? null) : null;
+  const scored = fresh.actual_points ?? live;
 
   return (
     <div style={{ "--team": teamChipColor(player.nfl_team) } as React.CSSProperties}>
@@ -187,15 +193,17 @@ function PlayerSheetBody({
             <b
               className={cn(
                 "font-display text-[3.2rem] font-black leading-[0.9] tracking-[-0.03em]",
-                player.actual_points != null && "text-accent",
+                scored != null && "text-accent",
               )}
             >
-              {f1(player.actual_points ?? pr.points)}
+              {f1(scored ?? pr.points)}
             </b>
             <span className="pb-0.5 text-right text-[0.86rem] leading-snug text-ink-lo">
               {game && <span className="block font-bold text-ink">{game}</span>}
-              {player.actual_points != null ? (
-                <>scored, projected {f1(pr.points)}</>
+              {scored != null ? (
+                <>
+                  {fresh.actual_points != null ? "scored" : "so far"}, projected {f1(pr.points)}
+                </>
               ) : diff != null && Math.abs(diff) >= 0.05 ? (
                 <>
                   <b className={diff > 0 ? "text-good" : "text-bad"}>
@@ -208,7 +216,7 @@ function PlayerSheetBody({
               )}
             </span>
           </div>
-          <SheetRange p10={pr.p10} points={pr.points} p90={pr.p90} actual={player.actual_points} />
+          <SheetRange p10={pr.p10} points={pr.points} p90={pr.p90} actual={scored} />
         </>
       ) : detail.isLoading ? null : (
         <p className="mt-4 text-[0.9rem] text-ink-lo">

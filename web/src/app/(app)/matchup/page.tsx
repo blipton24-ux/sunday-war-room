@@ -6,6 +6,7 @@ import { useLeague } from "@/components/league-context";
 import { UnscoredLine } from "@/components/lineup-call";
 import { AroundTheLeague, BackToMine, Benches, HeadToHead } from "@/components/matchup";
 import { useMatchupFocus } from "@/components/matchup-focus";
+import { cn } from "@/lib/cn";
 import { PlayerPanel, PlayerSheet, useIsDesktop } from "@/components/player/player-sheet";
 import { Gate } from "@/components/screen";
 import type { Schemas } from "@/lib/api/client";
@@ -70,7 +71,11 @@ export default function MatchupPage() {
             <div
               ref={frame}
               style={frameHeight ? { height: frameHeight } : undefined}
-              className="lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[minmax(0,1fr)] lg:gap-6"
+              // A player's panel gets the same 420 px as on the other screens, so his card isn't cut.
+              className={cn(
+                "lg:grid lg:grid-rows-[minmax(0,1fr)] lg:gap-6",
+                open ? "lg:grid-cols-[minmax(0,1fr)_420px]" : "lg:grid-cols-[minmax(0,1fr)_340px]",
+              )}
             >
               <div
                 data-testid="matchup-main"

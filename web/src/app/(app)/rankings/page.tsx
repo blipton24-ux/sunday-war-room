@@ -87,7 +87,6 @@ function RankingsView({
   const ranked = useMemo<Ranked[]>(() => r.players.map((p, i) => ({ ...p, rank: i + 1 })), [r.players]);
   const tierOf = useMemo(() => (r.horizon === "ros" ? tiers(r.players) : new Map<number, number>()), [r]);
   const rows = searchRows(ownerRows(filterRows(ranked, filter), owner), query);
-  const plain = filter === "ALL" && owner === "all" && !query.trim();
 
   const open =
     tapped && tapped.leagueId === leagueId ? (r.players.find((p) => p.player.player_id === tapped.id) ?? null) : null;
@@ -142,7 +141,6 @@ function RankingsView({
             shown={shown}
             onMore={() => setShown(shown + PAGE)}
             tierOf={tierOf}
-            plain={plain}
             query={query}
             selected={selected}
             onOpen={(row) => setTapped({ id: row.player.player_id, leagueId })}
@@ -372,7 +370,6 @@ function List({
   shown,
   onMore,
   tierOf,
-  plain,
   query,
   selected,
   onOpen,
@@ -384,7 +381,6 @@ function List({
   shown: number;
   onMore: () => void;
   tierOf: Map<number, number>;
-  plain: boolean;
   query: string;
   selected: number | undefined;
   onOpen: (row: Row) => void;
@@ -441,7 +437,6 @@ function List({
                 key={row.player.player_id}
                 row={row}
                 ros={ros}
-                top={ros && plain && row.rank === 1}
                 selected={row.player.player_id === selected}
                 delay={n++}
                 onOpen={() => onOpen(row)}
@@ -505,21 +500,19 @@ function Empty({
 function RankRow({
   row,
   ros,
-  top,
   selected,
   delay,
   onOpen,
 }: {
   row: Ranked;
   ros: boolean;
-  top: boolean;
   selected: boolean;
   delay: number;
   onOpen: () => void;
 }) {
   const p = row.player;
   const owner = row.is_mine ? "Your team" : (row.team_name ?? "Free agent");
-  const big = top ? "text-[1.35rem]" : "text-[1.05rem]";
+  const big = "text-[1.05rem]";
   const num = cn("nums font-sans font-extrabold leading-none", big);
   return (
     <li className="border-t border-line first:border-t-0">
@@ -531,12 +524,14 @@ function RankRow({
         className={cn(
           "relative grid w-full items-center gap-x-3 pl-1.5 pr-3 text-left transition-colors duration-150 hover:bg-overlay active:bg-overlay focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink lg:pr-4",
           cols(ros),
-          top ? "h-[72px]" : "h-[60px]",
+          "h-[60px]",
           delay < 12 && "animate-fade-up",
           // Your players: the Volt edge, with an olive line beside it in light (ADR-151).
           row.is_mine &&
             "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-brand before:shadow-[1px_0_0_var(--accent)]",
-          selected && "z-[1] rounded-[9px] bg-overlay shadow-[inset_0_0_0_2px_var(--ink-hi)]",
+          // Picked: the same bar and tint as Lineup's rows; on your own row the bar takes the Volt edge's place.
+          selected && "bg-overlay shadow-[inset_3px_0_0_var(--ink-hi)]",
+          selected && row.is_mine && "before:bg-ink before:shadow-none",
         )}
       >
         <span className="flex flex-col items-center gap-1">
@@ -554,13 +549,7 @@ function RankRow({
           </span>
         </span>
         <span className="justify-self-center">
-          <PlayerAvatar
-            name={p.name}
-            team={p.nfl_team}
-            position={p.position}
-            imageUrl={p.headshot_url}
-            size={top ? 44 : 40}
-          />
+          <PlayerAvatar name={p.name} team={p.nfl_team} position={p.position} imageUrl={p.headshot_url} size={40} />
         </span>
         <span className="flex min-w-0 flex-col gap-1">
           <b className="truncate text-[0.95rem] font-bold leading-tight">{p.name}</b>

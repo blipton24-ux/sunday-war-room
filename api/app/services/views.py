@@ -628,6 +628,13 @@ async def player_projection_view(
         .where(Team.league_id == league.id, RosterEntry.week == week,
                RosterEntry.player_id == player_id)
     )  # fmt: skip
+    if entry is not None:
+        # The platform's points so far, from his team's matchup row: the sheet leads with them
+        # mid-game (owner, 2026-12-20). A free agent has no live source.
+        for row in await db.scalars(
+            select(Matchup).where(Matchup.league_id == league.id, Matchup.week == week)
+        ):
+            w.live_points.update(_row_points(row))
     line = player_line(w, player_id, entry or "FA")
     proj = w.projections.get(player_id)
 
