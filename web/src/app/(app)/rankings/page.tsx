@@ -47,14 +47,7 @@ export default function RankingsPage() {
     // their own (the same frame as Waivers and Lineup).
     <div className="flex flex-col lg:h-[calc(100dvh-8rem)]">
       <Gate query={rankings}>
-        {(r) => (
-          <RankingsView
-            r={r}
-            horizon={horizon}
-            onHorizon={setHorizon}
-            leagueId={leagueId}
-          />
-        )}
+        {(r) => <RankingsView r={r} horizon={horizon} onHorizon={setHorizon} leagueId={leagueId} />}
       </Gate>
     </div>
   );
@@ -83,21 +76,13 @@ function RankingsView({
   const close = useCallback(() => setTapped(null), []);
 
   // League-wide ranks and tiers, kept through every filter (ADR-147).
-  const ranked = useMemo<Ranked[]>(
-    () => r.players.map((p, i) => ({ ...p, rank: i + 1 })),
-    [r.players],
-  );
-  const tierOf = useMemo(
-    () => (r.horizon === "ros" ? tiers(r.players) : new Map<number, number>()),
-    [r],
-  );
+  const ranked = useMemo<Ranked[]>(() => r.players.map((p, i) => ({ ...p, rank: i + 1 })), [r.players]);
+  const tierOf = useMemo(() => (r.horizon === "ros" ? tiers(r.players) : new Map<number, number>()), [r]);
   const rows = searchRows(ownerRows(filterRows(ranked, filter), owner), query);
   const plain = filter === "ALL" && owner === "all" && !query.trim();
 
   const open =
-    tapped && tapped.leagueId === leagueId
-      ? (r.players.find((p) => p.player.player_id === tapped.id) ?? null)
-      : null;
+    tapped && tapped.leagueId === leagueId ? (r.players.find((p) => p.player.player_id === tapped.id) ?? null) : null;
   // Desktop: the right column opens on the top player.
   const sheet = open ?? (desktop && r.ready ? (rows[0] ?? null) : null);
   const selected = desktop ? sheet?.player.player_id : undefined;
@@ -117,8 +102,7 @@ function RankingsView({
     <div
       className={cn(
         "lg:min-h-0 lg:flex-1",
-        sheet &&
-          "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-8",
+        sheet && "lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:grid-rows-[minmax(0,1fr)] lg:gap-8",
       )}
     >
       <div
@@ -139,8 +123,7 @@ function RankingsView({
         />
         {!r.ready ? (
           <EmptyState icon={ListOrdered} title="Projecting players">
-            Players are projected after each sync. Refresh the league, or check
-            back in a minute.
+            Players are projected after each sync. Refresh the league, or check back in a minute.
           </EmptyState>
         ) : (
           <List
@@ -165,20 +148,10 @@ function RankingsView({
         )}
       </div>
       {sheet && leagueId != null && desktop && (
-        <WaiverPanel
-          key={sheet.player.player_id}
-          player={sheet.player}
-          leagueId={leagueId}
-          week={r.week}
-        />
+        <WaiverPanel key={sheet.player.player_id} player={sheet.player} leagueId={leagueId} week={r.week} />
       )}
       {open && leagueId != null && !desktop && (
-        <WaiverSheet
-          player={open.player}
-          leagueId={leagueId}
-          week={r.week}
-          onClose={close}
-        />
+        <WaiverSheet player={open.player} leagueId={leagueId} week={r.week} onClose={close} />
       )}
     </div>
   );
@@ -214,22 +187,15 @@ function Controls({
     // Its height as --controls-h, so the tier headers pin just under it.
     const el = box.current;
     if (!el) return;
-    const set = () =>
-      el.parentElement?.style.setProperty(
-        "--controls-h",
-        `${el.offsetHeight}px`,
-      );
-    const ro =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(set);
+    const set = () => el.parentElement?.style.setProperty("--controls-h", `${el.offsetHeight}px`);
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(set);
     ro?.observe(el);
     set();
     // A soft shadow once the list has scrolled under the controls.
     const scroller = el.parentElement;
     const onScroll = () => {
       const top =
-        scroller &&
-        scroller.scrollHeight > scroller.clientHeight &&
-        getComputedStyle(scroller).overflowY === "auto"
+        scroller && scroller.scrollHeight > scroller.clientHeight && getComputedStyle(scroller).overflowY === "auto"
           ? scroller.scrollTop
           : window.scrollY;
       setLifted(top > 2);
@@ -248,8 +214,7 @@ function Controls({
       ref={box}
       className={cn(
         "sticky top-[var(--header-h,57px)] z-20 -mx-4 -mt-3.5 bg-page px-4 pt-3.5 transition-shadow duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] lg:top-0 lg:mx-0 lg:mt-0 lg:px-0 lg:pt-1",
-        lifted &&
-          "shadow-[0_1px_0_var(--line),0_8px_12px_-10px_rgba(0,0,0,.3)]",
+        lifted && "shadow-[0_1px_0_var(--line),0_8px_12px_-10px_rgba(0,0,0,.3)]",
       )}
     >
       <div className="flex items-center justify-between gap-3">
@@ -282,23 +247,14 @@ function Controls({
               onQuery("");
               input.current?.focus();
             }}
-            className={cn(
-              "grid size-11 shrink-0 place-items-center",
-              !query && "invisible",
-            )}
+            className={cn("grid size-11 shrink-0 place-items-center", !query && "invisible")}
           >
             <span className="grid size-[22px] place-items-center rounded-full border border-line bg-page text-ink">
               <X className="size-3.5" aria-hidden />
             </span>
           </button>
         </label>
-        <Switch
-          label="Owner"
-          value={owner}
-          onChange={onOwner}
-          options={OWNERS}
-          className="lg:order-last"
-        />
+        <Switch label="Owner" value={owner} onChange={onOwner} options={OWNERS} className="lg:order-last" />
       </div>
       <div
         role="group"
@@ -319,12 +275,7 @@ function Controls({
                 filter === key && "border-ink bg-ink text-page",
               )}
             >
-              {key !== "ALL" && key !== "FLEX" && (
-                <i
-                  aria-hidden
-                  className={cn("size-2 rounded-[2px]", slotBg(key))}
-                />
-              )}
+              {key !== "ALL" && key !== "FLEX" && <i aria-hidden className={cn("size-2 rounded-[2px]", slotBg(key))} />}
               {text}
             </span>
           </button>
@@ -352,10 +303,7 @@ function Switch<T extends string>({
     <div
       role="group"
       aria-label={label}
-      className={cn(
-        "flex shrink-0 rounded-md border border-line bg-raised p-0.5",
-        className,
-      )}
+      className={cn("flex shrink-0 rounded-md border border-line bg-raised p-0.5", className)}
     >
       {options.map(([key, text]) => (
         <button
@@ -375,8 +323,7 @@ function Switch<T extends string>({
   );
 }
 
-const COLS =
-  "grid-cols-[44px_40px_minmax(0,1fr)_56px] lg:grid-cols-[44px_40px_minmax(0,1fr)_56px_56px_64px]";
+const COLS = "grid-cols-[44px_40px_minmax(0,1fr)_56px] lg:grid-cols-[44px_40px_minmax(0,1fr)_56px_56px_64px]";
 
 function ColumnLabels({ ros }: { ros: boolean }) {
   return (
@@ -504,14 +451,12 @@ function List({
       <p className="mt-3 px-0.5 text-[0.8rem] text-ink-lo">
         {ros ? (
           <>
-            <b className="font-bold text-ink">Value</b> 0 to 100, rest of
-            season. Under it, points a week over the last starter at his
-            position.
+            <b className="font-bold text-ink">Value</b> 0 to 100, rest of season. Under it, points a week over the last
+            starter at his position.
           </>
         ) : (
           <>
-            <b className="font-bold text-ink">Proj</b> is his week {r.week}{" "}
-            projection.
+            <b className="font-bold text-ink">Proj</b> is his week {r.week} projection.
           </>
         )}
       </p>
@@ -606,16 +551,10 @@ function RankRow({
           />
         </span>
         <span className="flex min-w-0 flex-col gap-1">
-          <b className="truncate text-[0.95rem] font-bold leading-tight">
-            {p.name}
-          </b>
+          <b className="truncate text-[0.95rem] font-bold leading-tight">{p.name}</b>
           <span className="flex min-w-0 items-center gap-1.5 text-[0.8rem] text-ink-lo">
             {p.nfl_team && <TeamChip team={p.nfl_team} />}
-            <span
-              className={cn("truncate", row.is_mine && "font-bold text-ink")}
-            >
-              {owner}
-            </span>
+            <span className={cn("truncate", row.is_mine && "font-bold text-ink")}>{owner}</span>
             {p.injury_status && (
               <span className="shrink-0 rounded border-[1.5px] border-current px-1 font-display text-[0.7rem] font-extrabold leading-[14px] text-warn">
                 {p.injury_status}
@@ -628,15 +567,11 @@ function RankRow({
             <span className="flex flex-col items-end gap-1">
               <b className={num}>{row.value ?? "--"}</b>
               <small className="nums text-[0.8rem] font-semibold leading-none text-ink-lo lg:hidden">
-                {row.over_last_starter == null
-                  ? ""
-                  : signed(row.over_last_starter)}
+                {row.over_last_starter == null ? "" : signed(row.over_last_starter)}
               </small>
             </span>
             <span className="nums hidden text-right text-[0.9rem] font-semibold text-ink-lo lg:block">
-              {row.over_last_starter == null
-                ? ""
-                : signed(row.over_last_starter)}
+              {row.over_last_starter == null ? "" : signed(row.over_last_starter)}
             </span>
             <span className="nums hidden text-right text-[0.9rem] font-semibold text-ink-lo lg:block">
               {f1(row.points_per_week)}

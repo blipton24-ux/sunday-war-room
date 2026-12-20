@@ -24,23 +24,16 @@ export const OWNERS: [Owner, string][] = [
 const FLEX = new Set(["RB", "WR", "TE"]);
 
 /** The rows a filter shows, in the server's order (best first). */
-export function filterRows<T extends { player: { position: string | null } }>(
-  rows: T[],
-  filter: Filter,
-): T[] {
+export function filterRows<T extends { player: { position: string | null } }>(rows: T[], filter: Filter): T[] {
   if (filter === "ALL") return rows;
-  if (filter === "FLEX")
-    return rows.filter((r) => FLEX.has(r.player.position ?? ""));
+  if (filter === "FLEX") return rows.filter((r) => FLEX.has(r.player.position ?? ""));
   return rows.filter((r) => r.player.position === filter);
 }
 
 /** Who has him (ADR-147): everyone, the user's team, or nobody. */
-export function ownerRows<
-  T extends { is_mine: boolean; team_name: string | null },
->(rows: T[], owner: Owner): T[] {
+export function ownerRows<T extends { is_mine: boolean; team_name: string | null }>(rows: T[], owner: Owner): T[] {
   if (owner === "mine") return rows.filter((r) => r.is_mine);
-  if (owner === "free")
-    return rows.filter((r) => !r.is_mine && r.team_name == null);
+  if (owner === "free") return rows.filter((r) => !r.is_mine && r.team_name == null);
   return rows;
 }
 
@@ -54,10 +47,7 @@ export function normalize(s: string): string {
 }
 
 /** Players whose name contains the typed text (ADR-148); empty text keeps everyone. */
-export function searchRows<T extends { player: { name: string } }>(
-  rows: T[],
-  query: string,
-): T[] {
+export function searchRows<T extends { player: { name: string } }>(rows: T[], query: string): T[] {
   const q = normalize(query);
   return q ? rows.filter((r) => normalize(r.player.name).includes(q)) : rows;
 }
@@ -69,9 +59,9 @@ export const TIER_DROP = 5;
  * Tier number for each player id, over the whole league list in its order, so a filtered view
  * keeps each player's real tier. Players with no value get no tier.
  */
-export function tiers<
-  T extends { value: number | null; player: { player_id: number } },
->(rows: T[]): Map<number, number> {
+export function tiers<T extends { value: number | null; player: { player_id: number } }>(
+  rows: T[],
+): Map<number, number> {
   const out = new Map<number, number>();
   let tier = 1;
   let prev: number | null = null;

@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  filterRows,
-  groupByTier,
-  normalize,
-  ownerRows,
-  searchRows,
-  tiers,
-} from "./rankings";
+import { filterRows, groupByTier, normalize, ownerRows, searchRows, tiers } from "./rankings";
 
 const rows = ["QB", "RB", "WR", "TE", "K", "DEF", "RB"].map((position, i) => ({
   id: i,
@@ -16,9 +9,7 @@ const rows = ["QB", "RB", "WR", "TE", "K", "DEF", "RB"].map((position, i) => ({
 
 describe("filterRows", () => {
   it("keeps the server's order", () => {
-    expect(filterRows(rows, "ALL").map((r) => r.id)).toEqual([
-      0, 1, 2, 3, 4, 5, 6,
-    ]);
+    expect(filterRows(rows, "ALL").map((r) => r.id)).toEqual([0, 1, 2, 3, 4, 5, 6]);
   });
 
   it("flex is running backs, receivers and tight ends", () => {
@@ -31,13 +22,7 @@ describe("filterRows", () => {
   });
 });
 
-const ranked = (
-  id: number,
-  value: number | null,
-  name = `P${id}`,
-  owner: string | null = null,
-  mine = false,
-) => ({
+const ranked = (id: number, value: number | null, name = `P${id}`, owner: string | null = null, mine = false) => ({
   player: { player_id: id, name },
   value,
   team_name: owner,
@@ -45,11 +30,7 @@ const ranked = (
 });
 
 describe("ownerRows", () => {
-  const list = [
-    ranked(1, 90, "A", "Riverside"),
-    ranked(2, 80, "B", "Mine", true),
-    ranked(3, 70, "C"),
-  ];
+  const list = [ranked(1, 90, "A", "Riverside"), ranked(2, 80, "B", "Mine", true), ranked(3, 70, "C")];
   it("my team, free agents or everyone (ADR-147)", () => {
     expect(ownerRows(list, "mine").map((r) => r.player.player_id)).toEqual([2]);
     expect(ownerRows(list, "free").map((r) => r.player.player_id)).toEqual([3]);
@@ -58,18 +39,10 @@ describe("ownerRows", () => {
 });
 
 describe("searchRows", () => {
-  const list = [
-    ranked(1, 90, "Kyle Pitts"),
-    ranked(2, 80, "José Ramírez"),
-    ranked(3, 70, "Jahmyr Gibbs"),
-  ];
+  const list = [ranked(1, 90, "Kyle Pitts"), ranked(2, 80, "José Ramírez"), ranked(3, 70, "Jahmyr Gibbs")];
   it("finds names containing the text, ignoring case and accents (ADR-148)", () => {
-    expect(searchRows(list, "PITTS").map((r) => r.player.player_id)).toEqual([
-      1,
-    ]);
-    expect(searchRows(list, "jose").map((r) => r.player.player_id)).toEqual([
-      2,
-    ]);
+    expect(searchRows(list, "PITTS").map((r) => r.player.player_id)).toEqual([1]);
+    expect(searchRows(list, "jose").map((r) => r.player.player_id)).toEqual([2]);
     expect(searchRows(list, "  ")).toHaveLength(3);
     expect(searchRows(list, "zzz")).toEqual([]);
     expect(normalize(" Ámon-Ra ")).toBe("amon-ra");
@@ -78,14 +51,7 @@ describe("searchRows", () => {
 
 describe("tiers", () => {
   it("starts a new tier where the value drops 5 or more (ADR-151)", () => {
-    const list = [
-      ranked(1, 100),
-      ranked(2, 88),
-      ranked(3, 86),
-      ranked(4, 84),
-      ranked(5, 79),
-      ranked(6, null),
-    ];
+    const list = [ranked(1, 100), ranked(2, 88), ranked(3, 86), ranked(4, 84), ranked(5, 79), ranked(6, null)];
     const t = tiers(list);
     expect([1, 2, 3, 4, 5].map((id) => t.get(id))).toEqual([1, 2, 2, 2, 3]);
     expect(t.has(6)).toBe(false);
@@ -95,9 +61,7 @@ describe("tiers", () => {
     const list = [ranked(1, 100), ranked(2, 88), ranked(3, 86), ranked(5, 79)];
     const t = tiers(list);
     const groups = groupByTier([list[0]!, list[2]!, list[3]!], t);
-    expect(
-      groups.map((g) => [g.tier, g.rows.map((r) => r.player.player_id)]),
-    ).toEqual([
+    expect(groups.map((g) => [g.tier, g.rows.map((r) => r.player.player_id)])).toEqual([
       [1, [1]],
       [2, [3]],
       [3, [5]],
