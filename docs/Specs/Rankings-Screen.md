@@ -23,7 +23,12 @@ A manager weighing a trade offer ("is Jeanty worth Chase?"), checking where his 
 - **Nothing is done for the user**: no adds or trades from this screen.
 
 ## Design
-To come in loop step 3.
+Approved 2026-12-20 ([ADR-151](../Decisions/ADR-151-P6-Rankings-Design.md); mockup `mockups/p6-rankings-final.html`).
+
+- **Controls stay pinned** at the top: horizon, position, owner, search.
+- **Tiers** (rest of season): a header per 10 points of value ("80-89"), pinned under the controls while its rows scroll ([ADR-152](../Decisions/ADR-152-P6-Season-Grid-And-Value-Tiers.md); ADR-151's first rule, a new tier at every drop of 5, was replaced).
+- **Rows**: rank with a position-rank tag, team chip and owner, value with points over the last starter.
+- **Your players** have a Volt edge.
 
 ## Edge cases
 - Players not projected yet: "Projecting players" state (as today).
@@ -32,10 +37,10 @@ To come in loop step 3.
 - My team with a filter that leaves nobody (for example My team + K in a league without kickers): one line saying so.
 - About 750 players: shown 100 at a time with "Show more"; search and filters work on the whole list, not just the shown 100.
 
-## Design
-ADR-151, mockup `mockups/p6-rankings-final.html`: pinned controls, tier headers that pin under them (rest of season, 10-point value bands since ADR-152), rank with a position-rank tag, team chip and owner, value with points over the last starter; a Volt edge on your players.
-
 ## Status
-Shaped and decided 2026-12-20 (ADR-146 to ADR-148). Designed (ADR-151) and built 2026-12-20 on branch `p6-rankings` (`web/src/app/(app)/rankings/page.tsx`, `web/src/lib/rankings.ts`, `web/e2e/rankings.spec.ts`); seen at 390 and 1280 px in both themes. Reviewed and tested 2026-12-20: filters and search now survive the horizon switch, rows with no value no longer split a tier; QA (Edge, phone and desktop, both themes) found nothing serious, two small fixes made. 137 E2E and 243 web unit tests pass. 2026-12-20, owner request: This week shows scored against projected points in one right-most Points column (`RankedPlayer.game_state` and `scored`). Next: Ship.
+- **Shaped and decided** 2026-12-20 (ADR-146 to ADR-148), **designed** (ADR-151) and **built** the same day: `web/src/app/(app)/rankings/page.tsx`, `web/src/lib/rankings.ts`, `web/e2e/rankings.spec.ts`.
+- **Reviewed and tested** 2026-12-20: filters and search survive the horizon switch; rows with no value no longer split a tier. 137 end-to-end and 243 web unit tests pass; seen at 390 and 1280 px in both themes.
+- **Changed after the owner used it:** This week shows points scored or projected in one right-most column.
+- **In open PR #11** (`p6-rankings`), not merged yet.
 
-Related: [UI Screens](UI-Screens.md) · [Waivers screen](Waivers-Screen.md) · [ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md) · [ADR-091](../Decisions/ADR-091-P4-Rankings-Value-On-An-S-Curve.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
+Related: [UI Screens](UI-Screens.md) · [Waivers screen](Waivers-Screen.md) · [ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md) · [ADR-091](../Decisions/ADR-091-P4-Rankings-Value-On-An-S-Curve.md) · [ADR-151](../Decisions/ADR-151-P6-Rankings-Design.md) · [ADR-152](../Decisions/ADR-152-P6-Season-Grid-And-Value-Tiers.md) · [Player sheet](Player-Sheet.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

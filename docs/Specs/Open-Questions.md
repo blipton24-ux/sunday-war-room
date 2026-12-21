@@ -6,23 +6,30 @@ tags: [spec, planning]
 # Open Questions
 
 ## Purpose
-Not blocking Step 1. Each is decided by the owner (explain → side-by-side → recommend → ask) and becomes a new ADR.
+Choices nobody has made yet, and when each is needed. Each is decided by the owner (explain → side-by-side → recommend → ask) and becomes a new ADR.
 
 ## Questions
+### Still open
 | # | Question | Needed by | Notes |
 |---|---|---|---|
-| 1 | Which container platform: Railway, Render or Fly.io? | P8 deploy ([ADR-042](../Decisions/ADR-042-Deploy-As-Phase-5.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)) | Verify current pricing, managed Postgres **pgvector** support, Redis, deploy-from-GitHub flow |
-| 2 | Domain name | P8 deploy | ~$10–15/yr; needed so web + api share cookies (`ffcc.app` / `api.ffcc.app`) |
-| 3 | ~~Repo license and repo name~~ | — | **Decided:** [ADR-028](../Decisions/ADR-028-Repo-Name-and-License.md) |
-| 4 | ~~Email provider for magic links~~ | — | **Decided:** Resend, [ADR-029](../Decisions/ADR-029-Email-Resend.md) |
-| 5 | ~~Stats storage~~ | — | **Decided:** PostgreSQL, bulk-loaded, [ADR-030](../Decisions/ADR-030-Stats-In-PostgreSQL.md) |
-| 6 | Privacy policy + terms page content | Before public launch | Required for Google OAuth verification too |
-| 7 | ~~Live-score delivery~~ | — | **Decided:** polling, [ADR-045](../Decisions/ADR-045-Live-Delivery-Polling.md) |
-| 8 | ~~Live scores source~~ | — | **Decided:** Sleeper + ESPN public scoreboard, [ADR-044](../Decisions/ADR-044-Live-Data-Sources.md) |
-| 9 | News sources for RAG (licensing, coverage, athlete-id tagging) | P5 spec | Old project used ESPN's public news, tagged by athlete id |
-| 10 | Embedding model/provider for RAG | P5 spec | |
-| 11 | AI daily message limit value | P5 spec | Cost-driven |
-| 13 | ~~Player headshots~~ | — | **Decided:** Next.js image cache, [ADR-037](../Decisions/ADR-037-Headshots-Next-Image-Cache.md) |
-| 12 | ~~ESPN cookie capture flow for a web app~~ | — | **Decided:** link first, guided cookie paste, [ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md); encrypted, [ADR-052](../Decisions/ADR-052-Credential-Encryption.md) |
+| 14 | What should Trades do? | P6 step 6 | The owner deferred the Trades screen on 2026-12-20 until its features are clearer. Today's screen: ideas plus an analyzer ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)) |
+| 9 | News sources for the assistant's search (licensing, coverage) | P5 spec | Partly answered: ESPN's Rotowire notes, tagged by athlete id, have been archived for every projected player since 2026-12-01 ([ADR-083](../Decisions/ADR-083-P4-Player-News-For-Every-Player-Archived.md)). Open: whether they are enough, and whether they may be used this way in a public app |
+| 10 | Embedding model and provider for that search | P5 spec | An embedding turns text into numbers so similar notes can be found |
+| 11 | How many AI messages a day per user | P5 spec | Driven by cost |
+| 1 | Which container platform: Railway, Render or Fly.io? | P8 deploy ([ADR-042](../Decisions/ADR-042-Deploy-As-Phase-5.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)) | Verify current pricing, managed Postgres with **pgvector**, Redis, deploy-from-GitHub flow |
+| 2 | Domain name | P8 deploy | About $10-15 a year. Comes after the No Huddle name checks (domain, trademark, app stores; backlog P-30, [ADR-106](../Decisions/ADR-106-P6-Name-No-Huddle.md)) |
+| 6 | Privacy policy and terms page content | Before public launch | Google's sign-in verification needs them too |
+| 15 | May a public app show ESPN's player photos? | Before public launch | Read ESPN's terms first (backlog U-06); if not, another image source ([ADR-037](../Decisions/ADR-037-Headshots-Next-Image-Cache.md)) |
+
+### Decided
+| # | Question | Decision |
+|---|---|---|
+| 3 | Repo license and name | All rights reserved ([ADR-028](../Decisions/ADR-028-Repo-Name-and-License.md)); app named No Huddle, repo renamed at launch ([ADR-106](../Decisions/ADR-106-P6-Name-No-Huddle.md)) |
+| 4 | Email provider for magic links | Resend ([ADR-029](../Decisions/ADR-029-Email-Resend.md)) |
+| 5 | Stats storage | PostgreSQL, bulk-loaded ([ADR-030](../Decisions/ADR-030-Stats-In-PostgreSQL.md)) |
+| 7 | Live-score delivery | Polling ([ADR-045](../Decisions/ADR-045-Live-Delivery-Polling.md)) |
+| 8 | Live scores source | Sleeper and ESPN's public scoreboard ([ADR-044](../Decisions/ADR-044-Live-Data-Sources.md)) |
+| 12 | ESPN cookie capture in a web app | Link first, guided cookie paste ([ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md)), encrypted ([ADR-052](../Decisions/ADR-052-Credential-Encryption.md)) |
+| 13 | Player headshots | Next.js image cache ([ADR-037](../Decisions/ADR-037-Headshots-Next-Image-Cache.md)) |
 
 Related: [Improvement Backlog](../Build-Plan/Improvement-Backlog.md) (known improvements, as opposed to open decisions) · [Features by Phase](Features-by-Phase.md) · [ADR-022 Hosting](../Decisions/ADR-022-Hosting-Container-Platform.md) · [ADR-018 AI](../Decisions/ADR-018-AI-Agent-With-RAG.md)

@@ -6,35 +6,52 @@ tags: [build-plan, ui, design]
 # P6 Build Plan: UI/UX overhaul
 
 ## Goal
-Rework the theme, the layout and every screen of Sunday War Room, phone-first, so the app looks like one designed product and a store app later needs no redesign ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)). The shared design system and layout come first. Each screen then gets its own run of [the loop](../Process.md) (Shape, Decide, Design, Build, Review, Test, Ship), with its own spec.
+Rework the theme, the layout and every screen of No Huddle, phone-first, so the app looks like one designed product and a store app later needs no redesign ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)). The shared design system and layout come first. Each screen then gets its own run of [the loop](../Process.md) (Shape, Decide, Design, Build, Review, Test, Ship), with its own spec.
 
 ## Status
-2026-12-17: step 1 shaped; design review done (ten layout decisions, ADR-096 to ADR-105). 1a and 1b done: No Huddle (ADR-106), Volt and the design system in DESIGN.md (ADR-107 to ADR-110). 1c done: the logo (ADR-111). 1d designed: shell, team chips, number sheet and shared parts (ADR-112 to ADR-115). Step 1 design complete. Step 1 built (T1-T6): DESIGN.md tokens and fonts in `web/src/app/globals.css` (checked by `web/src/lib/design-tokens.test.ts`), the logo and icons, the name No Huddle, the score strip, four tabs and More, the desktop sidebar, team chips, outlined tags, offline and "Couldn't update" banners, focus ring, input colors, pull-to-refresh; 163 unit and 111 end-to-end tests pass (axe in both themes, 390/360/320 px, reduced motion). The number sheet (U-05) and the unscored-rules line (U-03) move to the Lineup and Matchup loops, where the player sheet is built. Next: Review (`/review`), then Test (`/qa`, the owner on phone and desktop).
+2026-12-21. Where each step stands:
+
+| Step | Screen | State |
+|---|---|---|
+| 1 | Brand, theme and layout | Merged 2026-12-19 (PR #4) |
+| 2 | Home | Merged 2026-12-19 (PR #4); the playoff simulation is still to build |
+| 3 | Lineup | Merged 2026-12-19 (PR #5, then #4) |
+| 4 | Matchup | Merged 2026-12-19 (PR #6) |
+| 5 | Waivers | Merged 2026-12-19 (PR #8, polish PR #9) |
+| 6 | Trades | Deferred by the owner until its features are clearer (2026-12-20) |
+| 7 | Rankings | Built, in open PR #11 |
+| 8 | **Accuracy** | **Now:** decided (ADR-155 to ADR-159), design next; saving the lineup calls already built |
+| 9 | Player sheet | First version merged with Lineup; the redesign is in open PR #11 |
+| 10-12 | Settings, Sign in and Onboarding, Chat ready | Not started |
+
+Built but not yet seen on a real phone or a live Sunday: V-50 to V-71 in [Verification Gaps](Verification-Gaps.md).
 
 ## Steps
 Each step is one loop run. A screen's step includes every button, its phone and desktop layouts ([ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)), the shared states ([ADR-099](../Decisions/ADR-099-P6-Shared-Screen-States.md)) and the backlog items listed with it.
 
-- [ ] 1. **Brand, theme and layout**: a fresh start, not a cleanup of the current look (owner, 2026-12-17). Spec: [Design System](../Specs/Design-System.md). In this order:
+- [x] 1. **Brand, theme and layout**: a fresh start, not a cleanup of the current look (owner, 2026-12-17). Spec: [Design System](../Specs/Design-System.md). In this order:
   - [x] 1a. **Name**: **No Huddle**, replacing Sunday War Room ([ADR-106](../Decisions/ADR-106-P6-Name-No-Huddle.md))
   - [x] 1b. **Colors and type**: Volt brand color, laminate and graphite, Schibsted Grotesk and Source Sans 3 (`DESIGN.md` (repo root), [ADR-107](../Decisions/ADR-107-P6-Brand-Color-Volt.md) to [ADR-110](../Decisions/ADR-110-P6-Shapes-Spacing-And-Motion.md)), replacing [ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md)
   - [x] 1c. **Logo**: leaning arrowheads on a Volt tile ([ADR-111](../Decisions/ADR-111-P6-Logo-Leaning-Arrowheads.md), SVG masters in `design/logo/`); with 1d, the app's text switches to No Huddle: wordmark (`web/src/components/shell/logo.tsx`), manifest (`web/src/app/manifest.ts`, `manifest.test.ts`), the `layout.tsx` title, sign-in and onboarding copy, email sender (`web/src/lib/server/email.ts`), `web/public/offline.html`, the install card
   - [x] 1d. **Layout and shared parts** (designed: [ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md) to [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md); built with the rest of step 1): header, bottom tabs and More, page frame, buttons, inputs, cards, player avatar, and the shared loading, empty and error patterns. Backlog: U-14, U-09, P-22, U-15, U-16, U-05, U-03, U-11
-- [ ] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Built 2026-12-17 (ADR-122: one `/home` endpoint). Reviewed (/code-review, /simplify; best call made close calls only) and tested (/qa: 0 issues, phone and desktop, both themes) 2026-12-17. Next: Ship. Backlog: U-04, U-07, U-21, U-23
-- [x] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Designed 2026-12-17 (ADR-128: V1 lines with a slot tag on each, moves inside the call; `mockups/p6-lineup-final.html`). Built 2026-12-17 on branch `p6-lineup`, tests first (`e16c6ae` API: 0.5-point cutoff and last 5 games; `eb2e2b9` web: the call, rows, player sheet); 766 API, 183 web unit and 114 E2E tests pass. Reviewed (/code-review, /simplify) and tested 2026-12-18 (/qa on the real leagues, phone and desktop, both themes: six issues found and fixed, each with a regression test; backlog P-33, U-28). Shipped 2026-12-19: PR #5 into `p6-ui`, then #4 into `main` (`95c68f6`), CI green; 188 web unit and 116 E2E tests. Next: Learn, then step 4 (Matchup) merges `main`. Backlog: U-18, U-04, U-03, U-05, U-21
-- [x] 4. **Matchup**: shaped 2026-12-17 ([Matchup screen spec](../Specs/Matchup-Screen.md), 15 owner decisions in the design review): the strip grows into the scoreboard and shrinks on scroll, mirrored head-to-head rows, folded benches, Around the league, a "needs 7.7 to win" line, tapping the strip opens Matchup. Decided 2026-12-17 (ADR-129 to ADR-133). Designed 2026-12-18 (ADR-134: V2 box score, rows right under it, `mockups/p6-matchup-final.html`). Built 2026-12-19 (M1 to M7; M8 waits for a live Sunday), reviewed and QA'd, shipped as draft PR #6 (main). Open: V-58, V-59, V-63, V-64, U-29, U-30. Backlog: U-08, U-07, U-21, U-03
+- [x] 2. **Home**: shaped and decided 2026-12-17 ([Home screen spec](../Specs/Home-Screen.md), ADR-118 to ADR-120): an attention list across every league, three rings (Lineup, Strength, Playoffs; the playoff simulation is its own build step), last week's recap. Designed 2026-12-17 (ADR-121: gauges, ordered list, no week switcher). Built 2026-12-17 (ADR-122: one `/home` endpoint). Reviewed (/code-review, /simplify; best call made close calls only) and tested (/qa: 0 issues, phone and desktop, both themes) 2026-12-17. Shipped 2026-12-19 in PR #4 (`95c68f6`). The playoff simulation stays open as its own step. Backlog: U-04, U-07, U-21, U-23
+- [x] 3. **Lineup**: shaped 2026-12-17 ([Lineup screen spec](../Specs/Lineup-Screen.md), 15 owner decisions): the call first with Open Sleeper and an automatic check back, no score card or posters, live points in rows, swaps under 0.5 points hidden, the player sheet built here (moved from step 9). Decided (ADR-123 to ADR-127). Designed 2026-12-17 (ADR-128: V1 lines with a slot tag on each, moves inside the call; `mockups/p6-lineup-final.html`). Built 2026-12-17 on branch `p6-lineup`, tests first (`e16c6ae` API: 0.5-point cutoff and last 5 games; `eb2e2b9` web: the call, rows, player sheet); 766 API, 183 web unit and 114 E2E tests pass. Reviewed (/code-review, /simplify) and tested 2026-12-18 (/qa on the real leagues, phone and desktop, both themes: six issues found and fixed, each with a regression test; backlog P-33, U-33). Shipped 2026-12-19: PR #5 into `p6-ui`, then #4 into `main` (`95c68f6`), CI green; 188 web unit and 116 E2E tests. Backlog: U-18, U-04, U-03, U-05, U-21
+- [x] 4. **Matchup**: shaped 2026-12-17 ([Matchup screen spec](../Specs/Matchup-Screen.md), 15 owner decisions in the design review): the strip grows into the scoreboard and shrinks on scroll, mirrored head-to-head rows, folded benches, Around the league, a "needs 7.7 to win" line, tapping the strip opens Matchup. Decided 2026-12-17 (ADR-129 to ADR-133). Designed 2026-12-18 (ADR-134: V2 box score, rows right under it, `mockups/p6-matchup-final.html`). Built 2026-12-19 (M1 to M7; M8 waits for a live Sunday), reviewed and QA'd, shipped 2026-12-19 as PR #6 (merged to `main`). 2026-12-20: every number bold (ADR-149), a desktop frame (ADR-153), empty spots (ADR-154), in PR #11. Open: V-58, V-59, V-63, V-64, U-29, U-30. Backlog: U-08, U-07, U-21, U-03
 - [x] 5. **Waivers**: shaped and decided 2026-12-18 ([Waivers screen spec](../Specs/Waivers-Screen.md), ADR-140, ADR-141): one call first, Rest of season / This week kept, bench upgrades at 1+ pt/wk keeping a backup RB and WR, lineup adds at 0.5+ pt/wk. Designed 2026-12-18 (ADR-142 no middle dots, ADR-143: Volt call card, number columns, player sheet on desktop). Built 2026-12-18 (ADR-144): endpoint, call card, lists, button, Home lines as sentences; the player sheet followed once `p6-lineup` was merged (3043495). Reviewed 2026-12-19 (/code-review: a Home test left on the old wording, bench compared across positions, Home doing bench work it did not need; all fixed, ADR-141 amended; /simplify: reuse of `kickoffLabel`, `plural`, `signed`) and tested (browser check at 390, 360 and 1280 px, light and dark: 0 console errors, 0 failed requests, no sideways scroll, no tap target under 44 px on the screen). Player sheet built 2026-12-19 (a tap on the call card or a row opens it on a phone; the desktop right column starts on the best add and follows the selected row). Reviewed and tested (/code-review: nits only, fixed). Shipped 2026-12-19 as PR #8 (CI green, merged to `main`).
   - **Polish after the first screens** (ADR-145, 2026-12-19, branch `p6-polish`): rank and value in the player sheet and on waiver rows, the chart's dashed line at his average, missed past weeks filled in on sync, a padded Matchup tap box, finished scores in Volt, Waivers opening on This Week with 3 rows per list and an Add button on every row, no league name under page titles, no middle dots anywhere (U-31), a one-line "You're set". Shipped 2026-12-19 as PR #9 (CI green, merged to `main`). Open: V-65, V-66
-- [ ] 6. **Trades** (ideas and the analyzer)
-- [ ] 7. **Rankings**: shaped and decided 2026-12-20 on branch `p6-rankings` ([Rankings screen spec](../Specs/Rankings-Screen.md), ADR-146 to ADR-148): a reference list with no call card, opening on rest of season; owner filter (All, My team, Free agents); name search; rows open the player sheet. Trades (step 6) waits until its features are clearer (owner, 2026-12-20). Designed (ADR-151, `mockups/p6-rankings-final.html`), built, reviewed and tested 2026-12-20 (137 E2E). Next: Ship
+- [ ] 6. **Trades** (ideas and the analyzer): deferred by the owner on 2026-12-20 until its features are clearer ([Open Questions](../Specs/Open-Questions.md) #14)
+- [x] 7. **Rankings**: shaped and decided 2026-12-20 on branch `p6-rankings` ([Rankings screen spec](../Specs/Rankings-Screen.md), ADR-146 to ADR-148): a reference list with no call card, opening on rest of season; owner filter (All, My team, Free agents); name search; rows open the player sheet. Designed (ADR-151, `mockups/p6-rankings-final.html`), built, reviewed and tested 2026-12-20 (137 E2E, 243 web unit). Tiers became 10-point value bands (ADR-152). In open PR #11, not merged yet
 - [ ] 8. **Accuracy**: shaped and decided 2026-12-21 on branch `p6-accuracy` ([Accuracy screen spec](../Specs/Accuracy-Screen.md), ADR-155 to ADR-159): how close the projections were, then the lineup-call record; one counting rule for every week; past weeks filled in on connect. Saving the lineup calls built 2026-12-21 (V-70). Next: Design. Backlog: U-02, U-17 (closed by ADR-158), M-44
-- [ ] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen; built in step 3 with Lineup (ADR-127), added to the other screens here. Redesigned 2026-12-20, taken before Rankings (owner): [Player sheet spec](../Specs/Player-Sheet.md), ADR-150 (team-color card, season grid, Easy/Fair/Tough tiles, how much he plays; `mockups/p6-player-sheet-final.html`). Built 2026-12-20 (API `season` on the player endpoint; sheet redrawn; 805 API, 237 web unit, 131 E2E tests). Reviewed 2026-12-20 (his games found by id; unloaded weeks left out). Open: V-67, V-68. Next: Ship. Backlog: U-20
+- [x] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen; built in step 3 with Lineup (ADR-127), added to the other screens here. Redesigned 2026-12-20, taken before Rankings (owner): [Player sheet spec](../Specs/Player-Sheet.md), ADR-150 (team-color card, season grid, Easy/Fair/Tough tiles, how much he plays; `mockups/p6-player-sheet-final.html`). Built 2026-12-20 (API `season` on the player endpoint; sheet redrawn; 805 API, 237 web unit, 131 E2E tests). Reviewed 2026-12-20 (his games found by id; unloaded weeks left out). Then one 18-week Season grid (ADR-152) and a live square (ADR-154). In open PR #11, not merged yet. Open: V-67, V-68. Backlog: U-20
 - [ ] 10. **Settings** and the league menu. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
 - [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state)
 - [ ] 12. **Chat ready for P5**: Chat is hidden in P6 (four tabs); the tab bar is built so Chat joins as the fourth tab in P5
 
-The screen order (steps 2 to 11) is a draft for the owner to decide.
+The owner sets the order as each step ends; so far: 1 to 5, then the player sheet (9), Rankings (7), Accuracy (8).
 
 ### Backlog UI items and where they go
+Where each item was sent when P6 was planned. What happened to each is in the [Improvement Backlog](Improvement-Backlog.md).
+
 | ID | Item | Step | Note |
 |---|---|---|---|
 | U-14 | Typed text too dark in inputs | 1 | Fix in the shared input style, plus a typed-value contrast test |
@@ -145,13 +162,15 @@ Shape review of the Lineup screen with `/plan-design-review`, 2026-12-17; the re
 **What already exists:** the shared player row, avatar, team chips and verdict tags (step 1); `Gate` states and banners; pull-to-refresh and `POST /leagues/{id}/refresh`; `LineupOut` with swaps, moves, Questionable plans and win chances; `PlayerLine` with `game_status`, live points and the game clock; locked players already kept out of swaps (`app/model/lineup.py`).
 
 ### Implementation Tasks (Lineup)
-- [ ] **L1 (P1)**: page order: drop `ScoreHero` and `TopPerformers` from Lineup; title, call, advice, Starters, Bench, unscored line. Files: `web/src/app/(app)/lineup/page.tsx`, `web/src/components/lineup.tsx`.
-- [ ] **L2 (P1)**: Volt call card with one display-type line per swap, a slot tag on each and the slot moves it needs under it (ADR-128), win chance change, Open Sleeper / Open ESPN link; "You're set" row; finished-week result line.
-- [ ] **L3 (P1)**: hide swaps under 0.5 points (API or one shared helper, so Home's gauge and swap card use the same cutoff).
-- [ ] **L4 (P1)**: refresh on return after Open Sleeper, "Checking Sleeper…" state, failure keeps the call with the shared banner.
-- [ ] **L5 (P1)**: row states: live points with clock and lock, Final, verdict tags only on rows that change.
-- [ ] **L6 (P1)**: the player sheet and number sheet (ADR-098, ADR-114), with the last 5 games chart (ADR-128; `recent_games` limit 4 → 5, then export OpenAPI and regenerate the client), on desktop in the right column opening on the top swap's player.
-- [ ] **L7 (P2)**: unscored-rules line with its list; screen-reader labels for swaps; no live announcements.
+All shipped 2026-12-19. L6's last-5-games chart was later replaced by the season grid (ADR-150, ADR-152).
+
+- [x] **L1 (P1)**: page order: drop `ScoreHero` and `TopPerformers` from Lineup; title, call, advice, Starters, Bench, unscored line. Files: `web/src/app/(app)/lineup/page.tsx`, `web/src/components/lineup.tsx`.
+- [x] **L2 (P1)**: Volt call card with one display-type line per swap, a slot tag on each and the slot moves it needs under it (ADR-128), win chance change, Open Sleeper / Open ESPN link; "You're set" row; finished-week result line.
+- [x] **L3 (P1)**: hide swaps under 0.5 points (API or one shared helper, so Home's gauge and swap card use the same cutoff).
+- [x] **L4 (P1)**: refresh on return after Open Sleeper, "Checking Sleeper…" state, failure keeps the call with the shared banner.
+- [x] **L5 (P1)**: row states: live points with clock and lock, Final, verdict tags only on rows that change.
+- [x] **L6 (P1)**: the player sheet and number sheet (ADR-098, ADR-114), with the last 5 games chart (ADR-128; `recent_games` limit 4 → 5, then export OpenAPI and regenerate the client), on desktop in the right column opening on the top swap's player.
+- [x] **L7 (P2)**: unscored-rules line with its list; screen-reader labels for swaps; no live announcements.
 - Verify: unit tests per state, E2E at 390/360/320 px and 1280 px, axe in both themes.
 
 ### Unresolved Decisions
@@ -195,7 +214,7 @@ Shape review of the Matchup screen with `/plan-design-review`, 2026-12-17; the r
 ### Implementation Tasks (Matchup)
 - [x] **M1 (P1)**: the strip's grown mode on Matchup (avatars, names, records, big scores, proj lines, Volt split bar with the win chance or "Won by"), shrinking to the slim strip on scroll, pinned; no animation under reduced motion; remove `MatchupBoard`, `ScoreHero`, `MY_COLOR`/`OPP_COLOR`. Files: `web/src/components/shell/header.tsx`, `web/src/components/matchup.tsx`, `web/src/app/(app)/matchup/page.tsx`.
 - [x] **M2 (P1)**: tapping the strip opens Matchup on every screen (on Matchup: scroll to top), with its screen-reader label.
-- [x] **M3 (P1)**: mirrored plain head-to-head rows with the leader in bold and the other muted, live/Final/BYE states, each half opening the player sheet, one sentence per row for screen readers.
+- [x] **M3 (P1)**: mirrored plain head-to-head rows with the leader in bold and the other muted (all bold since ADR-149), live/Final/BYE states, each half opening the player sheet, one sentence per row for screen readers.
 - [x] **M4 (P1)**: the "needs 7.7 to win" line (one helper with unit tests for each wording: user only, opponent only, one each, two on one side, settled).
 - [x] **M5 (P1)**: API: both benches on each side of `MatchupOut`; folded Benches section. Then export OpenAPI and regenerate the client.
 - [x] **M6 (P1)**: API: list the week's matchups, and the matchup view for any pair in the league; Around the league rows; opening another matchup with "Back to my matchup"; desktop right column with the league list and the player sheet.
@@ -207,6 +226,7 @@ Shape review of the Matchup screen with `/plan-design-review`, 2026-12-17; the r
 None: every Matchup shape decision is made; they are recorded as ADRs in step 2.
 
 ## GSTACK REVIEW REPORT
+Written by the design-review tool for step 4 on 2026-12-17, before Matchup was built. Accuracy's review (2026-12-21) is in its [spec](../Specs/Accuracy-Screen.md).
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|

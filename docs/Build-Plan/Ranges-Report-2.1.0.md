@@ -1,5 +1,6 @@
 ---
-title: Ranges report (model 2.1.0)
+title: "Ranges report (model 2.1.0)"
+date: 2026-12-16
 tags: [p4, model, ranges]
 ---
 # Ranges report: model 2.1.0

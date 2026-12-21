@@ -5,18 +5,31 @@ tags: [index, build-plan]
 ---
 # Build Plan
 
-- [P1 Build Plan](P1-Build-Plan.md): step-by-step order for the Sleeper MVP, plus the verification checklist
-- [P2 Build Plan](P2-Build-Plan.md): waivers, trades, live game day, step by step, with its checklist
-- [P3 Build Plan](P3-Build-Plan.md): the ESPN adapter, step by step, with its checklist
-- [P4 Build Plan](P4-Build-Plan.md): a machine-learning projection model (predict the stats with XGBoost, then score them), step by step
-- [P6 Build Plan](P6-Build-Plan.md): UI/UX overhaul: brand, theme and layout first, then one loop per screen
-- [Backtest Report](Backtest-Report.md): walk-forward accuracy and range calibration of projection model v1 (generated)
-- [ML Training Report](ML-Training-Report.md): P4 step 5, each XGBoost target against a simple baseline, season by season 2022-2025 (generated)
-- [Missing Lines Check](Missing-Lines-Check.md): M-38, what a missing betting line does to model 2.0.0 and how close the estimate lands (generated)
-- [ML Evaluation Report](ML-Evaluation-Report.md): P4 step 7, the ML model against 1.0.0 in points on 2022-2025, with ADR-061's ship rule (generated)
+## Right now
+- [P6 Build Plan](P6-Build-Plan.md): the UI/UX overhaul, one loop per screen (**in progress**)
+- [Verification Gaps](Verification-Gaps.md): things built but not yet seen working, and what to check next
 - [Improvement Backlog](Improvement-Backlog.md): known gaps and deferred upgrades (model, UI, platform), with evidence and priority
+
+## Phase plans
+- [P1 Build Plan](P1-Build-Plan.md): the Sleeper MVP, plus the verification checklist (done; deploy moved to P8)
+- [P2 Build Plan](P2-Build-Plan.md): waivers, trades, live game day (done)
+- [P3 Build Plan](P3-Build-Plan.md): the ESPN adapter (merged; real-league checks still open)
+- [P4 Build Plan](P4-Build-Plan.md): the machine-learning projection model: predict the stats with XGBoost, then score them (done, 2.1.0 live)
+- [Phases outline](P2-P8-Outline.md): every phase from P2 to P8 in a few lines, and what must be decided first for P5, P7 and P8
 - [CI](CI.md): what the GitHub Actions workflow checks and how to run each check locally
-- [Verification Gaps](Verification-Gaps.md): things built but not yet seen working, and how to test each
-- [Later Phases Outline](P2-P8-Outline.md): what P3–P8 involve (ESPN, model, AI + strategy, UI/UX, Yahoo, deploy) and what must be decided first
+
+## Model reports (written by scripts, numbers never edited by hand)
+**The ones that decided something:**
+- [ML Evaluation Report](ML-Evaluation-Report.md): the machine-learning model against 1.0.0 in points on 2022-2025, with the ship rule
+- [Ship Report 2026](Ship-Report-2026.md): the one look at 2026 weeks 1-14 before 2.0.0 went live
+- [Ship Report K and DEF](Ship-Report-K-DEF.md): kickers and defenses, the last piece of 2.1.0
+- [ROS Evaluation Report](ROS-Evaluation-Report.md): rest-of-season projections against a plain average, by position
+
+**Supporting:**
+- [Ranges Report 2.1.0](Ranges-Report-2.1.0.md): do the 80% ranges hold 80%? The ranges in use today
+- [Ranges Report](Ranges-Report.md): the same for 2.0.0, replaced by the one above
+- [ML Training Report](ML-Training-Report.md): each predicted stat against a simple baseline, season by season
+- [Missing Lines Check](Missing-Lines-Check.md): what a missing betting line does and how close the estimate lands
+- [Backtest Report](Backtest-Report.md): the 1.0.0 method, now the fallback
 
 Up: [Home](../README.md)

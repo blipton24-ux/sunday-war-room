@@ -7,22 +7,27 @@ tags: [concept, devops, ci-cd]
 
 ## What it is
 - **CI (continuous integration):** every push to GitHub triggers a robot that runs **linters** (style and bug-pattern checks), **type checks** and **tests**. You see ✅ or ❌ on the change.
-- **CD (continuous deployment):** when a change passes and is merged to `main`, the robot **deploys** it to the live site.
+- **CD (continuous deployment, P8):** when a change passes and is merged to `main`, the robot **deploys** it to the live site.
 - **GitHub Actions:** GitHub's built-in robot (free for public repos). Steps are described in YAML files under `.github/workflows/`.
 
 ## Where it lives in the code
-### Sunday War Room's pipeline
+### No Huddle's pipeline
+Built today (`.github/workflows/ci.yml`, details in [CI](../Build-Plan/CI.md)):
 ```
-push / pull request
-  → lint (ruff, eslint) → type-check (mypy, tsc)
-  → unit + integration tests (pytest w/ Postgres service, Vitest)
-  → build Docker images → Playwright E2E against them
+push to main / pull request
+  → api:    lock check, ruff, mypy, API description check, pytest with real Postgres + Redis
+  → web:    eslint, tsc, generated-client check, Vitest
+  → images: both Docker images build
+  → e2e:    (after api and web) Playwright against the whole stack
+```
+Planned for P8 (`deploy.yml`):
+```
 merge to main (all green)
   → push images → alembic upgrade head → deploy to the host
 ```
 
 ### Branches and pull requests
-Work happens on a **branch**. A **pull request** (PR) proposes merging it into `main`, where CI runs and the change can be reviewed. `main` is protected: it only accepts changes with green checks.
+Work happens on a **branch**. A **pull request** (PR) proposes merging it into `main`, where CI runs and the change can be reviewed. The rule here is that `main` only takes changes with green checks. Today that is a habit, not a lock: GitHub's branch protection is not switched on (backlog P-35).
 
 ### Secrets
 API keys and passwords never go in the repo. They live in GitHub Actions secrets and the host's environment settings. `.env.example` lists the names with no values.

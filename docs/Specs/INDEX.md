@@ -5,24 +5,31 @@ tags: [index, spec]
 ---
 # Specs
 
-What Sunday War Room is and how it's put together. Read these before building.
+What No Huddle is and how it's put together. Read these before building.
 
+## The product
 - [Product Vision](Product-Vision.md): the one-line pitch, users, principles
-- [Features by Phase](Features-by-Phase.md): exactly what ships in P1–P8
-- [Architecture](Architecture.md): services, responsibilities, code layout, cross-cutting rules
-- [Data Model](Data-Model.md): tables, including the NFL data the model trains on
-- [API](API.md): initial `/api/v1` endpoints and conventions
-- [UI Screens](UI-Screens.md): screens, style, design system
-- [Design System](Design-System.md): P6 brand, tokens, layout and shared parts
-- [Home screen](Home-Screen.md): P6 Home, an attention list with three rings, across every league
-- [Waivers screen](Waivers-Screen.md): P6 Waivers, one call first, then lineup adds and bench upgrades
-- [Player sheet](Player-Sheet.md): P6 player sheet, team-color card, season grid, matchup tiles, usage
-- [Rankings screen](Rankings-Screen.md): P6 Rankings, a reference list of every player with owner filter and search
-- [Accuracy screen](Accuracy-Screen.md): P6 Accuracy, how close the projections were, then how the lineup calls did
-- [Lineup screen](Lineup-Screen.md): P6 Lineup, the call first, then the roster; open the platform and check back
-- [Matchup screen](Matchup-Screen.md): P6 Matchup, the strip grows into the scoreboard, mirrored head-to-head rows, Around the league
-- [Projection Model](Projection-Model.md): 1.0.0 method, the planned 2.0.0 machine-learning model, integrity rules, evaluation
-- [Non-Goals](Non-Goals.md): what Sunday War Room deliberately won't do
+- [Features by Phase](Features-by-Phase.md): what ships in P1-P8, and what is done
+- [Non-Goals](Non-Goals.md): what No Huddle deliberately won't do
 - [Open Questions](Open-Questions.md): undecided items and when they're needed
+
+## How it is built
+- [Architecture](Architecture.md): services, responsibilities, code layout, scheduled jobs, cross-cutting rules
+- [Data Model](Data-Model.md): every table, including the NFL data the model trains on
+- [API](API.md): the `/api/v1` endpoints and conventions
+- [Projection Model](Projection-Model.md): the live model (2.1.0), the 1.0.0 fallback, rest of season, integrity rules, evaluation
+
+## How it looks
+- [UI Screens](UI-Screens.md): the map of every screen, which ones P6 has redone and which still look old
+- [Design System](Design-System.md): brand, tokens, layout and shared parts
+
+## One spec per screen (P6)
+- [Home](Home-Screen.md): an attention list with gauges, across every league
+- [Lineup](Lineup-Screen.md): the call first, then the roster; open the platform and check back
+- [Matchup](Matchup-Screen.md): the strip grows into the scoreboard, mirrored head-to-head rows, Around the league
+- [Waivers](Waivers-Screen.md): one call first, then lineup adds and bench upgrades
+- [Rankings](Rankings-Screen.md): a reference list of every player with owner filter and search
+- [Player sheet](Player-Sheet.md): opened by tapping any player: projection, reasons, season grid, usage
+- [Accuracy](Accuracy-Screen.md): how close the projections were, then how the lineup calls did (decided, not built)
 
 Up: [Home](../README.md)

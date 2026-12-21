@@ -41,6 +41,9 @@ Other screenshots: [FAAB dark](../screenshots/p6-waivers-phone-faab-dark.png), [
 - This week with the player on a bye or out: he can't be the call for this week.
 
 ## Status
-Shaped and decided 2026-12-18 (ADR-140, ADR-141, ADR-142). Designed 2026-12-18 (ADR-143). Built 2026-12-18 (ADR-144): the endpoint, the call card, both lists and the button, with the Home lines rewritten as sentences. Reviewed and tested 2026-12-19. The player sheet was added 2026-12-19 after `p6-lineup` merged: a tap on the call card or a row opens it over the screen on a phone; on desktop the right column starts on the best add and follows the selected row. Next: Ship.
+- **Shaped, decided, designed and built** 2026-12-18 (ADR-140 to ADR-144); the player sheet followed 2026-12-19.
+- **Shipped** 2026-12-19 (PR #8), then polished the same day (PR #9, [ADR-145](../Decisions/ADR-145-P6-Polish-After-The-First-Screens.md)): opens on This Week, at most 3 rows a list, rank and value on each row, an Add button on every row.
+- **Changed 2026-12-20** (PR #11, open): when nobody improves the lineup, the best bench upgrade is the Best add ([ADR-153](../Decisions/ADR-153-P6-Best-Add-Falls-Back-To-Bench.md)).
+- **Not yet seen on a real league:** V-60 to V-62 and V-66 ([Verification Gaps](../Build-Plan/Verification-Gaps.md)).
 
 Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Design System](Design-System.md) · [ADR-047](../Decisions/ADR-047-Waivers-Value-Added.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

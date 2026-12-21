@@ -28,7 +28,7 @@ alembic/versions/
   0002_add_projections.py
   0003_add_injury_status.py
 ```
-Alembic records which migrations a database has already had and applies only the missing ones, **the same way on your laptop, in CI and in production**. In Sunday War Room, CD runs `alembic upgrade head` on deploy, so nobody ever edits the production database by hand.
+Alembic records which migrations a database has already had and applies only the missing ones, **the same way on your laptop, in CI and in production**. In No Huddle, CD runs `alembic upgrade head` on deploy, so nobody ever edits the production database by hand.
 
 ## Why we use it
 ### Lesson from the old project
