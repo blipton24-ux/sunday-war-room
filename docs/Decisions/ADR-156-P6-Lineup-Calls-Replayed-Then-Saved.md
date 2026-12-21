@@ -27,4 +27,7 @@ Advice that is not saved cannot be recovered, so saving is built first. A list a
 ## Trade-offs accepted
 Advice is saved only while the worker runs (backlog P-27: game days, on a laptop, until P8). The replay's points are what the swaps would have added, not what the manager gained.
 
+## Result
+Saving built 2026-12-21, before the screen: `lineup_calls` and `api/app/services/lineup_calls.py`, run after every league sync and game-day injury update, the only jobs that change the advice. A call the app no longer suggests is kept when the manager made it or a player in it has kicked off, and dropped when the app took it back. When the suggested player is started over someone the app never named, the call is dropped: whose place he took is not known. Not yet seen over a real week (V-70). Grading and the replay come with the screen.
+
 Related: [Accuracy screen](../Specs/Accuracy-Screen.md) · [ADR-155](ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-122](ADR-122-P6-Home-Build-Choices.md) · [Decisions index](INDEX.md)
