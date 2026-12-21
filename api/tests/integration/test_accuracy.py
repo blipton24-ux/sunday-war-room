@@ -20,10 +20,12 @@ from app.db.models import (
     ProjectionGrade,
 )
 from app.jobs.league_jobs import fill_in_past_weeks_job
+from app.model.ml.data import load_model_data
 from app.model.ml.train import METHOD_VERSION, train_all
 from app.services import past_weeks, trainings
 from app.services.grading import grade_finished
 from app.services.lineup_log import log_lineups
+from app.services.past_weeks import project_weeks as real_project_weeks
 from app.services.past_weeks import weeks_to_fill
 from app.services.projections import compute_projections
 from tests.conftest import auth_headers
@@ -86,6 +88,17 @@ async def test_before_the_first_graded_game_there_is_nothing_to_score(
     a = await accuracy(client, world)
     assert (a["week"], a["games_left"], a["guess"], a["in_range"]) == (None, 0, None, None)
     assert a["calls"]["calls"] == [] and a["season_over"] is False
+
+
+async def test_the_season_ends_with_the_leagues_own_last_week(
+    db: AsyncSession, client: httpx.AsyncClient, one_call: dict[str, Any]
+) -> None:
+    await finish_week(db, one_call, {})
+    assert (await accuracy(client, one_call))["season_over"] is False  # week 17 by default
+    league = one_call["league"]
+    league.season_rules = {"playoff_week_start": 8, "playoff_teams": 2}  # final: week 8
+    await db.commit()
+    assert (await accuracy(client, one_call))["season_over"] is True
 
 
 async def test_a_skipped_saved_call_is_graded_with_the_platforms_points(
@@ -227,6 +240,17 @@ async def test_a_missed_week_is_filled_in_once(
     a = await accuracy(client, a_past_week)
     assert (a["filling_in"], a["week"], a["rebuilt_weeks"]) == (False, 9, [9])
     assert await past_weeks.fill_in(db, league) == {"weeks": [], "rows": 0}
+
+
+async def test_a_week_with_no_player_games_yet_fills_nothing(
+    db: AsyncSession, a_past_week: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a_past_week["training"].status = "past_weeks"
+    await db.commit()
+    data = await load_model_data(db, [2025, 2026])
+    assert real_project_weeks(data, 2026, [], {}).empty  # no blocks: an empty frame, no error
+    monkeypatch.setattr(past_weeks, "project_weeks", lambda *_: pd.DataFrame())
+    assert await past_weeks.fill_in(db, a_past_week["league"]) == {"weeks": [], "rows": 0}
 
 
 async def test_a_training_that_saw_the_week_never_projects_it(

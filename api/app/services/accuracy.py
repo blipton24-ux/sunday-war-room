@@ -32,13 +32,13 @@ from app.db.models import (
 )
 from app.model.lineup import LineupPlayer
 from app.model.lineup_calls import LineupCall, replayed_calls, saved_calls
+from app.model.rest_of_season import last_fantasy_week
 from app.model.scoring import scoring_key
 from app.schemas import AccuracyCall, AccuracyCalls, AccuracyGuess, AccuracyOut
 from app.services.lineup_log import LoggedLineup, lineup_log
 from app.services.past_weeks import weeks_to_fill
 from app.services.versions import CURRENT_VERSION
 
-LAST_FANTASY_WEEK = 17
 KNOWN_OUT = ("Out", "Doubtful")  # the final injury report, published before the games
 
 
@@ -52,13 +52,19 @@ async def accuracy_view(db: AsyncSession, league: League, m: LeagueMembership) -
     calls = None
     if m.my_team_id is not None:
         calls = await _calls(db, league, m.my_team_id, week, version, games)
+    rules = league.season_rules or {}  # the league's own last week, not a fixed week 17
+    last = last_fantasy_week(
+        rules.get("playoff_week_start"),
+        rules.get("playoff_teams"),
+        rules.get("playoff_round", "one_week"),
+    )
     inside = [r["p10"] <= r["actual"] <= r["p90"] for r in rows]
     return AccuracyOut(
         league_id=league.id,
         model_version=version,
         week=week or None,
         games_left=left[week],
-        season_over=week >= LAST_FANTASY_WEEK and not left[LAST_FANTASY_WEEK],
+        season_over=week >= last and not left[last],
         filling_in=bool(await weeks_to_fill(db, league)),
         rebuilt_weeks=sorted({r["week"] for r in rows if r["source"] == "backtest"}),
         calls=calls,

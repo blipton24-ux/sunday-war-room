@@ -126,6 +126,7 @@ export function useTeams(leagueId: number | null) {
 
 /** While a game in the matchup is live, re-fetch every 45 s (ADR-045); otherwise never. */
 export const LIVE_REFETCH_MS = 45_000;
+const FILL_IN_REFETCH_MS = 20_000;
 
 /** The user's matchup, or with `teamId` any pair in the league seen from that team (ADR-132). */
 export function useMatchup(leagueId: number | null, week: number | null, teamId: number | null = null) {
@@ -188,6 +189,9 @@ export function useAccuracy(leagueId: number | null) {
           params: { path: { league_id: leagueId! } },
         }),
       ),
+    // past weeks fill in as a separate job after a league connects: look again until they're in
+    refetchInterval: (q) => (q.state.data?.filling_in ? FILL_IN_REFETCH_MS : false),
+    refetchIntervalInBackground: false,
   });
 }
 

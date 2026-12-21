@@ -99,6 +99,9 @@ async def fill_in(db: AsyncSession, league: League) -> dict[str, Any]:
     frame = await asyncio.to_thread(
         project_weeks, data, league.season, blocks, league.scoring_rules
     )
+    if frame.empty:
+        log.warning("past_weeks_nothing_to_fill", league_id=league.id, weeks=sorted(todo))
+        return {"weeks": [], "rows": 0}
     key = league.scoring_key or scoring_key(league.scoring_rules)
     stored = await store_rows(db, frame, league.season, key, league.scoring_rules)
     await db.commit()
@@ -134,6 +137,8 @@ def project_weeks(
             if not rows.empty:
                 points = project_team(models, rows, rules)["points"].to_numpy()
                 parts.append(rows[keys].assign(proj=points, p_play=1.0, expected=points))
+    if not parts:  # no player-games for these weeks yet (stats only partly loaded)
+        return pd.DataFrame(columns=[*keys, "proj", "p_play", "expected"])
     return pd.concat(parts, ignore_index=True)
 
 
