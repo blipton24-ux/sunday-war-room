@@ -14,9 +14,9 @@ A fantasy manager on a phone first: Sunday morning, during games, and midweek. D
 ## Behaviour
 ### On every screen
 - **Score strip** on top: both scores, LIVE / PROJ / FINAL and the win chance. Tapping it opens Matchup ([ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-130](../Decisions/ADR-130-P6-Tapping-The-Strip-Opens-Matchup.md)).
-- **Phone:** four tabs: Home, Lineup, Matchup, More. More holds Rankings, Waivers, Trades, Accuracy, Settings and the league switcher. Chat joins in P5 ([ADR-097](../Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Pull down to refresh.
+- **Phone:** four tabs: Home, Lineup, Matchup, More. More holds Rankings, Waivers, Trades, Accuracy, Settings and the league switcher. Chat joins in P5 ([ADR-097](../Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Pulling down re-reads the latest saved numbers; Refresh league in More fetches new ones from Sleeper or ESPN.
 - **Desktop:** a left sidebar with every football screen; Settings is in the league menu ([ADR-117](../Decisions/ADR-117-P6-Settings-In-League-Menu.md)); the player sheet opens in the right column ([ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
-- **Tapping a player** opens the [player sheet](Player-Sheet.md).
+- **Tapping a player** on Lineup, Matchup, Waivers or Rankings opens the [player sheet](Player-Sheet.md).
 - **Loading, empty, error, stale and offline** look the same everywhere ([ADR-099](../Decisions/ADR-099-P6-Shared-Screen-States.md), [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md)).
 - **An ESPN league whose sign-in expired** shows "Reconnect ESPN" instead of its data.
 
@@ -39,7 +39,7 @@ They already have the new colors, fonts and shell from step 1; their layouts dat
 
 **Trades (P2):** the league's trade rules in the title (this-season value only for dynasty and keeper leagues, trade deadline). "Ideas for you" with a slider for how much the other team may lose (0-3 points a week, default 1), each idea showing what I give and get and both teams' change a week, with "Open in the analyzer". The analyzer: pick any two teams and the players each gives; the result shows each team's change a week, best lineup before and after, and who has to be dropped ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)).
 
-**Accuracy (P1):** past weeks, frozen projections against actual results, by week and position, with backtest weeks labelled.
+**Accuracy (P1):** how projections are frozen and graded, then three numbers (typical miss, share inside the 80% range, lean high or low), then tables by position and by week, with backtest weeks labelled.
 
 **Settings:** connected platforms, leagues, theme (match my phone, light, dark), install, sign out, delete account; for the app's owner, a model preview switch that shows only while a model runs in shadow ([ADR-081](../Decisions/ADR-081-P4-Going-Live-In-Shadow-Mode.md)).
 

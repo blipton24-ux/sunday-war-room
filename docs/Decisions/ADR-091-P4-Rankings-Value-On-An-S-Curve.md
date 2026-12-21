@@ -7,10 +7,10 @@ status: accepted
 # ADR-091: The Rankings value on an S-curve whose middle sits above the last starter
 
 ## Context
-[ADR-090](ADR-090-P4-Rankings-Screen.md) put the rest-of-season value on a log curve where every player at or below the last starter is 0. In Rehe, week 15, that gave 651 of 752 players a value of 0, so a bench player one point a week below the last starter (Keenan Allen, -1.1) looked the same as a third-string tight end (John Bates, -8.0).
+[ADR-090](ADR-090-P4-Rankings-Screen.md) put the rest-of-season value on a log curve where every player at or below the last starter is 0. In one of the owner's ESPN leagues, week 15, that gave 651 of 752 players a value of 0, so a bench player one point a week below the last starter (Keenan Allen, -1.1) looked the same as a third-string tight end (John Bates, -8.0).
 
 ## Options considered
-**The same example:** Rehe, week 15, half PPR; the best edge over the last starter is Jahmyr Gibbs's +11.7 points a week.
+**The same example:** that league, week 15, half PPR; the best edge over the last starter is Jahmyr Gibbs's +11.7 points a week.
 
 | Player (edge / week) | Log (ADR-090) | S, middle at the last starter | **S, middle a quarter of the best edge above** | Cubic |
 |---|---|---|---|---|

@@ -12,18 +12,18 @@ Lineup answers "who should I start this week?" for one league: it leads with the
 A manager on Sunday morning before kickoff, arriving from Home's "Fix my lineup" button wanting the full list of changes; the same manager glancing at the rows during the 1 pm and 4 pm games; and on a weekday, looking back at a finished week with the week switcher.
 
 ## Behaviour
-- **Order**: title with the week switcher (no league name since ADR-145; the shell's score strip shows the score; no score card on the page), then the call, then Starters, then Bench, then the unscored-rules line. No Top performers shelf: who is having a big day belongs on Matchup.
-- **The call** (when at least one swap gains 0.5 points or more): the Volt call card, one line per swap in display type, "Start **Harris**, sit ~~Allen~~ **+28.3**", thin dividers between swaps, the win chance change ("54% → 61%") and an **Open Sleeper** (or **Open ESPN**) button that opens the user's team on the platform.
+- **Order**: title with the week switcher (the league name is not repeated, ADR-145, and the score is in the strip above), then the call, then Starters, then Bench, then the unscored-rules line. No Top performers shelf: who is having a big day belongs on Matchup.
+- **The call** (when at least one swap gains 0.5 points or more): the Volt call card, one line per swap in display type, "Start **Harris**, sit ~~Allen~~ **+28.3**", with the reason under it ("Allen is on bye", or both projections), thin dividers between swaps, the total gain at the top, the win chance change ("Win chance 54% → 61%") and an **Open Sleeper** (or **Open ESPN**) button that opens the user's team on the platform.
 - **Swaps under 0.5 points are not shown** (backlog U-18): a +0.05 swap such as Shakir for Coker is noise against a range of ±8 points. If only such swaps remain, the lineup counts as set.
-- **Checking after the change**: when the user comes back to the app after tapping Open Sleeper, Lineup starts a league refresh by itself; the call card shows "Checking Sleeper…" until it finishes, then shows the new result ("You're set", or the swaps still to make). Only after that button; otherwise the hourly sync and pull-to-refresh apply.
-- **You're set** (one line since ADR-145; no swap of 0.5 points or more): a plain row, no Volt, with a green check: "You're set: your best lineup is in. Projected 118.2 · win chance 61%".
-- **Advice under the call**: each Questionable plan (ADR-082) as a plain row with an amber CLOSE tag: "Hockenson Q · 70%: if he's out, swap in Kincaid before 11:30 AM". Shown with the call or with "You're set".
-- **Starters and Bench**: the shared player row (avatar with position tag, name, team chip and game, number). Only rows that change get a verdict tag: SIT on the starter the call benches, START on the bench player it starts, CLOSE on a Questionable starter; other rows have no tag.
-- **A game in progress** (backlog U-04): the row's number is points so far in bold with the game clock under it ("14.2 · 3rd 4:12"), the projection small and muted ("proj 16.1"), and a lock icon: he can't be moved and is in no swap. **Final**: "Final 21.4" with the projection muted.
-- **A finished week** (every game final): the top shows one plain line, "Final: you scored 152.4 (projected 141.0) · Won 152–84"; rows show final points; no call.
+- **Checking after the change**: when the user comes back to the app after tapping Open Sleeper, Lineup starts a league refresh by itself; the call card shows "Checking Sleeper…" until it finishes, then shows the new result ("You're set", or the swaps still to make). Only after that button; otherwise the hourly sync applies, or Refresh league in the menu (pulling down only re-reads what the app already has).
+- **You're set** (no swap of 0.5 points or more): a plain row, no Volt, with a green check and one short line: "118.2 projected, 61% to win". Once games have started: "Nothing left to change. 3 starters still to play."
+- **Advice under the call**: each Questionable plan (ADR-082) as a plain row: "Hockenson is questionable" and what to do about it, with an amber CLOSE tag when the choice is to start him. Shown with the call or with "You're set".
+- **Starters and Bench**: the shared player row (avatar with position tag, name, team chip and game, number). Only rows that change get a verdict tag: SIT on the starter the call benches, START on the bench player it starts, CLOSE on a Questionable starter; a starter who only changes slot gets a muted "TO WR"; other rows have no tag. Beside "Starters": "proj 102.6" before kickoff, "45.5 so far" during, the total once all are final.
+- **A game in progress** (backlog U-04): the row's number is points so far in bold with "proj 16.1" small under it; the game clock sits beside his opponent ("vs CHI, 3rd 4:12") with a lock icon: he can't be moved and is in no swap. Points update every 45 seconds. **Final**: his score in Volt, the projection under it, and "vs CHI, Final".
+- **A finished week** (every game final): the top shows one plain row with a WON, LOST or TIED tag: "Final: you scored 152.4", "Projected 141.0, Won 152–84". Rows show final points; no call. A stored score far from what the finished rows add up to is replaced by the rows' total (backlog P-33).
 - **Tapping a player** opens the shared player sheet (ADR-098), built in this step: range bar, reasons, his season, news and the "what this number means" lines (ADR-114). Its own spec: [Player sheet](Player-Sheet.md). (The first version had a last-5-games chart; the 18-week season grid replaced it, ADR-150 and ADR-152.)
 - **Unscored rules** (backlog U-03): one muted line under Bench, "Not counted: 2 of your league's scoring rules", tapping it lists them. Hidden when every rule is scored.
-- **Screen readers**: each swap reads "Start Tre' Harris, sit Josh Allen, gains 28.3 points"; live points are not announced on every change, only when the row is focused.
+- **Screen readers**: each swap reads "FLEX: start Tre' Harris, sit Josh Allen, gains 28.3 points."; live points are not announced on every change, only when the row is focused.
 
 ## Design
 Approved 2026-12-17 ([ADR-128](../Decisions/ADR-128-P6-Lineup-Design.md); mockup `mockups/p6-lineup-final.html`, first round with three call looks in `mockups/p6-lineup.html`).
@@ -31,7 +31,7 @@ Approved 2026-12-17 ([ADR-128](../Decisions/ADR-128-P6-Lineup-Design.md); mockup
 - **The call**: V1, one display-type line per swap with an outlined slot tag first ("FLEX Start Vaki, sit ~~McConkey~~ +13.3"), the reason under it, and any slot move the swap needs inside the card under it ("↳ Move Harris from FLEX to WR"). The moved starter's row carries a muted "TO WR" tag.
 - **Phone, Sunday**: the call → Questionable advice → Starters → Bench → unscored line. After Open Sleeper: "Checking Sleeper…", then "You're set".
 - **An empty starting spot**: a row in its slot reading "Nobody in this spot" with a dashed circle and the slot tag; nothing to open ([ADR-154](../Decisions/ADR-154-P6-Empty-Spots-And-Live-Season-Square.md)).
-- **Desktop**: main column as on the phone; the right column opens on the sheet of the player the call starts (Vaki).
+- **Desktop**: main column as on the phone; the right column opens on the sheet of the player the call starts (Vaki), or the first starter when set. The two columns scroll on their own under a title that stays put.
 
 ![Lineup, phone, Sunday, light](../screenshots/p6-lineup-phone-sunday-light.png)
 ![Lineup, phone, Sunday, dark](../screenshots/p6-lineup-phone-sunday-dark.png)
@@ -41,7 +41,7 @@ Other screenshots: [You're set](../screenshots/p6-lineup-phone-set-light.png), [
 
 **Design check** (`apple-design`, measured in the browser, 2026-12-17): every text pair on the Volt card passes (reason line 6.5:1, struck name 4.7:1, button 14.1:1); fixed in the mockup: week arrows widened from 32 to 44 px, the dimmed lines while checking raised from 2.9:1 to 4.7:1, the range band given a `brand-ink` edge (Volt on the light track was 1.2:1, under the 3:1 for graphics), and a Close button on the player sheet besides swipe-down (VoiceOver). Left for the owner: the avatar position tag (8 px) and team chip (9.9 px) are under the 11 pt minimum (backlog U-24).
 
-Agreed in the shape review, 2026-12-17:
+The first sketch, from the shape review of 2026-12-17 (kept as history: the league name has since gone):
 
 ```
 PHONE (390 px)                         DESKTOP (≥ 1024 px)
@@ -71,9 +71,9 @@ PHONE (390 px)                         DESKTOP (≥ 1024 px)
 - A Questionable starter with no bench player still unlocked at his status time (jammed): the advice row says the choice is made now and why (ADR-082).
 - A starter on bye or Out: a large gain, shown in the call like any swap.
 - The refresh after Open Sleeper fails: the call stays as it was with the shared "Couldn't update" banner and Retry.
-- The platform link can't be built (missing team id): the button is left out and the card says "Make the change in Sleeper".
+- The platform link can't be built (missing team id): the button is left out; with no win chance to show either, the card says "Make the change in your fantasy app".
 - A league needing reconnect (expired ESPN cookies): the shared Reconnect state instead of the call.
-- IR and taxi players: listed after Bench as today, never in swaps.
+- IR and taxi players: listed under Bench with their own slot tag, never in swaps.
 
 ## Status
 - **Shaped and decided** 2026-12-17 (15 owner decisions, ADR-123 to ADR-127). **Designed** 2026-12-17 (ADR-128).

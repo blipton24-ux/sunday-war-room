@@ -49,7 +49,7 @@ What the worker does on its own (`api/app/worker.py`). Times are UTC unless note
 
 | Job | When | What it does |
 |---|---|---|
-| `sync_all_leagues` | Hourly, at :05 | Leagues from Sleeper and ESPN, then projections |
+| `sync_all_leagues` | Hourly, at :05 | Leagues from Sleeper and ESPN, then projections, then a snapshot of each followed lineup and its calls ([ADR-156](../Decisions/ADR-156-P6-Lineup-Calls-Replayed-Then-Saved.md)) |
 | `live_update_job` | Every minute | Scores and clocks; returns at once unless a game is near or live |
 | `late_injury_job` | Every 15 minutes | ESPN's inactives for teams kicking off soon ([ADR-074](../Decisions/ADR-074-P4-Late-Injuries-ESPN-Feed-And-Sunday-Sleeper-Fetch.md)) |
 | `news_job` | Every 3 hours, at :40 | Player notes, archived ([ADR-083](../Decisions/ADR-083-P4-Player-News-For-Every-Player-Archived.md)) |
@@ -75,7 +75,7 @@ api/app/
   model/ml/            feature tables, XGBoost training, stats-then-score projection,
                        kickers and defenses (team.py), explanations, rest of season
   services/            orchestration: sync, projections, trainings, model gate, news, live,
-                       and one per screen (home, views, player_sheet, waivers, trades, rankings)
+                       and one per screen (home, views, player_sheet, waivers, trades, rankings), lineup_log (the saved calls)
   routers/             HTTP endpoints, thin
   jobs/                ARQ job functions calling services
   scripts/             backtests and evaluations, trainings, catch-up, OpenAPI export, key rotation

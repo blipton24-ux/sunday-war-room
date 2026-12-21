@@ -25,7 +25,7 @@ The kicker and defense models against 1.0.0, walk-forward on the test seasons 20
 | **Test seasons** | 864 | 3.935 | 3.666 | -0.269 | -0.392 to -0.143 | better |
 | **2026** | 168 | 4.033 | 3.668 | -0.365 | -0.703 to -0.019 | better |
 
-#### Tamarack Way (espn): passes
+#### ESPN league A: passes
 
 | Seasons | Games | 1.0.0 miss | 2.x miss | Change | 95% interval | Result |
 |---|---|---|---|---|---|---|
@@ -36,7 +36,7 @@ The kicker and defense models against 1.0.0, walk-forward on the test seasons 20
 | **Test seasons** | 864 | 3.892 | 3.618 | -0.274 | -0.392 to -0.154 | better |
 | **2026** | 168 | 3.946 | 3.592 | -0.354 | -0.704 to +0.004 | noise |
 
-#### Dynasty1 (sleeper): passes
+#### Sleeper dynasty league: passes
 
 | Seasons | Games | 1.0.0 miss | 2.x miss | Change | 95% interval | Result |
 |---|---|---|---|---|---|---|
@@ -47,7 +47,7 @@ The kicker and defense models against 1.0.0, walk-forward on the test seasons 20
 | **Test seasons** | 864 | 3.935 | 3.666 | -0.269 | -0.392 to -0.143 | better |
 | **2026** | 168 | 4.033 | 3.668 | -0.365 | -0.703 to -0.019 | better |
 
-#### Rehe  (espn): passes
+#### ESPN league B: passes
 
 | Seasons | Games | 1.0.0 miss | 2.x miss | Change | 95% interval | Result |
 |---|---|---|---|---|---|---|
@@ -70,7 +70,7 @@ The kicker and defense models against 1.0.0, walk-forward on the test seasons 20
 | **Test seasons** | 864 | 4.630 | 4.209 | -0.421 | -0.534 to -0.305 | better |
 | **2026** | 168 | 4.709 | 4.334 | -0.375 | -0.569 to -0.174 | better |
 
-#### Tamarack Way (espn): passes
+#### ESPN league A: passes
 
 | Seasons | Games | 1.0.0 miss | 2.x miss | Change | 95% interval | Result |
 |---|---|---|---|---|---|---|
@@ -81,7 +81,7 @@ The kicker and defense models against 1.0.0, walk-forward on the test seasons 20
 | **Test seasons** | 864 | 4.913 | 4.573 | -0.340 | -0.489 to -0.202 | better |
 | **2026** | 168 | 4.797 | 4.349 | -0.449 | -0.642 to -0.244 | better |
 
-#### Dynasty1 (sleeper): passes
+#### Sleeper dynasty league: passes
 
 | Seasons | Games | 1.0.0 miss | 2.x miss | Change | 95% interval | Result |
 |---|---|---|---|---|---|---|
@@ -92,7 +92,7 @@ The kicker and defense models against 1.0.0, walk-forward on the test seasons 20
 | **Test seasons** | 864 | 4.944 | 4.530 | -0.414 | -0.527 to -0.298 | better |
 | **2026** | 168 | 4.946 | 4.574 | -0.371 | -0.602 to -0.154 | better |
 
-#### Rehe  (espn): passes
+#### ESPN league B: passes
 
 | Seasons | Games | 1.0.0 miss | 2.x miss | Change | 95% interval | Result |
 |---|---|---|---|---|---|---|
