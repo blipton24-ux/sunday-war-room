@@ -464,7 +464,7 @@ function SeasonSection({
             )}
           >
             <small className={cn("block text-[0.7rem] leading-tight", c.current ? "font-extrabold" : "font-semibold")}>
-              {c.current ? "Now" : `Wk ${c.week}`}
+              Wk {c.week}
             </small>
             {c.opponent && (
               <span className="block font-display text-[0.7rem] font-extrabold leading-tight">{c.opponent}</span>
