@@ -10,7 +10,7 @@ The source of truth for every decision, spec and explanation behind No Huddle (f
 
 **Status (2026-12-21):**
 - **Built and merged into `main`:** P1-P4 (Sleeper, waivers and trades, live game day, ESPN, and a machine-learning projection model, 2.1.0, for every position).
-- **In progress: P6, the UI/UX overhaul**, phone-first, before P5 ([ADR-095](Decisions/ADR-095-P6-UI-Before-P5.md)). Merged: the brand and shell, Home, Lineup, Matchup, Waivers. In open PR #11: Rankings and the redesigned player sheet. Now: Accuracy, decided and waiting for its design. Left: Trades (waiting on what it should do), Settings, sign-in and onboarding ([P6 Build Plan](Build-Plan/P6-Build-Plan.md)).
+- **In progress: P6, the UI/UX overhaul**, phone-first, before P5 ([ADR-095](Decisions/ADR-095-P6-UI-Before-P5.md)). Merged: the brand and shell, Home, Lineup, Matchup, Waivers, Rankings and the player sheet. Now: Accuracy, decided and waiting for its design; saving the lineup calls it will grade is in open PR #12. Left: Trades (waiting on what it should do), Settings, sign-in and onboarding ([P6 Build Plan](Build-Plan/P6-Build-Plan.md)).
 - **After that:** P5 AI assistant + strategy tendencies, P7 Yahoo, P8 deploy + push alerts. Nothing is deployed yet; the app runs locally.
 
 All work follows [the loop](Process.md) ([ADR-094](Decisions/ADR-094-One-Loop-Process-And-Note-Templates.md)).

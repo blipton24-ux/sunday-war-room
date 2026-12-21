@@ -41,6 +41,6 @@ Approved 2026-12-20 ([ADR-151](../Decisions/ADR-151-P6-Rankings-Design.md); mock
 - **Shaped and decided** 2026-12-20 (ADR-146 to ADR-148), **designed** (ADR-151) and **built** the same day: `web/src/app/(app)/rankings/page.tsx`, `web/src/lib/rankings.ts`, `web/e2e/rankings.spec.ts`.
 - **Reviewed and tested** 2026-12-20: filters and search survive the horizon switch; rows with no value no longer split a tier. 137 end-to-end and 243 web unit tests pass; seen at 390 and 1280 px in both themes.
 - **Changed after the owner used it:** This week shows points scored or projected in one right-most column.
-- **In open PR #11** (`p6-rankings`), not merged yet.
+- **Shipped** 2026-12-21 (PR #11, merged into `main`).
 
 Related: [UI Screens](UI-Screens.md) · [Waivers screen](Waivers-Screen.md) · [ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md) · [ADR-091](../Decisions/ADR-091-P4-Rankings-Value-On-An-S-Curve.md) · [ADR-151](../Decisions/ADR-151-P6-Rankings-Design.md) · [ADR-152](../Decisions/ADR-152-P6-Season-Grid-And-Value-Tiers.md) · [Player sheet](Player-Sheet.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

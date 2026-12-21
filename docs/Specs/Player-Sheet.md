@@ -37,6 +37,6 @@ Approved 2026-12-20 after two rounds ([ADR-150](../Decisions/ADR-150-P6-Player-S
 - **Redesigned and rebuilt** 2026-12-20 (ADR-150): the player endpoint returns `season` (`api/app/services/player_sheet.py`); the sheet draws the card, season grid and usage (`web/src/components/player/player-sheet.tsx`, `web/src/lib/player-season.ts`).
 - **Reviewed** 2026-12-20: his games are found by id, and weeks whose stats aren't loaded are left out instead of shown as missed.
 - **Changed after the owner used it:** one 18-week Season grid instead of two parts (ADR-152), live points (ADR-153), this week's square turning live, no best-week ring (ADR-154).
-- **In open PR #11** (`p6-rankings`), not merged yet. **Not yet seen on a real league:** V-67, V-68 ([Verification Gaps](../Build-Plan/Verification-Gaps.md)).
+- **Shipped** 2026-12-21 (PR #11, merged into `main`). **Not yet seen on a real league:** V-67, V-68 ([Verification Gaps](../Build-Plan/Verification-Gaps.md)).
 
 Related: [ADR-098](../Decisions/ADR-098-P6-Player-Sheet.md) · [ADR-127](../Decisions/ADR-127-P6-Player-Sheet-Built-With-Lineup.md) · [ADR-150](../Decisions/ADR-150-P6-Player-Sheet-Design.md) · [ADR-152](../Decisions/ADR-152-P6-Season-Grid-And-Value-Tiers.md) · [ADR-154](../Decisions/ADR-154-P6-Empty-Spots-And-Live-Season-Square.md) · [Rankings screen](Rankings-Screen.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

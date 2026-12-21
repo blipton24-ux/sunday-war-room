@@ -53,9 +53,9 @@ A full design pass over every screen, button and the theme, phone-first so a sto
 | [Lineup](Lineup-Screen.md) | The swaps to make first, a button to the platform, a check on return | Merged 2026-12-19 |
 | [Matchup](Matchup-Screen.md) | A live box score that shrinks as you scroll; every other matchup in the league | Merged 2026-12-19 |
 | [Waivers](Waivers-Screen.md) | One best add, then lineup and bench upgrades with who to drop | Merged 2026-12-19 |
-| [Rankings](Rankings-Screen.md) | One list with tiers, an owner filter and search | Built, open PR #11 |
-| [Player sheet](Player-Sheet.md) | Tap any player: projection, reasons, 18-week season grid, usage | First version merged; redesign in open PR #11 |
-| [Accuracy](Accuracy-Screen.md) | How close the projections were, then how the lineup calls did | Decided; design next. Calls already being saved |
+| [Rankings](Rankings-Screen.md) | One list with tiers, an owner filter and search | Merged 2026-12-21 |
+| [Player sheet](Player-Sheet.md) | Tap any player: projection, reasons, 18-week season grid, usage | Merged 2026-12-21 |
+| [Accuracy](Accuracy-Screen.md) | How close the projections were, then how the lineup calls did | Decided; design next. Saving the calls is in open PR #12 |
 | Trades | To be decided | Deferred by the owner ([Open Questions](Open-Questions.md) #14) |
 | Settings, sign-in, onboarding | Restyled to match | Not started |
 | Playoff chances | A season simulation behind Home's third gauge ([ADR-120](../Decisions/ADR-120-P6-Home-Rings.md)) | Not started |
@@ -70,6 +70,6 @@ Push alerts (starter ruled OUT, close matchup late, big swing; needs a real HTTP
 paid tier (Stripe) ([ADR-011](../Decisions/ADR-011-Monetization.md)) · AWS + Terraform migration ([ADR-022](../Decisions/ADR-022-Hosting-Container-Platform.md)).
 
 ## Status
-2026-12-21: P1-P4 built and merged into `main`. P6 in progress: the shell and four screens merged, Rankings and the player sheet in an open PR, Accuracy next. P5, P7 and P8 not started. Nothing is deployed yet.
+2026-12-21: P1-P4 built and merged into `main`. P6 in progress: the shell, five screens and the player sheet merged, Accuracy next. P5, P7 and P8 not started. Nothing is deployed yet.
 
 Related: [Product Vision](Product-Vision.md) · [P1 Build Plan](../Build-Plan/P1-Build-Plan.md) · [Later Phases Outline](../Build-Plan/P2-P8-Outline.md)

@@ -27,8 +27,8 @@ A fantasy manager on a phone first: Sunday morning, during games, and midweek. D
 | Lineup | Who should I start this week? | [Lineup](Lineup-Screen.md) | Merged |
 | Matchup | Am I winning, and who is doing it? | [Matchup](Matchup-Screen.md) | Merged |
 | Waivers | Who should I pick up, and who do I let go? | [Waivers](Waivers-Screen.md) | Merged |
-| Rankings | How good is he compared with everyone in my league? | [Rankings](Rankings-Screen.md) | In open PR #11 |
-| Player sheet | What do I need to know about this player? | [Player sheet](Player-Sheet.md) | Redesign in open PR #11 |
+| Rankings | How good is he compared with everyone in my league? | [Rankings](Rankings-Screen.md) | Merged |
+| Player sheet | What do I need to know about this player? | [Player sheet](Player-Sheet.md) | Merged |
 | Accuracy | Can I trust these numbers? | [Accuracy](Accuracy-Screen.md) | Decided, not designed; the old screen is live |
 | Trades | Is this trade good for me? | None yet; below | Old layout, deferred |
 | Settings | My leagues, platforms, theme and account | None yet; below | Old layout |

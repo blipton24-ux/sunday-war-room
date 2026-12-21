@@ -43,7 +43,7 @@ Other screenshots: [FAAB dark](../screenshots/p6-waivers-phone-faab-dark.png), [
 ## Status
 - **Shaped, decided, designed and built** 2026-12-18 (ADR-140 to ADR-144); the player sheet followed 2026-12-19.
 - **Shipped** 2026-12-19 (PR #8), then polished the same day (PR #9, [ADR-145](../Decisions/ADR-145-P6-Polish-After-The-First-Screens.md)): opens on This Week, at most 3 rows a list, rank and value on each row, an Add button on every row.
-- **Changed 2026-12-20** (PR #11, open): when nobody improves the lineup, the best bench upgrade is the Best add ([ADR-153](../Decisions/ADR-153-P6-Best-Add-Falls-Back-To-Bench.md)).
+- **Changed 2026-12-20** (PR #11, merged 2026-12-21): when nobody improves the lineup, the best bench upgrade is the Best add ([ADR-153](../Decisions/ADR-153-P6-Best-Add-Falls-Back-To-Bench.md)).
 - **Not yet seen on a real league:** V-60 to V-62 and V-66 ([Verification Gaps](../Build-Plan/Verification-Gaps.md)).
 
 Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Design System](Design-System.md) · [ADR-047](../Decisions/ADR-047-Waivers-Value-Added.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

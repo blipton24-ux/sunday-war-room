@@ -32,7 +32,7 @@ Merged 2026-12-17, model 2.1.0 live: [P4 Build Plan](P4-Build-Plan.md) ([ADR-060
 
 ## P6 — UI/UX overhaul (in progress)
 Plan and progress: [P6 Build Plan](P6-Build-Plan.md). Runs before P5, phone-first; every screen goes through [the loop](../Process.md) and gets its own spec ([UI Screens](../Specs/UI-Screens.md)).
-- **Done:** the No Huddle brand, theme and shell ([Design System](../Specs/Design-System.md)), Home, Lineup, Matchup, Waivers. Rankings and the player sheet are in an open PR.
+- **Done:** the No Huddle brand, theme and shell ([Design System](../Specs/Design-System.md)), Home, Lineup, Matchup, Waivers, Rankings and the player sheet.
 - **Now:** Accuracy. **Left:** Trades (deferred), Settings, sign-in and onboarding, the playoff simulation.
 - Accessibility stays at WCAG 2.1 AA ([ADR-041](../Decisions/ADR-041-Accessibility-Standard.md)); end-to-end tests are updated with each screen.
 
