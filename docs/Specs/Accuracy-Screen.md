@@ -22,8 +22,8 @@ A manager after a week is final, checking how close the projections were before 
 - **Before any week is graded** (owner, 2026-12-21; U-02): a short message saying when the first grades appear, plus the 2022-2025 test result, average miss 5.5 points against 6.0 for a season-average guess ([ML Evaluation Report](../Build-Plan/ML-Evaluation-Report.md)), with a line saying what it covers: startable players, half PPR, no kickers or defenses, games cut short by injury left out.
 - **Past weeks fill in when a league connects** (owner, 2026-12-21), so someone who joins mid-season sees a record. Today this is a script run by hand (`python -m app.scripts.look_2026 --backfill`). Training does not depend on the league, only the last step (stats to points) does, so the walk-forward models can be trained once, saved, and reused for each new league's scoring. Leagues with the same scoring already share projections.
 
-### Still to decide
-- Whether filling in past weeks is built with this screen or as its own piece of work.
+### Build order
+One piece of work, shipped together (owner, 2026-12-21): (1) save the advice, first because an unsaved week cannot be recovered; (2) count the same players every week; (3) fill in past weeks on connect; (4) the screen.
 
 ## Design
 To come in loop step 3.
