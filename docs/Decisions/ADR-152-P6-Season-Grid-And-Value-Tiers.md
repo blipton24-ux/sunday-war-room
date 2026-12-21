@@ -21,7 +21,7 @@ Tier rule (asked 2026-12-20):
 ## Decision
 - **Season grid:** the sheet shows one Season section of 18 squares, 3 rows of 6, every NFL regular-season week.
   - Played weeks show the opponent and his points in his team's color (darker for a bigger game, best week ringed; ring dropped in [ADR-154](ADR-154-P6-Empty-Spots-And-Live-Season-Square.md)).
-  - This week and later show the opponent and his projection, tinted Easy, Fair or Tough with the word. This week reads "Now" and is outlined.
+  - This week and later show the opponent and his projection, tinted Easy, Fair or Tough with the word. This week is outlined (it read "Now" until [ADR-154](ADR-154-P6-Empty-Spots-And-Live-Season-Square.md); now its week number, like the rest).
   - A bye says Bye, a missed game says Out. Weeks before his first game or not loaded yet stay empty.
   - The separate Coming up section is gone, and the API returns every remaining week through 18.
 - **Tiers:** 10-point value bands, so a value always means the same tier in every league and every week.

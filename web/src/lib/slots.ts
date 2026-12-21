@@ -3,6 +3,9 @@ import type { Schemas } from "@/lib/api/client";
 
 type Line = Schemas["PlayerLine"];
 
+/** What an empty starting spot says. */
+export const EMPTY_SPOT = "Nobody in this spot";
+
 export interface SlotRow {
   slot: string;
   /** null: the spot is empty on this team's roster. */

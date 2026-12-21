@@ -212,7 +212,7 @@ describe("rowSentence", () => {
       "TE: T. Kelce on bye, against G. Kittle 12.0, final",
     );
     expect(rowSentence("K", undefined, upcoming("B. Aubrey", 8.8))).toBe(
-      "K: empty, against B. Aubrey, projected 8.8",
+      "K: nobody in this spot, against B. Aubrey, projected 8.8",
     );
   });
 });

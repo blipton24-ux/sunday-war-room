@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
 import { benchOf, benchTotals, cellValue, rowSentence, shortName } from "@/lib/matchup";
 import { slotLabel } from "@/lib/positions";
-import { slotRows } from "@/lib/slots";
+import { EMPTY_SPOT, slotRows } from "@/lib/slots";
 
 import { PlayerAvatar } from "./player/avatar";
 import { TeamChip } from "./player/player-row";
@@ -50,7 +50,7 @@ function Half({
         {empty && (
           <>
             <span className="hidden size-[34px] shrink-0 rounded-full border-[1.5px] border-dashed border-line @min-[28rem]:block" />
-            Empty
+            {EMPTY_SPOT}
           </>
         )}
       </div>

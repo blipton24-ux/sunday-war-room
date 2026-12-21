@@ -28,6 +28,14 @@ Advice that is not saved cannot be recovered, so saving is built first. A list a
 Advice is saved only while the worker runs (backlog P-27: game days, on a laptop, until P8). The replay's points are what the swaps would have added, not what the manager gained.
 
 ## Result
-Saving built 2026-12-21, before the screen: `lineup_calls` and `api/app/services/lineup_calls.py`, run after every league sync and game-day injury update, the only jobs that change the advice. A call the app no longer suggests is kept when the manager made it or a player in it has kicked off, and dropped when the app took it back. When the suggested player is started over someone the app never named, the call is dropped: whose place he took is not known. Not yet seen over a real week (V-70). Grading and the replay come with the screen.
+Saving built 2026-12-21, before the screen: `lineup_snapshots` and `api/app/services/lineup_log.py`. A row holds the starters, the calls and who was locked, added after every league sync, game-day injury update and team pick, when something changed. The first version kept one row per call and updated it; review found 12 cases where that lost or misread a call, so rows are now only added and grading reads the history. Not yet seen over a real week (V-70).
+
+Grading comes with the screen and must handle, from the history and the final roster:
+- a call counts from the last row before the first kickoff of its two players; one gone earlier with neither player locked was taken back
+- one call per lineup spot: a later call for the same starter or the same bench player replaces an earlier one only if the earlier one could still be made
+- a call the manager made still counts when the benched player later returns in another slot, or the started player is ruled out after the other kicked off
+- the suggested player started over someone else: worth the points against the player who really sat
+- a starter the manager had already benched for someone else is not a skipped call
+- an empty slot counts as filled only when it really was
 
 Related: [Accuracy screen](../Specs/Accuracy-Screen.md) · [ADR-155](ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-122](ADR-122-P6-Home-Build-Choices.md) · [Decisions index](INDEX.md)

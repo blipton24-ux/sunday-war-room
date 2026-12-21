@@ -233,24 +233,20 @@ class Matchup(Base):
     updated_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
-class LineupCall(Base):
-    """A lineup call the app made (ADR-156): "start `player_in`, sit `player_out`". One row per
-    suggested player and week, holding the last suggestion that stood before a kickoff. Whether the
-    manager made it is read from the week's roster, never stored."""
+class LineupSnapshot(Base):
+    """A team's lineup and the calls the app made on it, at one moment (ADR-156). Only ever added
+    to: a new row when something changed. What each call was worth is worked out when grading."""
 
-    __tablename__ = "lineup_calls"
-    __table_args__ = (UniqueConstraint("team_id", "week", "player_in_id"),)
+    __tablename__ = "lineup_snapshots"
+    __table_args__ = (Index("ix_lineup_snapshots_team_week", "team_id", "week"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
     week: Mapped[int] = mapped_column(Integer)
-    slot: Mapped[str] = mapped_column(String(16))
-    player_in_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
-    # None: the slot was empty
-    player_out_id: Mapped[int | None] = mapped_column(ForeignKey("players.id"))
-    gain: Mapped[float] = mapped_column(Float)  # projected points, when last suggested
-    first_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
-    last_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    taken_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    starters: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # [{slot, player_id}]
+    calls: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # [{slot, in, out, gain}]
+    locked: Mapped[list[int]] = mapped_column(JSONB)  # players whose game had started
 
 
 class LeagueTransaction(Base):
