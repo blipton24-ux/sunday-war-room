@@ -20,7 +20,7 @@ Rework the theme, the layout and every screen of No Huddle, phone-first, so the 
 | 5 | Waivers | Merged 2026-12-19 (PR #8, polish PR #9) |
 | 6 | Trades | Deferred by the owner until its features are clearer (2026-12-20) |
 | 7 | Rankings | Merged 2026-12-21 (PR #11) |
-| 8 | **Accuracy** | **Now:** decided (ADR-155 to ADR-159), design next; saving the lineup calls is in open PR #12 |
+| 8 | **Accuracy** | **Now:** built 2026-12-21 (ADR-155 to ADR-160), in review |
 | 9 | Player sheet | Merged 2026-12-21 (PR #11) |
 | 10-12 | Settings, Sign in and Onboarding, Chat ready | Not started |
 
@@ -41,7 +41,7 @@ Each step is one loop run. A screen's step includes every button, its phone and 
   - **Polish after the first screens** (ADR-145, 2026-12-19, branch `p6-polish`): rank and value in the player sheet and on waiver rows, the chart's dashed line at his average, missed past weeks filled in on sync, a padded Matchup tap box, finished scores in Volt, Waivers opening on This Week with 3 rows per list and an Add button on every row, no league name under page titles, no middle dots anywhere (U-31), a one-line "You're set". Shipped 2026-12-19 as PR #9 (CI green, merged to `main`). Open: V-65, V-66
 - [ ] 6. **Trades** (ideas and the analyzer): deferred by the owner on 2026-12-20 until its features are clearer ([Open Questions](../Specs/Open-Questions.md) #14)
 - [x] 7. **Rankings**: shaped and decided 2026-12-20 on branch `p6-rankings` ([Rankings screen spec](../Specs/Rankings-Screen.md), ADR-146 to ADR-148): a reference list with no call card, opening on rest of season; owner filter (All, My team, Free agents); name search; rows open the player sheet. Designed (ADR-151, `mockups/p6-rankings-final.html`), built, reviewed and tested 2026-12-20 (137 E2E, 243 web unit). Tiers became 10-point value bands (ADR-152). Shipped 2026-12-21 as PR #11 (merged to `main`)
-- [ ] 8. **Accuracy**: shaped and decided 2026-12-21 on branch `p6-accuracy` ([Accuracy screen spec](../Specs/Accuracy-Screen.md), ADR-155 to ADR-159): how close the projections were, then the lineup-call record; one counting rule for every week; past weeks filled in on connect. Saving the lineup calls built 2026-12-21 (`lineup_snapshots`, V-70), in open PR #12. Next: Design. Backlog: U-02, U-17 (closed by ADR-158), M-44
+- [ ] 8. **Accuracy**: shaped and decided 2026-12-21 on branch `p6-accuracy` ([Accuracy screen spec](../Specs/Accuracy-Screen.md), ADR-155 to ADR-159), designed as a wall of posters with the lineup calls first (ADR-160) and built the same day: the screen, the counting rules, past weeks filled in after a league connects, and the stats fix for fullbacks and two-way players (M-44). Saving the lineup calls shipped first (PR #12, merged). Next: review, test, ship. Backlog: U-02 and U-17 closed.
 - [x] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen; built in step 3 with Lineup (ADR-127), added to the other screens here. Redesigned 2026-12-20, taken before Rankings (owner): [Player sheet spec](../Specs/Player-Sheet.md), ADR-150 (team-color card, season grid, Easy/Fair/Tough tiles, how much he plays; `mockups/p6-player-sheet-final.html`). Built 2026-12-20 (API `season` on the player endpoint; sheet redrawn; 805 API, 237 web unit, 131 E2E tests). Reviewed 2026-12-20 (his games found by id; unloaded weeks left out). Then one 18-week Season grid (ADR-152) and a live square (ADR-154). Shipped 2026-12-21 as PR #11 (merged to `main`). Open: V-67, V-68. Backlog: U-20
 - [ ] 10. **Settings** and the league menu. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
 - [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state)
@@ -66,8 +66,8 @@ Where each item was sent when P6 was planned. What happened to each is in the [I
 | U-07 | "Projected final" below the live score | 2, 4 | Check what the live work already fixed first |
 | U-18 | Hide swaps that gain almost nothing | 3 | Threshold decided with the Lineup screen |
 | U-08 | Browse the league's other matchups | 4 | Needs an endpoint for all matchups of a week |
-| U-02 | Accuracy empty state | 8 | |
-| U-17 | Accuracy version picker | 8 | |
+| U-02 | Accuracy empty state | 8 | Built (ADR-160) |
+| U-17 | Accuracy version picker | 8 | Closed (ADR-158) |
 | U-20 | Points over the last starter on a Player screen | 9 | In the player sheet |
 | U-12 | Prompt people to install | 10 | Card only in P6; the prompt waits for P8 |
 

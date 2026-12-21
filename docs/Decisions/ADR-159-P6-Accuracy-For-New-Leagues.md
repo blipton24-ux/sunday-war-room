@@ -28,4 +28,7 @@ Training does not depend on the league, only the last step does, so filling in s
 ## Trade-offs accepted
 A larger change to review. The past-season line covers startable players in half PPR, without kickers, defenses or games cut short by injury, and says so.
 
+## Result
+Built 2026-12-21 (`api/app/services/past_weeks.py`): after a league sync the worker queues `fill_in_past_weeks_job`, which projects every finished week its scoring has no rows for with the newest saved training that saw only earlier games, then grades them. The trainings are made once a season with `python -m app.scripts.trainings past-weeks` (four on 2026, about 8 minutes). On a copy of the real database, a league's weeks 1 to 14 deleted and refilled came back in 105 seconds, every row present and 0.3 points from the old hand-run backfill on average (no lean); one lineup call flipped (12–3 became 11–4), so leagues already followed keep their rows. Before week 1 the screen shows the 2022 to 2025 result ([ADR-160](ADR-160-P6-Accuracy-Poster-Wall.md)).
+
 Related: [Accuracy screen](../Specs/Accuracy-Screen.md) · [ADR-155](ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-158](ADR-158-P6-Accuracy-Weeks-And-Model-Version.md) · [ML Evaluation Report](../Build-Plan/ML-Evaluation-Report.md) · [Decisions index](INDEX.md)

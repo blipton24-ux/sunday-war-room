@@ -2,7 +2,7 @@
 title: "ADR-155: Accuracy leads with trust, the advice record below it"
 date: 2026-12-21
 tags: [adr, p6, ui, accuracy]
-status: accepted
+status: amended
 ---
 # ADR-155: Accuracy leads with trust, the advice record below it
 
@@ -27,5 +27,8 @@ Hundreds of player-games a week make the miss a steady number; a handful of call
 
 ## Trade-offs accepted
 The lean stays only in the model reports. Without named misses the screen is all averages.
+
+## Amended
+2026-12-21: the order (calls now lead) and desktop column changed by [ADR-160](ADR-160-P6-Accuracy-Poster-Wall.md) after the design rounds.
 
 Related: [Accuracy screen](../Specs/Accuracy-Screen.md) · [ADR-156](ADR-156-P6-Lineup-Calls-Replayed-Then-Saved.md) · [ADR-157](ADR-157-P6-Accuracy-Who-Counts-And-Compared-With-What.md) · [Decisions index](INDEX.md)

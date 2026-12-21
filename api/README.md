@@ -94,6 +94,8 @@ and a gate decides whether the new training goes live. The owner's commands:
 docker compose --profile tools run --rm ml python -m app.scripts.trainings list
 docker compose --profile tools run --rm ml python -m app.scripts.trainings retrain
 docker compose --profile tools run --rm ml python -m app.scripts.trainings promote 7
+# once a season, and after a new model version: the models that fill in past weeks (ADR-159)
+docker compose --profile tools run --rm ml python -m app.scripts.trainings past-weeks
 ```
 A failed training is emailed when `RESEND_API_KEY` and `OWNER_ALERT_EMAIL` are set (never commit
 them), otherwise logged.

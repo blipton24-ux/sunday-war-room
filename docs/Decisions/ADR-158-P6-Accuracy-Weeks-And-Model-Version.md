@@ -2,7 +2,7 @@
 title: "ADR-158: Accuracy weeks: labels stay, a new week shows from its first game, current model only"
 date: 2026-12-21
 tags: [adr, p6, ui, accuracy]
-status: accepted
+status: amended
 ---
 # ADR-158: Accuracy weeks: labels stay, a new week shows from its first game, current model only
 
@@ -29,5 +29,8 @@ The label keeps an unfinished week honest. Next week's numbers come from the cur
 
 ## Trade-offs accepted
 Early in a week the headline is a small sample. Every release must fill in past weeks.
+
+## Amended
+2026-12-21: the week rows (no tables; one line names the weeks worked out afterwards) changed by [ADR-160](ADR-160-P6-Accuracy-Poster-Wall.md) after the design rounds.
 
 Related: [Accuracy screen](../Specs/Accuracy-Screen.md) · [ADR-155](ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-087](ADR-087-P4-Ship-By-Backtest.md) · [Decisions index](INDEX.md)

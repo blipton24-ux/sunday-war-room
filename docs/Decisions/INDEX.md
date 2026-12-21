@@ -189,6 +189,7 @@ Latest first to read: ADR-050 and ADR-095 give the order in force.
 - [ADR-157 Accuracy: who counts, compared with what](ADR-157-P6-Accuracy-Who-Counts-And-Compared-With-What.md): rostered players who played, every week; against the usual week and a season-average guess
 - [ADR-158 Accuracy weeks and model version](ADR-158-P6-Accuracy-Weeks-And-Model-Version.md): a new week from its first game, backtest labels on every row, no version switch
 - [ADR-159 Accuracy for new leagues](ADR-159-P6-Accuracy-For-New-Leagues.md): 2022-2025 results when empty, past weeks filled in on connect
+- [ADR-160 Accuracy as a wall of posters](ADR-160-P6-Accuracy-Poster-Wall.md): four posters, lineup calls first, no tables, works from before week 1; changes ADR-155's order and ADR-158's week rows; an exception to DESIGN.md on this screen
 
 ## Replaced
 Kept for history; the entry says what replaced each one. ADR-017, ADR-028 and ADR-043 above are partly or fully replaced too.

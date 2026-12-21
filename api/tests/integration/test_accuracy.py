@@ -300,4 +300,3 @@ async def test_the_model_never_sees_other_positions(db: AsyncSession, world: Any
                            team="SF", opponent="XX", stats={"carries": 3.0}))  # fmt: skip
     await db.commit()
     assert "00-FB" not in set((await load_stat_rows(db, [2026]))["gsis_id"])
-

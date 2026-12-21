@@ -30,6 +30,6 @@ What No Huddle is and how it's put together. Read these before building.
 - [Waivers](Waivers-Screen.md): one call first, then lineup adds and bench upgrades
 - [Rankings](Rankings-Screen.md): a reference list of every player with owner filter and search
 - [Player sheet](Player-Sheet.md): opened by tapping any player: projection, reasons, season grid, usage
-- [Accuracy](Accuracy-Screen.md): how close the projections were, then how the lineup calls did (decided, not built)
+- [Accuracy](Accuracy-Screen.md): the lineup-call record, then how close the projections were, as four posters (built, not merged)
 
 Up: [Home](../README.md)
