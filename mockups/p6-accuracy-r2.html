@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle Accuracy, round 2 (P6 step 8)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--track:#E3E6DE}
+[data-theme=dark]{--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--track:#2E332B}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit}
+body{font:400 1rem/1.45 "Source Sans 3",sans-serif;background:#d4d7cf;padding-bottom:100px}
+:root[data-theme=dark] body{background:#050605}
+.top{position:sticky;top:0;z-index:5;background:#0b0c0a;color:#EEF1EA;padding:12px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top h1{font:800 1.1rem "Schibsted Grotesk"} .top p{color:#9AA196;font-size:.88rem;max-width:900px}
+.seg{margin-left:auto;display:flex;background:#1d201b;border-radius:8px;padding:3px}
+.seg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:8px 14px;border-radius:6px;cursor:pointer;min-height:44px}
+.seg button.on{background:#C8F031;color:#12140F}
+.group{padding:28px 28px 0;color:#12140F}
+:root[data-theme=dark] .group{color:#EEF1EA}
+.group>h2{font:800 1.25rem "Schibsted Grotesk";margin-bottom:4px}
+.group>.lede{max-width:900px;margin-bottom:18px;opacity:.8}
+.row{display:flex;gap:36px;flex-wrap:wrap;align-items:flex-start}
+.ver{width:390px}
+.ver>h3{font:800 1rem "Schibsted Grotesk"}
+.ver>p{font-size:.88rem;opacity:.8;margin-bottom:12px;min-height:64px}
+.deskwrap{overflow-x:auto;padding-bottom:20px}
+.deskwrap+h3,.dh{font:800 1rem "Schibsted Grotesk";margin:0 0 8px}
+@media (max-width:460px){.group{padding:20px 0 0}.group>h2,.group>.lede,.ver>h3,.ver>p,.dh{padding:0 14px}.phone{border-radius:0!important;box-shadow:none!important}.ver{width:100%}.phone{width:100%!important}}
+/* shell */
+.phone{width:390px;height:844px;background:var(--bg);color:var(--text);border-radius:44px;overflow:hidden;box-shadow:0 0 0 10px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column}
+.phone.tall{height:auto;min-height:844px}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font-weight:700;font-size:.95rem;background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:6px 16px 0}
+.strip .r{display:flex;align-items:center;gap:12px;height:44px}
+.tile{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;line-height:1}
+.sc small{font-size:.7rem;color:var(--muted);font-weight:600}
+.sc b,.pct{font:900 1.15rem "Schibsted Grotesk";letter-spacing:-.02em}
+.live{margin-left:auto;font:800 .7rem "Schibsted Grotesk";background:var(--brand);color:var(--on-brand);border-radius:4px;padding:2px 6px}
+.bar{height:5px;border-radius:3px;background:var(--track);margin:6px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.body{flex:1;overflow-y:auto;padding:14px 16px 28px;scrollbar-width:none}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:8px}
+.tabs div{display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:700;font-size:.74rem;color:var(--muted)}
+.tabs i{width:44px;height:26px;border-radius:13px;display:grid;place-items:center}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand);color:var(--on-brand)}
+.tabs svg{width:18px;height:18px}
+/* text */
+.title{font:800 1.5rem/1.2 "Schibsted Grotesk";letter-spacing:-.01em}
+.when{color:var(--muted);font-size:.92rem;margin-top:2px}
+.say{font:800 1.3rem/1.22 "Schibsted Grotesk";letter-spacing:-.01em;margin-top:18px;text-wrap:balance}
+.why{margin-top:8px;font-size:.96rem;max-width:62ch}
+.fine{font-size:.84rem;color:var(--muted);margin-top:10px;line-height:1.4;max-width:66ch}
+h2.sec{font:800 1.05rem "Schibsted Grotesk";margin-top:30px}
+h2.sec+.fine{margin-top:2px}
+.n{font-variant-numeric:tabular-nums}
+.good{color:var(--good)}.bad{color:var(--bad)}
+/* tables as plain rows */
+table{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+th{font-weight:700;font-size:.8rem;color:var(--muted);text-align:right;padding:6px 0;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:nowrap}
+td{border-top:1px solid var(--line);height:52px;text-align:right;font-weight:600;color:var(--muted)}
+td:first-child{color:var(--text)} td.us{font-weight:800;color:var(--text);font-size:1.05rem}
+td small{display:block;font-size:.8rem;font-weight:400;color:var(--muted);line-height:1.2}
+th+th,td+td{padding-left:14px}
+/* calls */
+.link{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;margin-top:10px;border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:none;font-weight:700;cursor:pointer;text-align:left}
+.link svg{width:16px;height:16px;transition:transform .2s cubic-bezier(.16,1,.3,1)} .link[aria-expanded=true] svg{transform:rotate(90deg)}
+button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.call{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.call b{font-weight:700}.call .p{color:var(--muted);font-size:.84rem}
+.call .v{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}.call .v small{display:block;font-weight:700;font-size:.8rem}
+.wk{font-weight:700;font-size:.84rem;color:var(--muted);padding:14px 0 4px;border-bottom:1px solid var(--line)}
+.sum{font:800 1.3rem/1.2 "Schibsted Grotesk";margin-top:6px;letter-spacing:-.01em}
+/* desktop */
+.desk{width:1360px;height:860px;background:var(--bg);color:var(--text);display:flex;border-radius:10px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.25)}
+.side{width:220px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px;flex:none}
+.wm{display:flex;align-items:center;gap:10px;padding:8px 8px 16px;font:800 1.05rem "Schibsted Grotesk"}
+.side a{display:flex;align-items:center;min-height:40px;padding:0 12px;border-radius:6px;font-weight:600;font-size:.9rem;color:var(--muted)}
+.side a.on{background:var(--brand);color:var(--on-brand)}
+.lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-weight:600;font-size:.9rem}
+.lgb small{display:block;color:var(--muted);font-weight:400}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.dbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:36px;padding:0 32px}
+.dbody>div{overflow-y:auto;padding:20px 0 28px;scrollbar-width:none}
+.dright{border-left:1px solid var(--line);padding-left:28px!important}
+.dright h2.sec{margin-top:4px}
+.two{display:grid;grid-template-columns:1fr 1.08fr;gap:32px}
+.desk .say{font-size:1.5rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* B: chart */
+.chart{position:relative;margin-top:14px}
+.chart svg{display:block;width:100%;overflow:visible}
+.chart text{font:600 12px "Source Sans 3";fill:var(--muted)}
+.chart .k{font-weight:700;fill:var(--text)}
+.chart rect.h{fill:transparent;cursor:pointer}
+.tip{position:absolute;top:-6px;background:var(--text);color:var(--bg);border-radius:6px;padding:6px 10px;font-size:.84rem;line-height:1.3;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* ---- the loud part ---- */
+.card{--ink:#12140F;position:relative;overflow:hidden;color:var(--ink);background:var(--c);display:flex;flex-direction:column;isolation:isolate}
+.card.dk{color:#EEF1EA}
+.card .art{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.card .art svg{position:absolute;fill:rgba(18,20,15,.11)}
+.card.dk .art svg{fill:rgba(200,240,49,.1)}
+.card h3{font:800 1.75rem/1.1 "Schibsted Grotesk";letter-spacing:-.02em;text-wrap:balance}
+.card p{font-size:1.1rem;line-height:1.35;font-weight:600;text-wrap:pretty}
+.huge{font:900 138px/.86 "Schibsted Grotesk";letter-spacing:-.045em;margin-left:-6px;white-space:nowrap}
+.big{font:900 84px/.9 "Schibsted Grotesk";letter-spacing:-.05em;margin-left:-3px}
+.push{margin-top:auto}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vs div{background:var(--ink);color:#fff;border-radius:10px;padding:14px 14px 12px}
+.vs div.lo{background:none;color:var(--ink);border:3px solid var(--ink);padding:11px}
+.vs span{display:block;font-weight:700;font-size:1rem}.vs b{font:900 76px/.95 "Schibsted Grotesk";letter-spacing:-.05em}
+.stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+.stamps i{aspect-ratio:1;border-radius:8px;background:var(--ink);display:grid;place-items:center}
+.stamps i svg{width:58%;stroke:var(--c);stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.stamps i.w{background:none;border:3px solid var(--ink)}.stamps i.w svg{stroke:var(--ink)}
+.pb{display:grid;gap:7px}
+.pb div{display:grid;grid-template-columns:1fr auto;align-items:center;height:44px;background:var(--ink);color:#fff;border-radius:0 8px 8px 0;padding:0 12px;font-weight:700;font-size:1rem;margin-left:calc(var(--pad)*-1);padding-left:var(--pad);white-space:nowrap;transform-origin:left}
+.pb b{font:900 1.3rem "Schibsted Grotesk"}
+.lc text{font:700 13px "Source Sans 3";fill:#9AA196}.lc .k{fill:#C8F031}
+.rough{background:var(--ink);color:var(--c);border-radius:10px;padding:14px 16px}
+.rough p{font-size:1.05rem}
+/* motion: one entrance per card */
+.play .art svg{animation:drive .9s cubic-bezier(.16,1,.3,1) both}
+.play .art svg:nth-child(2){animation-delay:.07s}.play .art svg:nth-child(3){animation-delay:.14s}
+.play .pop{animation:pop .5s cubic-bezier(.16,1,.3,1) both .12s}
+.play .stamps i{animation:stamp .28s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.25s + var(--i)*70ms)}
+.play .pb div{animation:grow .6s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.15s + var(--i)*80ms)}
+.play .draw{stroke-dasharray:1;animation:draw 1.3s cubic-bezier(.65,0,.35,1) both .2s}
+.play .gap{animation:fade .5s both 1.3s}
+@keyframes drive{from{transform:translateX(-160px)}}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@keyframes stamp{from{transform:scale(2.1) rotate(-14deg);opacity:0}}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.card *{animation:none!important}}
+/* reel */
+.reel{position:relative;flex:1;min-height:0;display:flex}
+.reel .card{flex:1;padding:104px 24px 44px;--pad:24px;gap:18px}
+.rtop{position:absolute;z-index:3;left:16px;right:8px;top:52px;display:flex;align-items:center;gap:6px;color:var(--rt)}
+.rtop .pg{flex:1;display:flex;gap:4px}.rtop .pg i{flex:1;height:4px;border-radius:2px;background:currentColor;opacity:.28}.rtop .pg i.on{opacity:1}
+.rtop button{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;cursor:pointer}
+.nav{position:absolute;z-index:2;top:100px;bottom:0;border:0;background:none;cursor:pointer}
+.nav.pv{left:0;width:33%}.nav.nx{right:0;width:67%}
+.nav:focus-visible{outline-offset:-6px}
+.again{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:64px;margin-top:16px;border:0;border-radius:10px;background:var(--brand);color:var(--on-brand);padding:0 16px;font:800 1.1rem "Schibsted Grotesk";cursor:pointer;text-align:left}
+.again span:last-child{font:900 1.6rem "Schibsted Grotesk";letter-spacing:-.04em}
+/* full-screen cards fill their height */
+.phone .reel h3{font-size:2.1rem}.phone .reel .card p{font-size:1.2rem}
+.phone .reel .stamps{grid-template-columns:repeat(4,1fr);gap:9px;margin-top:6px}
+.phone .reel .vs{grid-template-columns:1fr;flex:1;gap:10px;margin-top:4px}
+.phone .reel .vs div{display:flex;flex-direction:column;justify-content:space-between;padding:16px 18px 12px}
+.phone .reel .vs div.lo{padding:13px 15px 9px}
+.phone .reel .vs span{font-size:1.2rem}.phone .reel .vs b{font-size:150px;line-height:.86;letter-spacing:-.05em}
+.phone .reel .lc{height:400px}.phone .reel .pb{gap:9px}.phone .reel .pb div{height:62px;font-size:1.15rem}.phone .reel .pb b{font-size:1.9rem}
+.phone .reel .big{font-size:98px}
+.phone .reel .rough p{font-size:1.5rem;font-family:"Schibsted Grotesk";font-weight:800;line-height:1.2}
+/* posters */
+.posters{display:grid;gap:10px;margin-top:14px}
+.posters .card{border-radius:10px;padding:20px 18px;--pad:18px;gap:16px}
+.posters .huge{font-size:120px}
+.posters .push{margin-top:12px}
+.desk .posters{grid-template-columns:repeat(6,1fr)}
+.desk .posters .card{grid-column:span 3;min-height:330px}.desk .posters .card.wide{grid-column:span 6}
+.desk .posters .push{margin-top:auto}
+.dreel{height:500px;display:flex;border-radius:10px;overflow:hidden;margin-top:14px}
+.dreel .reel .card{padding-top:76px}.dreel .rtop{top:14px}.dreel .nav{top:62px}
+.dreel .card{gap:14px;padding-bottom:28px!important}.dreel h3{font-size:2rem}.dreel .huge{font-size:210px}.dreel .big{font-size:150px}
+.dreel .stamps{grid-template-columns:repeat(8,1fr)}.dreel .vs b{font-size:130px}.dreel .lc{height:240px}.dreel .pb{gap:5px}.dreel .pb div{height:38px}
+</style></head><body>
+<div class="top"><div><h1>Accuracy, round 2: your season, played back</h1><p>Real results for a 2026 full PPR league, weeks 1 to 15. "Bad season" is mostly made up, to check the jokes still land when we lose. It changes the cards, not the tables.</p></div>
+<div class="seg" id="season"><button class="on" data-s="good">Real season</button><button data-s="bad">Bad season</button></div>
+<div class="seg" id="theme" style="margin-left:0"><button class="on" data-t="light">Light</button><button data-t="dark">Dark</button></div></div>
+<section class="group"><h2>Phone</h2><p class="lede">Click through the first one. Scroll the second.</p><div class="row">
+<div class="ver"><h3>B1. The reel</h3><p>Seven full-screen cards, one tap each. Plays the first time you open Accuracy after a new week is graded, then lands on the plain numbers. Replay any time, or skip with the X.</p><div id="r1"></div></div>
+<div class="ver"><h3>B2. The poster wall</h3><p>The same seven cards stacked as the screen itself, there on every visit. They animate as you scroll to them, and the full numbers follow.</p><div id="r2"></div></div></div></section>
+<section class="group"><h2>Every card</h2><p class="lede">The reel laid out side by side.</p><div class="row" id="all"></div></section>
+<section class="group"><h2>Desktop</h2><h3 class="dh">B1. The reel, above the numbers</h3><div class="deskwrap" id="d1"></div><h3 class="dh">B2. The poster wall</h3><div class="deskwrap" id="d2"></div></section>
+<script>
+const W=[[1,5.74,null,75,221],[2,5.69,7.60,76,213],[3,5.36,6.43,77,211],[4,5.23,6.22,76,204],[5,6.18,6.85,72,189],[6,5.17,5.65,82,177],[7,5.31,5.70,78,175],[8,6.17,6.63,70,174],[9,4.99,5.21,85,182],[10,6.10,6.49,72,169],[11,4.69,5.09,83,166],[12,5.60,5.79,77,196],[13,5.05,5.58,82,174],[14,5.32,5.68,76,188],[15,5.17,5.32,79,183]];
+const P=[["Quarterback",6.33,7.14,77],["Wide receiver",6.08,6.67,77],["Running back",5.49,5.97,78],["Tight end",5.37,5.77,72],["Defense",4.38,5.26,80],["Kicker",3.71,4.07,80]];
+const C=[[15,"Warren",12,"McConkey",4],[14,"Warren",6,"Coker",17],[14,"Shakir",21,"McConkey",18],[14,"Seahawks",17,"Browns",8],[13,"Allgeier",21,"Taylor",0],[13,"Shakir",20,"McConkey",17],[12,"Shakir",6,"McConkey",5],[11,"Allgeier",2,"Warren",3],[11,"Shakir",15,"Coker",8],[8,"Allgeier",35,"McConkey",12],[6,"Shakir",13,"Warren",0],[4,"Collins",30,"Dotson",13],[2,"Coker",14,"Collins",0],[2,"Kittle",18,"Warren",14],[1,"Dart",26,"Daniels",17]];
+const f=x=>x.toFixed(1), sg=x=>(x<0?"−":"+")+Math.abs(x);
+const logo='<svg width="28" height="28" viewBox="0 0 64 64" fill="#12140F"><path d="M13.49 14H28.49L40.92 32 19.51 50H4.51L25.92 32Z"/><path d="M31.59 14H46.59L59.02 32 37.61 50H22.61L44.02 32Z"/></svg>';
+const chev='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 3 5 5-5 5"/></svg>';
+const strip=(tile)=>`<div class="strip"><div class="r">${tile?`<div class="tile">${logo}</div>`:""}<div class="sc"><small>You</small><b>112.4</b></div><div class="sc"><small>Northgate</small><b>98.7</b></div><span class="live">LIVE</span><span class="pct">91%</span></div><div class="bar"><i style="width:91%"></i></div></div>`;
+const phone=c=>`<div class="phone"><div class="sb"><span>Mon 9:41</span><span>5G</span></div>${strip(1)}<div class="body">${c}</div><div class="tabs">
+<div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11 12 4l8 7v9H4z"/></svg></i>Home</div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/></svg></i>Lineup</div><div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 5 14 14M19 5 5 19"/></svg></i>Matchup</div><div class="on"><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</div></div></div>`;
+const head=w=>`<h1 class="title">Accuracy</h1><p class="when">${w}</p>`;
+const WHEN="Week 15, 1 game left";
+/* calls */
+const callRows=()=>{let o="",w=0;C.forEach(c=>{if(c[0]!==w){w=c[0];o+=`<div class="wk">Week ${w}</div>`}const g=c[2]-c[4];o+=`<div class="call"><div><b>Start ${c[1]}, sit ${c[3]}</b><div class="p n">${c[1]} scored ${c[2]}, ${c[3]} ${c[4]}</div></div><div class="v">${sg(g)}<small class="${g>0?'good':'bad'}">${g>0?'Right':'Wrong'}</small></div></div>`});return o};
+const REPLAY=`<p class="fine">A replay: swaps we would have suggested before kickoff and you didn't make. From week 16 we save our calls as we make them.</p>`;
+const calls=(open)=>`<h2 class="sec">Lineup calls</h2><p class="sum">13 of 15 right</p><p class="why" style="margin-top:2px">Making all of them would have added <b>120 points</b> this season.</p>${REPLAY}${open?callRows():`<button class="link" aria-expanded="false" data-calls>See all 15 calls ${chev}</button><div hidden>${callRows()}</div>`}`;
+const weeks=()=>`<h2 class="sec">Week by week</h2><table><thead><tr><th>Week</th><th>Our miss</th><th>Simple guess</th><th>In range</th></tr></thead><tbody>${[...W].reverse().map(r=>`<tr><td>Week ${r[0]}<small>${r[0]==15?"1 game left":"Backtest"}</small></td><td class="us">${f(r[1])}</td><td>${r[2]?f(r[2]):"None yet"}</td><td>${r[3]}%</td></tr>`).join("")}</tbody></table><p class="fine">Backtest: the app wasn't running that week, so we made its projections afterwards, using only what was known before the games.</p>`;
+const pos=()=>`<h2 class="sec">By position, this season</h2><table><thead><tr><th>Position</th><th>Our miss</th><th>Simple guess</th><th>In range</th></tr></thead><tbody>${P.map(r=>`<tr><td>${r[0]}</td><td class="us">${f(r[1])}</td><td>${f(r[2])}</td><td>${r[3]}%</td></tr>`).join("")}</tbody></table>`;
+
+/* ---------- season data ---------- */
+const GOOD={rec:"14–0",W,right:13,n:15,seq:C.map(c=>c[2]>c[4]).reverse(),
+ recT:"We're undefeated against the simple guess", recP:"Every week we could compare, our projections landed closer than each player's season average.",
+ now:"Off by 5.2 points a player this week", nowP:"A usual week for us is 5.5. The simple guess missed by 5.3.",
+ best:[11,"4.7"],worst:[5,"6.2"],
+ calT:"13 of 15 lineup calls, right", calP:"Make every one and you're up <b>120 points</b> this season."};
+const BW=W.map((r,i)=>[r[0],r[1]+[0,.4,1.3,.2,1,.1,.7,.6,-.1,.8,-.2,.5,.2,.6,1.3][i],r[2],r[3],r[4]]);
+const BAD={rec:"8–6",W:BW,right:4,n:11,seq:[0,1,0,0,1,0,0,1,0,1,0],
+ recT:"The simple guess is beating us", recP:"Most weeks, each player's season average told you more than we did. Lean on our numbers lightly.",
+ now:"Off by 6.5 points a player this week", nowP:"A rough one. A usual week for us is 6.0, and the simple guess missed by 5.3.",
+ best:[11,"4.5"],worst:[5,"7.2"],
+ calT:"4 of 11 lineup calls, right", calP:"Make every one and you'd be <b>down 10.5 points</b>. Trust your gut on the close ones."};
+{let w=0,l=0;BW.forEach(r=>{if(r[2])r[1]<r[2]?w++:l++});BAD.rec=w+"–"+l;}
+let DATA=GOOD,SIZE=[342,250];
+const ar=(st)=>`<svg viewBox="0 0 56 36" style="${st}"><path d="M9 0H24L36.4 18 15 36H0L21.4 18Z"/></svg>`;
+const tick='<svg viewBox="0 0 24 24"><path d="m5 13 5 5L19 7"/></svg>',cross='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function line(d,w=342,h=250){const T=16,B=26,L=16,x=i=>L+(w-L-8)*(i-1)/14,y=v=>T+(h-T-B)*(8-v)/4,p=(k)=>d.W.filter(r=>r[k]!=null).map(r=>x(r[0]).toFixed(1)+","+y(r[k]).toFixed(1));const u=p(1),g=p(2),last=d.W[14][1];
+ return `<svg class="lc" viewBox="0 0 ${w} ${h}" style="width:100%;overflow:visible" role="img" aria-label="Average miss each week against the simple guess, weeks 1 to 15">${[4,6,8].map(v=>`<line x1="${L}" x2="${w}" y1="${y(v)}" y2="${y(v)}" stroke="#33382F"/><text x="0" y="${y(v)+4}">${v}</text>`).join("")}
+ <polygon class="gap" points="${u.slice(1).concat([...g].reverse()).join(" ")}" fill="#C8F031" opacity=".22"/>
+ <polyline class="draw" pathLength="1" points="${g.join(" ")}" fill="none" stroke="#9AA196" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+ <polyline class="draw" pathLength="1" points="${u.join(" ")}" fill="none" stroke="#C8F031" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+ <circle class="gap" cx="${x(15)}" cy="${y(last)}" r="9" fill="#C8F031" stroke="#12140F" stroke-width="4"/>
+ <text x="${x(2.4)}" y="${y(7.65)}">Simple guess</text><text class="k" x="${x(1)}" y="${y(5.2)}">Us</text><text x="${x(1)}" y="${h-4}">Week 1</text><text x="${w}" y="${h-4}" text-anchor="end">Week 15</text></svg>`}
+const CARDS=[
+ {c:"#C8F031",h:d=>`<div class="art">${ar("width:520px;left:-60px;top:46%")}${ar("width:520px;left:150px;top:46%")}</div><h3>${d.recT}</h3><div class="huge pop">${d.rec}</div><p class="push">${d.recP}</p>`},
+ {c:"#12140F",dk:1,h:d=>`<h3>${d.now}</h3><p style="color:#C9CDC4">${d.nowP}</p><div class="push">${line(d,...SIZE)}</div><p style="font-size:.92rem;font-weight:400;color:#9AA196">Average miss in points. Lower is better.</p>`},
+ {c:"#FBBF24",h:d=>`<div class="art">${ar("width:430px;left:120px;top:18%")}</div><h3>Our sharpest week</h3><div><div class="big pop">Week ${d.best[0]}</div><p style="margin-top:10px">Off by just ${d.best[1]} points a player.</p></div><div class="rough push"><p>Week ${d.worst[0]} humbled us. Off by ${d.worst[1]}.</p></div>`},
+ {c:"#34D399",h:d=>`<h3>${d.calT}</h3><div class="stamps" role="img" aria-label="${d.right} right, ${d.n-d.right} wrong, in order">${d.seq.map((r,i)=>`<i class="${r?'':'w'}" style="--i:${i}">${r?tick:cross}</i>`).join("")}</div><p class="push">${d.calP}</p>`},
+ {c:"#60A5FA",h:()=>`<div class="art">${ar("width:360px;left:-120px;top:58%")}${ar("width:360px;left:30px;top:58%")}${ar("width:360px;left:180px;top:58%")}</div><h3>The one that got away</h3><p>Week 8. We'd have started Allgeier over McConkey.</p><div class="vs pop push"><div><span>Allgeier</span><b>35</b></div><div class="lo"><span>McConkey</span><b>12</b></div></div><p>That's 23 points, left on your bench.</p>`},
+ {c:"#FB7185",h:()=>`<div class="art">${ar("width:420px;right:-60px;top:30%;transform:scaleX(-1)")}</div><h3>And the one we'd like back</h3><p>Week 14. We'd have started Warren over Coker.</p><div class="vs pop push"><div class="lo"><span>Warren</span><b>6</b></div><div><span>Coker</span><b>17</b></div></div><p>You started Coker. Good call.</p>`},
+ {c:"#C084FC",wide:1,h:()=>`<h3>Quarterbacks keep us guessing. Kickers don't.</h3><div class="pb push" role="img" aria-label="Average miss by position">${P.map((r,i)=>`<div style="--i:${i};width:calc(${r[1]/6.9*100}% + var(--pad))"><span>${r[0]}</span><b>${f(r[1])}</b></div>`).join("")}</div><p>How far off we are, in points a player. Shorter is better.</p>`}];
+const card=(k,play,size=[322,240])=>{SIZE=size;return `<section class="card${k.dk?' dk':''}${k.wide?' wide':''}${play?' play':''}" style="--c:${k.c}">${k.h(DATA)}</section>`};
+const plain=(rep)=>head(WHEN)+(rep?`<button class="again" data-again><span>Play the week 15 reel</span><span>${DATA.rec}</span></button><div class="posters">${card(CARDS[1])}</div>`:"");
+const bare=c=>{const t=document.createElement("div");t.innerHTML=phone(c);return t.firstChild};
+/* reel */
+function reel(el,onEnd,size=[342,400]){let i=0;const draw=()=>{const k=CARDS[i];el.innerHTML=`<div class="reel" style="--rt:${k.dk?'#EEF1EA':'#12140F'}">${card(k,true,size)}<div class="rtop"><div class="pg" role="img" aria-label="Card ${i+1} of ${CARDS.length}">${CARDS.map((_,j)=>`<i class="${j<=i?'on':''}"></i>`).join("")}</div><button data-end aria-label="Skip to the numbers"><svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 4l12 12M16 4 4 16"/></svg></button></div><button class="nav pv" aria-label="Previous card"></button><button class="nav nx" aria-label="Next card"></button></div>`;
+  el.querySelector(".nx").onclick=()=>{if(i<CARDS.length-1){i++;draw();el.querySelector(".nx").focus({preventScroll:true})}else onEnd()};
+  el.querySelector(".pv").onclick=()=>{if(i){i--;draw()}};el.querySelector("[data-end]").onclick=onEnd};
+  el.onkeydown=e=>{const b=e.key=="ArrowRight"?".nx":e.key=="ArrowLeft"?".pv":null;if(b&&el.querySelector(b))el.querySelector(b).click()};draw()}
+function reelPhone(host){const shell=document.createElement("div");shell.className="phone";host.replaceChildren(shell);
+ const end=()=>{const p=bare(plain(1)+calls(0)+weeks()+pos());host.replaceChildren(p);p.querySelector("[data-again]").onclick=()=>reelPhone(host)};reel(shell,end)}
+const posters=()=>`<div class="posters">${CARDS.map(k=>card(k)).join("")}</div>`;
+const side=n=>`<aside class="side"><div class="wm"><div class="tile">${logo}</div>No Huddle</div>${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map(n=>`<a class="${n=='Accuracy'?'on':''}">${n}</a>`).join("")}<div class="lgb">Fixture League<small>synced 2m ago</small></div></aside>`;
+const desk=l=>`<div class="desk">${side()}<div class="dmain">${strip(0)}<div class="dbody"><div>${l}</div><div class="dright">${calls(1)}</div></div></div></div>`;
+let io;
+function render(){
+ reelPhone(r1);
+ r2.innerHTML=phone(head(WHEN)+posters()+calls(0)+weeks()+pos());
+ all.innerHTML=CARDS.map(k=>`<div class="phone"><div class="reel" style="--rt:${k.dk?'#EEF1EA':'#12140F'}">${card(k,false,[342,400])}</div></div>`).join("");
+ d1.innerHTML=desk(head(WHEN)+`<div class="dreel"></div><div class="two"><div>${weeks()}</div><div>${pos()}</div></div>`);
+ const dr=d1.querySelector(".dreel");const go=()=>reel(dr,go,[612,240]);go();
+ d2.innerHTML=desk(head(WHEN)+posters()+`<div class="two"><div>${weeks()}</div><div>${pos()}</div></div>`);
+ io&&io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("play");io.unobserve(e.target)}}),{threshold:.35});
+ document.querySelectorAll(".posters .card").forEach(c=>io.observe(c));
+}
+render();
+document.addEventListener("click",e=>{const b=e.target.closest("[data-calls]");if(b){const o=b.getAttribute("aria-expanded")=="true";b.setAttribute("aria-expanded",!o);b.nextElementSibling.hidden=o;b.firstChild.textContent=o?"See all 15 calls ":"Hide the calls "}});
+const sw=(id,fn)=>document.querySelectorAll(id+" button").forEach(b=>b.onclick=()=>{fn(b);document.querySelectorAll(id+" button").forEach(x=>x.classList.toggle("on",x===b))});
+sw("#theme",b=>document.documentElement.dataset.theme=b.dataset.t);
+sw("#season",b=>{DATA=b.dataset.s=="bad"?BAD:GOOD;render()});
+</script></body></html>
