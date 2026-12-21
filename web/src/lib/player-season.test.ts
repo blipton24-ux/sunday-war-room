@@ -26,10 +26,16 @@ describe("seasonGrid", () => {
     expect(kinds(seasonGrid([g(3, 10)], null, 5, 4)).slice(0, 4)).toEqual(["none", "none", "game", "out"]);
   });
 
-  it("shades bigger games darker in four steps and marks his best week", () => {
+  it("shades bigger games darker in four steps", () => {
     const s = seasonGrid([g(1, 2), g(2, 12), g(3, 18), g(4, 30)], null, 5);
     expect(s.cells.slice(0, 4).map((c) => c.level)).toEqual([0, 1, 2, 3]);
-    expect(s.cells.slice(0, 4).map((c) => c.best)).toEqual([false, false, false, true]);
+  });
+
+  it("turns this week's square into a played one once his game starts", () => {
+    const s = seasonGrid([g(1, 10)], null, 2, 1, [up(2, "MIN", "tough"), up(3, "GB", "easy")], 20);
+    expect(s.cells[1]).toMatchObject({ kind: "game", points: 20, opponent: "@MIN", level: 3, current: true });
+    expect(s.cells[2]).toMatchObject({ kind: "next", matchup: "easy" });
+    expect(seasonGrid([g(1, 10)], null, 2, 1, [up(2, "MIN", "tough")]).cells[1]?.kind).toBe("next");
   });
 
   it("totals his games, points and points a game", () => {

@@ -3052,6 +3052,13 @@
             "type": "string",
             "title": "Model Version"
           },
+          "slots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
           "starters": {
             "items": {
               "$ref": "#/components/schemas/PlayerLine"
@@ -3150,6 +3157,7 @@
           "week",
           "as_of",
           "model_version",
+          "slots",
           "starters",
           "bench",
           "optimal",
@@ -3215,6 +3223,13 @@
           "model_version": {
             "type": "string",
             "title": "Model Version"
+          },
+          "slots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slots"
           },
           "me": {
             "$ref": "#/components/schemas/TeamSide"
@@ -3290,6 +3305,7 @@
           "week",
           "as_of",
           "model_version",
+          "slots",
           "me",
           "opponent",
           "outlook",

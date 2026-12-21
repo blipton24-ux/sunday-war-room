@@ -146,7 +146,7 @@ export function resultLine(
 }
 
 function sentenceFor(p: Line | undefined): string {
-  if (!p) return "no player";
+  if (!p) return "empty";
   const c = cellValue(p);
   switch (c.kind) {
     case "bye":
@@ -162,6 +162,5 @@ function sentenceFor(p: Line | undefined): string {
 
 /** One sentence per row for a screen reader (the visual row is two halves and a slot). */
 export function rowSentence(slot: string, a: Line | undefined, b: Line | undefined): string {
-  const right = !b ? "no player" : sentenceFor(b);
-  return `${slot}: ${sentenceFor(a)}, against ${right}`;
+  return `${slot}: ${sentenceFor(a)}, against ${sentenceFor(b)}`;
 }

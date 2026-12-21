@@ -33,6 +33,7 @@ from app.model.distribution import load_calibration
 from app.model.lineup import LineupPlayer, QuestionablePlan, optimal_lineup
 from app.model.projection import MODEL_VERSION
 from app.model.scoring import check_rules, score, scoring_key
+from app.model.value import starting_slots
 from app.model.winprob import SimPlayer, simulate
 from app.nfl_teams import espn_headshot_url, espn_logo_url
 from app.schemas import (
@@ -393,6 +394,7 @@ async def matchup_view(
         week=week,
         as_of=league.last_synced_at,
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
+        slots=starting_slots(league.roster_slots),
         me=me,
         opponent=opponent,
         mine=user_team in (my_id, opp_id),
@@ -550,6 +552,7 @@ async def lineup_view(
         week=week,
         as_of=league.last_synced_at,
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
+        slots=starting_slots(league.roster_slots),
         starters=starters,
         bench=[lines[e.player_id] for e in entries if not e.is_starter],
         optimal=result.slots,

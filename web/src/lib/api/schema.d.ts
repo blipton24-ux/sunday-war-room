@@ -792,6 +792,8 @@ export interface components {
             as_of: string | null;
             /** Model Version */
             model_version: string;
+            /** Slots */
+            slots: string[];
             /** Starters */
             starters: components["schemas"]["PlayerLine"][];
             /** Bench */
@@ -840,6 +842,8 @@ export interface components {
             as_of: string | null;
             /** Model Version */
             model_version: string;
+            /** Slots */
+            slots: string[];
             me: components["schemas"]["TeamSide"];
             opponent: components["schemas"]["TeamSide"] | null;
             /**

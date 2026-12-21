@@ -5,13 +5,14 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
 import { CallCard, QuestionableAdvice, ResultRow, SetRow, UnscoredLine } from "@/components/lineup-call";
-import { PlayerRow } from "@/components/player/player-row";
+import { EmptyRow, PlayerRow } from "@/components/player/player-row";
 import { PlayerPanel, PlayerSheet, useIsDesktop } from "@/components/player/player-sheet";
 import { Gate, TitleRow } from "@/components/screen";
 import { StaleBanner } from "@/components/ui/primitives";
 import type { Schemas } from "@/lib/api/client";
 import { isFinished, useJob, useLineup, useMatchup, useRefreshLeague, useTeams } from "@/lib/api/queries";
 import { platformLink, rowTags, startersNote, weekResult } from "@/lib/lineup-call";
+import { slotRows, type SlotRow } from "@/lib/slots";
 
 type Line = Schemas["PlayerLine"];
 type Lineup = Schemas["LineupOut"];
@@ -92,27 +93,31 @@ function Roster({
   onOpen: (p: Line) => void;
 }) {
   const tags = rowTags(l);
-  const list = (players: readonly Line[]) => (
+  const list = (rows: readonly SlotRow[]) => (
     <div className="divide-y divide-line overflow-hidden rounded-[10px] bg-raised shadow-card">
-      {players.map((p) => (
-        <PlayerRow
-          key={p.player_id}
-          player={p}
-          tag={tags.get(p.player_id)}
-          selected={selected === undefined ? undefined : selected === p.player_id}
-          onOpen={onOpen}
-        />
-      ))}
+      {rows.map(({ slot, player: p }, i) =>
+        p ? (
+          <PlayerRow
+            key={p.player_id}
+            player={p}
+            tag={tags.get(p.player_id)}
+            selected={selected === undefined ? undefined : selected === p.player_id}
+            onOpen={onOpen}
+          />
+        ) : (
+          <EmptyRow key={`empty-${i}`} slot={slot} />
+        ),
+      )}
     </div>
   );
   return (
     <>
       <Label title="Starters" note={startersNote(l.starters, l.current_points)} />
-      {list(l.starters)}
+      {list(slotRows(l.slots, l.starters))}
       {l.bench.length > 0 && (
         <>
           <Label title="Bench" />
-          {list(l.bench)}
+          {list(l.bench.map((player) => ({ slot: player.slot, player })))}
         </>
       )}
     </>

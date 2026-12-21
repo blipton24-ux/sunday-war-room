@@ -30,6 +30,7 @@ Approved 2026-12-17 ([ADR-128](../Decisions/ADR-128-P6-Lineup-Design.md); mockup
 
 - **The call**: V1, one display-type line per swap with an outlined slot tag first ("FLEX Start Vaki, sit ~~McConkey~~ +13.3"), the reason under it, and any slot move the swap needs inside the card under it ("↳ Move Harris from FLEX to WR"). The moved starter's row carries a muted "TO WR" tag.
 - **Phone, Sunday**: the call → Questionable advice → Starters → Bench → unscored line. After Open Sleeper: "Checking Sleeper…", then "You're set".
+- **An empty starting spot**: a row in its slot reading "Empty" with a dashed circle and the slot tag; nothing to open ([ADR-154](../Decisions/ADR-154-P6-Empty-Spots-And-Live-Season-Square.md)).
 - **Desktop**: main column as on the phone; the right column opens on the sheet of the player the call starts (Vaki).
 
 ![Lineup, phone, Sunday, light](../screenshots/p6-lineup-phone-sunday-light.png)

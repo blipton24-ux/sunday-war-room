@@ -256,7 +256,7 @@ function PlayerSheetBody({
         </>
       )}
 
-      {season && <SeasonSection season={season} week={week} position={player.position} />}
+      {season && <SeasonSection season={season} week={week} position={player.position} now={scored} />}
       {season && season.usage.length > 0 && <UsageSection usage={season.usage} />}
 
       {(player.news || player.practice) && (
@@ -424,12 +424,15 @@ function SeasonSection({
   season,
   week,
   position,
+  now,
 }: {
   season: Schemas["SeasonOut"];
+  /** His points so far this week once his game has started, then his score. */
+  now: number | null;
   week: number;
   position: string | null;
 }) {
-  const grid = seasonGrid(season.games, season.bye_week, week, season.stats_through, season.coming_up);
+  const grid = seasonGrid(season.games, season.bye_week, week, season.stats_through, season.coming_up, now);
   if (!grid.cells.some((c) => c.kind !== "none")) return null;
   const versus = POSITION_NAME[position ?? ""]?.toLowerCase();
   const label =
@@ -457,7 +460,6 @@ function SeasonSection({
               c.kind === "next" && (c.matchup ? MATCHUP_TILE[c.matchup] : "bg-overlay/60"),
               (c.kind === "bye" || c.kind === "out" || c.kind === "none") &&
                 "border-[1.5px] border-dashed border-line text-ink-lo",
-              c.best && "shadow-[0_0_0_2.5px_var(--raised),0_0_0_4.5px_var(--ink-hi)]",
               c.current && "outline-2 outline-offset-2 outline-ink",
             )}
           >

@@ -41,7 +41,7 @@ function side(name: string, score: number, starters: Line[], bench: Line[] = [])
 }
 function matchup(me: Schemas["TeamSide"], opp: Schemas["TeamSide"] | null): Matchup {
   return {
-    league_id: 1, week: 14, as_of: null, model_version: "2.1.0", me, opponent: opp, mine: true,
+    league_id: 1, week: 14, as_of: null, model_version: "2.1.0", slots: [], me, opponent: opp, mine: true,
     outlook: null, unsupported_rules: [], live: false,
   } as Matchup; // prettier-ignore
 }
@@ -212,7 +212,7 @@ describe("rowSentence", () => {
       "TE: T. Kelce on bye, against G. Kittle 12.0, final",
     );
     expect(rowSentence("K", undefined, upcoming("B. Aubrey", 8.8))).toBe(
-      "K: no player, against B. Aubrey, projected 8.8",
+      "K: empty, against B. Aubrey, projected 8.8",
     );
   });
 });

@@ -35,6 +35,20 @@ test.describe("Matchup", () => {
     await expect(page.getByText("Jordan Love").first()).toBeVisible();
   });
 
+  test("an empty starting spot says so and leaves everyone else in his own slot", async ({ page }) => {
+    // The seeded teams are full, so take the opponent's TE out of the answer (ADR-154).
+    await page.route(/\/api\/v1\/leagues\/\d+\/matchup/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      body.opponent.starters = body.opponent.starters.filter((p: { slot: string }) => p.slot !== "TE");
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.goto("/matchup");
+    await expect(page.getByRole("group", { name: /^TE: .+, against empty$/ })).toBeVisible();
+    await expect(page.getByText("Empty", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: /^DST: .+, against (?!empty)/ })).toBeVisible();
+  });
+
   test("the live game shows points so far with the clock", async ({ page }) => {
     await page.goto("/matchup");
     await expect(page.getByText(/4:12 - 3rd/).first()).toBeVisible(); // Chase's game clock

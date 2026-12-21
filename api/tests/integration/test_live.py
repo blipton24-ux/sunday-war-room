@@ -195,6 +195,32 @@ async def test_player_sheet_carries_points_so_far_mid_game(
     assert body["player"]["live_points"] == 5.0
 
 
+async def test_an_empty_starting_spot_is_in_slots_but_not_in_starters(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Lineup and Matchup send every starting slot, so a screen can show the empty one (ADR-154)."""
+    entry = await db.scalar(
+        select(RosterEntry).where(
+            RosterEntry.team_id == world["team"].id,
+            RosterEntry.week == WEEK,
+            RosterEntry.is_starter,
+        )
+    )
+    assert entry is not None
+    gone = entry.slot
+    await db.delete(entry)
+    await db.commit()
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    lineup = (await client.get(f"/api/v1/leagues/{lid}/lineup?week=9", headers=h)).json()
+    m = (await client.get(f"/api/v1/leagues/{lid}/matchup?week=9", headers=h)).json()
+    assert "BN" not in lineup["slots"]
+    assert m["slots"] == lineup["slots"]
+    for starters in (lineup["starters"], m["me"]["starters"]):
+        filled = sum(1 for s in starters if s["slot"] == gone)
+        assert lineup["slots"].count(gone) == filled + 1
+
+
 async def test_final_game_on_lineup_uses_platform_points_until_nflverse_publishes(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:

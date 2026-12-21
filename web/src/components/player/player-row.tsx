@@ -9,9 +9,21 @@ import { injuryLabel, isOut } from "@/lib/insights";
 import type { RowTag } from "@/lib/lineup-call";
 import { teamChipColor } from "@/lib/teams";
 
-import { PlayerAvatar } from "./avatar";
+import { PlayerAvatar, SlotTag } from "./avatar";
 
 type Line = Schemas["PlayerLine"];
+
+/** A starting spot with nobody in it (ADR-154): the same row, nothing to open. */
+export function EmptyRow({ slot }: { slot: string }) {
+  return (
+    <div className="flex min-h-[58px] items-center gap-3 px-3 py-[9px] text-[0.95rem] font-semibold text-ink-lo">
+      <span className="relative size-[38px] shrink-0 rounded-full border-[1.5px] border-dashed border-line">
+        <SlotTag slot={slot} />
+      </span>
+      Empty
+    </div>
+  );
+}
 
 /**
  * A player row (DESIGN.md, ADR-125): avatar with slot tag, name, team chip and game, a verdict

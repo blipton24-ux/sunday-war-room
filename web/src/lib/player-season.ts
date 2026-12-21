@@ -23,7 +23,6 @@ export interface SeasonCell {
   opponent: string | null;
   /** 0-3, darker for a bigger game (a share of his best week). */
   level: 0 | 1 | 2 | 3;
-  best: boolean;
   matchup: Upcoming["matchup"];
   /** The week the app is on. */
   current: boolean;
@@ -38,7 +37,8 @@ export interface SeasonGrid {
  * One square for each of the 18 weeks (ADR-152): weeks before `week` show what he scored (or his
  * bye, or a game he missed); this week and later show the opponent, his projection and how that
  * defense does against his position. Weeks after `statsThrough` (stats not loaded yet) and before
- * his first game show nothing rather than a missed game.
+ * his first game show nothing rather than a missed game. Once this week's game has started,
+ * `now` (his points so far, then his score) turns this week's square into a played one.
  */
 export function seasonGrid(
   games: readonly Game[],
@@ -46,13 +46,14 @@ export function seasonGrid(
   week: number,
   statsThrough: number | null | undefined = week - 1,
   comingUp: readonly Upcoming[] = [],
+  now: number | null = null,
 ): SeasonGrid {
   const played = new Map(games.map((x) => [x.week, x]));
   const next = new Map(comingUp.map((x) => [x.week, x]));
-  const top = Math.max(0, ...games.map((x) => x.points));
+  const top = Math.max(0, now ?? 0, ...games.map((x) => x.points));
   // Weeks before his first game (a late signing, a rookie's first weeks) show nothing.
   const first = games.length ? Math.min(...games.map((x) => x.week)) : week;
-  const blank = { points: null, opponent: null, level: 0 as const, best: false, matchup: null };
+  const blank = { points: null, opponent: null, level: 0 as const, matchup: null };
   const cells: SeasonCell[] = [];
   for (let w = 1; w <= SEASON_WEEKS; w++) {
     const current = w === week;
@@ -60,6 +61,16 @@ export function seasonGrid(
       const u = next.get(w);
       if (!u) cells.push({ week: w, kind: w === byeWeek ? "bye" : "none", ...blank, current });
       else if (!u.opponent) cells.push({ week: w, kind: "bye", ...blank, current });
+      else if (current && now != null)
+        cells.push({
+          week: w,
+          kind: "game",
+          ...blank,
+          points: now,
+          opponent: opponentLabel(u),
+          level: levelOf(now, top),
+          current,
+        });
       else
         cells.push({
           week: w,
@@ -78,15 +89,12 @@ export function seasonGrid(
       cells.push({ week: w, kind, ...blank, current });
       continue;
     }
-    const share = top > 0 ? g.points / top : 0;
-    const level = share >= 0.75 ? 3 : share >= 0.5 ? 2 : share >= 0.25 ? 1 : 0;
     cells.push({
       week: w,
       kind: "game",
       points: g.points,
       opponent: g.opponent,
-      level,
-      best: top > 0 && g.points === top,
+      level: levelOf(g.points, top),
       matchup: null,
       current,
     });
@@ -100,6 +108,12 @@ export function seasonGrid(
       perGame: games.length ? total / games.length : 0,
     },
   };
+}
+
+/** 0-3: his points as a share of his best week, in quarters. */
+function levelOf(points: number, top: number): 0 | 1 | 2 | 3 {
+  const share = top > 0 ? points / top : 0;
+  return share >= 0.75 ? 3 : share >= 0.5 ? 2 : share >= 0.25 ? 1 : 0;
 }
 
 /** "CHI" at home, "@MIN" away, "Bye" with no game. */
