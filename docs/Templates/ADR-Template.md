@@ -15,7 +15,7 @@ What problem or question came up, and why it needed a decision now. Two to four 
 | **A** | | | |
 | **B** | | | |
 
-Use one real Sunday War Room example for every option (for example "the Week 10 matchup").
+Use one real No Huddle example for every option (for example "the Week 10 matchup").
 
 ## Decision
 The option chosen, in one or two sentences, and what exactly changes.

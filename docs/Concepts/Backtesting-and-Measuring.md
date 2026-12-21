@@ -16,7 +16,7 @@ A projection for Week 11 of 2024 may only use games before Week 11 of 2024, and 
 ### What gets measured
 | Measure | Plain meaning | Why it matters |
 |---|---|---|
-| **Average miss** (MAE, mean absolute error) | On average, how many points off the projection was | The main yardstick; 6.45 points per startable player for model 1.0.0 on 2025 |
+| **Average miss** (MAE, mean absolute error) | On average, how many points off the projection was | The main yardstick; 5.47 points per startable player for the live model over 2022-2025, half PPR |
 | **Startable slice** | Only players who matter for lineups: each week's top 15 QB and TE, top 36 RB and WR | A deep bench player projected 1.2 who scores 0 makes any model look good |
 | **Rank accuracy** (Spearman correlation) | How well the projected order at a position matches the actual order, 1.0 = perfect | Start/sit is about order, not exact points |
 | **Range coverage** | How often the actual score lands inside the 80% range; should be about 80% | Win chances and floor/ceiling are only honest if ranges are |
@@ -62,15 +62,21 @@ Week 11, 2024 — what the backtest does
 
 ### Benchmarks: better than what?
 - **Plain season average:** the simplest possible projection. A model that can't beat it adds nothing.
-- **The live model** (1.0.0 today): what a new version must beat to ship.
+- **The live model** (2.1.0 today): what a new version must beat to ship.
 - **The earlier project's model** (5.83 on 2025): a bar we know is reachable.
-- **Sleeper's own projections** (planned, if past ones can be fetched): what users already see elsewhere.
+- **Sleeper's own projections**: what users already see elsewhere. A local benchmark only, never an input ([ADR-066](../Decisions/ADR-066-P4-Sleeper-Projections-As-A-Local-Benchmark.md)).
+
+Where they stand (average miss, half PPR, startable players, 2022-2025):
+
+| Season average | 1.0.0 | Sleeper | Our model |
+|---|---|---|---|
+| 5.98 | 5.72 | 5.48 | **5.47** |
 
 ## Where it lives in the code
 ### Live measuring: the Accuracy page
-The backtest measures the past; the Accuracy page measures the real thing. Every projection is **frozen at kickoff** and graded only if it was made before kickoff (**genuine-only grading**), and every row carries the `model_version` that made it, so versions are never mixed.
+The backtest measures the past; the Accuracy page measures the real thing. Every projection is **frozen at kickoff** and graded only if it was made before kickoff (**genuine-only grading**; a week the app missed is filled by backtest and labelled so), and every row carries the `model_version` that made it, so versions are never mixed.
 
 ### Where it lives
-`api/app/scripts/backtest.py` (the walk-forward run and the report), `api/app/model/compare.py` (paired comparison, bootstrap, ship rule), `api/app/model/metrics.py` (startable slice), `api/app/model/features/injury_games.py` (injury-game marking). `python -m app.scripts.backtest` writes the [Backtest Report](../Build-Plan/Backtest-Report.md); P4 steps 2 and 7 rework it for the machine-learning model ([P4 Build Plan](../Build-Plan/P4-Build-Plan.md)).
+`api/app/scripts/backtest.py` (the walk-forward run and the report), `api/app/model/compare.py` (paired comparison, bootstrap, ship rule), `api/app/model/metrics.py` (startable slice), `api/app/model/features/injury_games.py` (injury-game marking). `python -m app.scripts.evaluate_ml` grades the machine-learning model season by season ([ML Evaluation Report](../Build-Plan/ML-Evaluation-Report.md), about 52 minutes); `evaluate_team` does kickers and defenses, `evaluate_ros` rest of season, `backtest` the 1.0.0 method. All reports: [Build Plan index](../Build-Plan/INDEX.md).
 
 Related: [Machine learning and XGBoost](Machine-Learning-and-XGBoost.md) · [ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md) · [Projection Model](../Specs/Projection-Model.md) · [Backtest Report](../Build-Plan/Backtest-Report.md) · [Testing levels](Testing-Levels.md)

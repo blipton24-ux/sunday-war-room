@@ -8,6 +8,13 @@ tags: [build-plan, testing, qa]
 ## Purpose
 Things that are **built but not yet seen working** in a real browser or with real services. Each was covered by type checks, unit tests or API tests, but nobody has watched it work end to end. This is different from the [Improvement Backlog](Improvement-Backlog.md), which lists things we know we want to change.
 
+## What to check next
+The checks that need the least and prove the most, as of 2026-12-21:
+1. **Thursday 2026-12-24 to Monday (week 16), worker running:** V-70 (lineup calls saved), V-47 (inactives), V-59 and V-69 (live scores move), V-48 (news).
+2. **Any time on a real league:** V-60 to V-62 and V-66 (Waivers), V-67 and V-68 (player sheet), V-55 and V-61 (links to the platforms), V-65 (week 11 filled in).
+3. **One sitting with a real phone:** V-01, V-50, V-54, V-57, V-58.
+4. **Not before P8** (needs a public address or accounts): V-12, V-13, V-16 to V-19, V-26, V-30, V-40, V-51, V-53.
+
 ## How to use it
 - When an item is tested, fill in the date and result, and move the row to **Verified** at the bottom. If the test finds a bug, fix it or add it to the backlog, and link it here.
 - IDs are permanent (`V-`). Add a row whenever something ships without being watched working.
@@ -16,8 +23,7 @@ Things that are **built but not yet seen working** in a real browser or with rea
 ## Flagged after the P1 step 11 check (2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
-| V-01 | **Every screen on a real phone.** Phone-sized layout, touch targets and overflow are now tested at 390 and 360 px in an emulated iPhone (V-P12). Not covered: a real device's safe areas, real touch, Safari. | Emulation isn't a device | One look on a real phone, in both themes | By hand, real phone | Open (backlog U-09) |
-| V-03 | **"Projected final" while games are live** can read below the live score | Known behavior, not a test gap: players in progress keep their pre-game projection. The real fix needs live scores (P2) | During a live game, compare the header's projected final with the score; re-check after the P2 live work | Sunday, by hand | Open (backlog U-07) |
+| V-01 | **Every screen on a real phone.** Phone-sized layout, touch targets and overflow are now tested at 390 and 360 px in an emulated iPhone (V-P12). Not covered: a real device's safe areas, real touch, Safari. | Emulation isn't a device | One look on a real phone, in both themes | By hand, real phone | Open |
 
 ## Also not yet seen working
 | ID | What isn't verified | Why not | How to test | Where | Status |
@@ -34,6 +40,7 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-51 | **The new No Huddle icon on home screens**: Android's maskable crop and the iPhone icon | Icons generated and size-checked only | Install on both phones (with V-16, V-17) | By hand | Open |
 | V-52 | **"Couldn't update" banner**: a refresh that fails while data is on screen keeps the data and offers Retry | Hard to make only the refresh fail in the shared test stack | Stop the API with a screen open, then wait for the next poll or pull to refresh | By hand | Open |
 | V-53 | **The restyled emails** (light laminate card, Volt button) in real inboxes | No Resend key yet (V-13) | With V-13 | By hand | Open |
+| V-71 | (Was a second V-50.) **Home's rows the test league never shows** (ADR-121, ADR-122): a questionable starter with its call time, "News on your players", "Other leagues" with a second league (its line, dot color, and moving right after "Before kickoff" when it has a deadline today), "You're set", a league needing reconnect, and the Monday/Tuesday order with last week first | The rules are unit-tested (`web/src/lib/home.test.ts`, `api/tests/unit/test_home.py`) and the endpoint tested with two leagues; the end-to-end league has one league, no questionable plan and no news | Look at Home on the owner's two real leagues on a Sunday morning and on a Tuesday | By hand | Open |
 
 ## Not yet seen working: P6 Waivers build (2026-12-18)
 | ID | What isn't verified | Why not | How to test | Where | Status |
@@ -101,10 +108,6 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | V-29 | **Keyboard-only and screen-reader use.** Axe checks about a third of accessibility problems automatically ([ADR-041](../Decisions/ADR-041-Accessibility-Standard.md)). | Needs a person | Tab through every screen; listen with VoiceOver or NVDA | By hand | Open |
 | V-30 | **Rate limits behind a real proxy.** Better Auth limits sign-in links per IP; behind the hosting proxy every visitor may look like one address unless it reads the forwarded-IP header (backlog P-13). | Only tested on localhost | Request several links from different networks on the deployed site | Deploy (P8) | Open |
 
-## Added in step 15 (2026-11-09)
-| ID | What isn't verified | Why not | How to test | Where | Status |
-|---|---|---|---|---|---|
-
 ## Added in P2 (2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
@@ -126,26 +129,26 @@ Everything ESPN-shaped was written from earlier knowledge of the API and tested 
 | V-43 | **The scheduled nflverse job with the new downloads.** The ingest now also fetches weekly injury reports and weekly rosters (reserve lists). The ingest function was run by hand against real nflverse for 2021-2026 (58,151 injury rows) and its tests pass, but the worker's own daily run hasn't been watched with them. | The daily job runs at its own time | After the next scheduled run, check `injury_reports` has the current week and the job log shows `injury_reports=` | Worker log, `injury_reports` table | Open |
 | V-42 | **ESPN rate limits and blocking.** The client retries 429/5xx politely and polls only during game windows, but ESPN's real limits for a shared server address are unknown. | Unofficial API | Watch the worker log for 429s over a real Sunday; see V-35 | Real Sunday | Open |
 
-## Added in P4, first approach (2026-11-13)
+## Added in P4 (2026-11-13 to 2026-12-01)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
-| V-44 | **Model 1.1.0 on the screens.** The stored week 10 projections were checked in the database (four running backs, three leagues, matching the hand-run numbers exactly), but no screen was opened: the Player screen's new factors (betting market, carry volume, first game back) and the Accuracy page with two versions for one week. | Shipped from the terminal | Only the Accuracy part still applies: after week 10 is graded, switch Accuracy between 1.0.0 and 1.1.0 to see both versions' rows. The Player-screen factors are dropped, since 1.1.0 is removed in the P4 restart (2026-11-14) | Browser | Open (narrowed) |
 | V-45 | **Betting lines kept fresh by the daily ingest.** The lines were back-filled by hand for 2021-2026 (all games to week 10 of 2026 have one); the scheduled job now writes them too, but its run has not been watched. Lines move during the week, so a projection uses whatever was stored at its last compute. | The daily job runs at its own time | After the next 10:00 UTC run, check `nfl_games.spread_line` for next week's games | Worker log, `nfl_games` | Open |
-| V-46 | Model 2.0.0 in shadow (P4 step 10c, ADR-081): the running worker's hourly sync writes 2.0.0 rows beside 1.0.0 for a real league, both freeze at a real kickoff, both get graded after the games, and the Tuesday refresh queues a retrain that the gate judges | Checked only by tests and a one-off run on the owner's league (week 13, latest stored roster); the worker has not run it on a schedule | Run the worker through a game week; compare frozen and graded rows of both versions (superseded 2026-12-16: 2.0.0 shipped on a 2026 backtest, ADR-087; week 13 was seen frozen and graded live) |
-| V-47 | Late injuries on a real Sunday (P4 step 10d, ADR-074): `late_injury_job` sees inactives for teams kicking off within two hours, sets the game-day status, and the recomputed projections show 0 before kickoff; the Sleeper fetch runs at 11:45 Eastern | ESPN's feed was seen carrying inactives 71-80 minutes before kickoff (2026-11-29) and reading it works (2026-12-01); the poll itself is tested only with recorded shapes | Run the worker through a Sunday; compare game-day statuses with the announced inactives |
-| V-48 | Player news on the screens through a game week (P4 step 10f, ADR-083): `news_job` on the worker's schedule archives new notes every 3 hours, midweek practice notes show as this week's news, and a player's line switches to the next week's note after his game | One real refresh run by hand (701 players, 6,196 notes) and tests on recorded shapes; the schedule and the screens (10g) not yet seen | Run the worker through a game week and look at the lines in the browser |
-| V-50 | Home's rows the test league never shows (ADR-121, ADR-122): a questionable starter with its call time, "News on your players", "Other leagues" with a second league (its line, dot color, and moving right after "Before kickoff" when it has a deadline today), "You're set", a league needing reconnect, and the Monday/Tuesday order with last week first | The rules are unit-tested (`web/src/lib/home.test.ts`, `api/tests/unit/test_home.py`) and the endpoint tested with two leagues; the end-to-end league has one league, no questionable plan and no news | Look at Home on the owner's two real leagues on a Sunday morning and on a Tuesday |
+| V-47 | Late injuries on a real Sunday (P4 step 10d, ADR-074): `late_injury_job` sees inactives for teams kicking off within two hours, sets the game-day status, and the recomputed projections show 0 before kickoff; the Sleeper fetch runs at 11:45 Eastern | ESPN's feed was seen carrying inactives 71-80 minutes before kickoff (2026-11-29) and reading it works (2026-12-01); the poll itself is tested only with recorded shapes | Run the worker through a Sunday; compare game-day statuses with the announced inactives | A game Sunday, worker running | Open |
+| V-48 | Player news on the screens through a game week (P4 step 10f, ADR-083): `news_job` on the worker's schedule archives new notes every 3 hours, midweek practice notes show as this week's news, and a player's line switches to the next week's note after his game | One real refresh run by hand (701 players, 6,196 notes) and tests on recorded shapes; the schedule and the screens (10g) not yet seen | Run the worker through a game week and look at the lines in the browser | A game week, worker running | Open |
 
 ## Verified
 | ID | What | When | How |
 |---|---|---|---|
+| V-03 | "Projected final" reading below the live score: no longer a known fault. Live points plus the projection for the time left replaced the old number (P2); what is left to see on a live Sunday is V-59 | 2026-12-21 | Merged into V-59 |
+| V-44 | Model 1.1.0 on the screens: closed without a check. 1.1.0 was removed on 2026-11-14 and the Accuracy screen will have no version switch (ADR-158) | 2026-12-21 | Closed, not tested |
+| V-46 | Model 2.0.0 in shadow: week 13 was seen frozen and graded live; the rest is superseded, since 2.0.0 shipped on a 2026 backtest (ADR-087) | 2026-12-16 | Closed; not watched through a full week of scheduled runs |
 | V-P1 | Service worker registers, activates and controls the page in real Chrome (production build) | 2026-11-09 | Chrome: scope `/`, `activated`, controlling |
 | V-P2 | Chrome treats the app as installable: the Install button appeared in Settings | 2026-11-09 | Chrome fired `beforeinstallprompt` |
 | V-P3 | The worker stores only fixed files: after visiting Lineup, Matchup and Settings it held 20 font/CSS/JS files and its 3 precached files, no `/api` entries, no pages | 2026-11-09 | Inspected Cache Storage in Chrome |
-| V-49 | Points over the last starter on Waivers ("+1.9 over last starting DST") and on the trade analyzer's rosters ("+8.0 over last starting RB"); Rankings with the S-curve value (ADR-091); Accuracy on 2.1.0 with the new ranges (79% inside) and defense grades (DST 80%). Found and fixed: the stale "Previewing model 2.0.0" banner, now shown only while a version is unshipped | 2026-12-16 | Chrome, the owner's Rehe league, week 15 |
+| V-49 | Points over the last starter on Waivers ("+1.9 over last starting DST") and on the trade analyzer's rosters ("+8.0 over last starting RB"); Rankings with the S-curve value (ADR-091); Accuracy on 2.1.0 with the new ranges (79% inside) and defense grades (DST 80%). Found and fixed: the stale "Previewing model 2.0.0" banner, now shown only while a version is unshipped | 2026-12-16 | Chrome, one of the owner's ESPN leagues, week 15 |
 | V-P4 | With the web server stopped, loading `/lineup` shows the offline page; after restarting, "Try again" loads the real page | 2026-11-09 | Chrome, server stopped and restarted |
 | V-P5 | Manifest, icons, `apple-icon`, SVG favicon, install tags and the `sw.js` no-cache header are served correctly | 2026-11-09 | `curl` against the production build |
-| V-P6 | The desktop header and tab bar are unchanged by the iPhone safe-area padding | 2026-11-09 | Measured in Chrome: padding 0, header 62 px, nav offset 61 px | |
+| V-P6 | The desktop header and tab bar are unchanged by the iPhone safe-area padding | 2026-11-09 | Measured in Chrome: padding 0, header 62 px, nav offset 61 px |
 | V-P7 | `docker compose up` from nothing: migrate runs and exits, api and web become healthy, worker starts. All four migrations ran clean on an empty database. | 2026-11-09 | A separate compose project with its own empty volume |
 | V-P8 | First start loads NFL history by itself (queued by the worker, 5 seasons, 9 seconds) | 2026-11-09 | Worker log in the test stack |
 | V-P9 | Sign-in, connecting Sleeper, syncing, picking a team and loading every screen work inside the containers; photos served through the image cache (3.7 KB, one-week cache header) | 2026-11-09 | `curl` against the stack |

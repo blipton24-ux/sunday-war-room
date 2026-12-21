@@ -6,7 +6,7 @@ tags: [concept, database]
 # Databases
 
 ## What it is
-A database is a program built to **store data safely, find it fast, and let many people use it at once**. Sunday War Room's backend asks the database for data and hands it to the screens. Next.js never touches it directly.
+A database is a program built to **store data safely, find it fast, and let many people use it at once**. No Huddle's backend asks the database for data and hands it to the screens. Next.js never touches it directly.
 
 ### PostgreSQL: "linked spreadsheets on a server"
 Data lives in **tables**; rows point to each other with IDs:
@@ -43,11 +43,11 @@ Flexible, but the same player's projection gets copied into many leagues' docume
 | Many users at once | ✅ | ⚠️ | ✅ |
 | Keeps data consistent | ✅ | ✅ | ⚠️ |
 | Cloud hosting | ✅ | ⚠️ | ✅ |
-| Fits Sunday War Room's linked data | ✅ | ✅ | ⚠️ |
+| Fits No Huddle's linked data | ✅ | ✅ | ⚠️ |
 | Hosting support | Widest | Limited | Wide |
 
 ## Where it lives in the code
 ### pgvector
-A PostgreSQL extension that stores **embeddings** (lists of numbers representing meaning) and finds the most similar ones. Sunday War Room uses it for news search in P5 ([LLM Agents and RAG](LLM-Agents-and-RAG.md)), so there's no separate vector database.
+A PostgreSQL extension that stores **embeddings** (lists of numbers representing meaning) and finds the most similar ones. No Huddle uses it for news search in P5 ([LLM Agents and RAG](LLM-Agents-and-RAG.md)), so there's no separate vector database.
 
 Related: [ADR-015](../Decisions/ADR-015-Database-PostgreSQL.md) · [SQLAlchemy and Alembic](SQLAlchemy-and-Alembic.md) · [Data Model](../Specs/Data-Model.md)

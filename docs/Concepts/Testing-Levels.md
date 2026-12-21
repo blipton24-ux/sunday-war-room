@@ -8,7 +8,7 @@ tags: [concept, testing]
 ## What it is
 Tests are small programs that run your code and confirm the result is what you expect. When a later change breaks something, a test fails **before** users see it.
 
-| Level | Checks | Sunday War Room example | Tool |
+| Level | Checks | No Huddle example | Tool |
 |---|---|---|---|
 | **Unit** | One function alone | Projection math gives 22.4 for this stat line | pytest, Vitest |
 | **Integration** | Pieces together | `GET /matchup` returns the right teams from a real test DB | pytest + test PostgreSQL |

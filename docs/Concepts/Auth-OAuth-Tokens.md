@@ -8,7 +8,7 @@ tags: [concept, auth, security]
 ## What it is
 ### Two different words
 - **Authentication:** "who are you?" Proving you are who you say (Google login, email link).
-- **Authorization:** "what are you allowed to see?" Once Sunday War Room knows who you are, it shows only *your* leagues. Every row has an owner (`user_id`), and the backend checks it on every request.
+- **Authorization:** "what are you allowed to see?" Once No Huddle knows who you are, it shows only *your* leagues. Every row has an owner (`user_id`), and the backend checks it on every request.
 
 ### How login works in any web app
 1. You prove who you are.
@@ -18,7 +18,7 @@ tags: [concept, auth, security]
 A common token format is a **JWT** (JSON Web Token): readable data plus a cryptographic signature.
 
 ### OAuth ("Sign in with Google")
-Instead of Sunday War Room storing a password, Google confirms who you are and tells Sunday War Room. You never give Sunday War Room your Google password. Sunday War Room also uses OAuth in P7 to connect **Yahoo** leagues.
+Instead of No Huddle storing a password, Google confirms who you are and tells No Huddle. You never give No Huddle your Google password. No Huddle also uses OAuth in P7 to connect **Yahoo** leagues.
 
 ### Magic links
 "Email me a sign-in link": a one-time link that logs you in. No password to store, leak or reset.
@@ -37,10 +37,10 @@ Instead of Sunday War Room storing a password, Google confirms who you are and t
 | Cost at scale | Paid past free tier | Free | Free |
 | Who owns user data | Vendor | You | You |
 
-The self-hosted column was first filled by Auth.js ([ADR-017](../Decisions/ADR-017-Auth-AuthJS.md)); Sunday War Room uses **Better Auth** ([ADR-035](../Decisions/ADR-035-Auth-Better-Auth.md)), because Auth.js now receives security fixes only.
+The self-hosted column was first filled by Auth.js ([ADR-017](../Decisions/ADR-017-Auth-AuthJS.md)); No Huddle uses **Better Auth** ([ADR-035](../Decisions/ADR-035-Auth-Better-Auth.md)), because Auth.js now receives security fixes only.
 
 ## Where it lives in the code
-### Sunday War Room's flow
+### No Huddle's flow
 ```
 "Sign in with Google" → Google → Better Auth (inside Next.js) saves the user in PostgreSQL
 → session id in an HttpOnly cookie
