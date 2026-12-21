@@ -23,6 +23,7 @@ A manager after a week is final, checking how close the projections were before 
 - **Past weeks fill in when a league connects** (owner, 2026-12-21), so someone who joins mid-season sees a record. Today this is a script run by hand (`python -m app.scripts.look_2026 --backfill`). Training does not depend on the league, only the last step (stats to points) does, so the walk-forward models can be trained once, saved, and reused for each new league's scoring. Leagues with the same scoring already share projections.
 - **Headline period**: the latest graded week, against the usual week and the simple guess.
 - **Under the headline and the advice record** (owner, 2026-12-21): a list of weeks and a list of positions, nothing else. The high or low lean leaves the screen (the model reports track it). No list of biggest misses.
+- **Advice detail** (owner, 2026-12-21): the season total in a line or two for the league being viewed ("13 of 15 right, +120 points if you'd made them all"), with every call, right and wrong, one tap away. Saved calls also say made or skipped. A losing record is worded just as plainly.
 
 ### Build order
 One piece of work, shipped together (owner, 2026-12-21): (1) save the advice, first because an unsaved week cannot be recovered; (2) count the same players every week; (3) fill in past weeks on connect; (4) the screen.
