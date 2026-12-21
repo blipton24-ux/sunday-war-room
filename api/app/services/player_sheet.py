@@ -72,12 +72,12 @@ def usage_stats(games: list[UsageRow]) -> list[UsageStat]:
     games = sorted(games)
     out = []
     for i, key in enumerate(("snaps", "carries", "targets", "red_zone"), start=1):
-        values = [g[i] for g in games if g[i] is not None]
+        values: list[float] = [float(v) for g in games if (v := g[i]) is not None]
         if not values or not any(values):
             continue
         out.append(
             UsageStat(
-                key=key,  # type: ignore[arg-type]
+                key=key,
                 recent=round(mean(values[-RECENT_GAMES:]), 3),
                 season=round(mean(values), 3),
             )
