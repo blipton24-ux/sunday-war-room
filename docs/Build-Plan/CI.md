@@ -24,6 +24,7 @@ tags: [build-plan, ci]
 
 ## History and upkeep
 - First run on GitHub (2026-11-09) passed all four jobs, about 6.5 minutes end to end. Tests have grown since, from 160 API, 71 web and 62 end-to-end to 805, 243 and 137 (2026-12-20).
+- `main` is protected on GitHub (2026-12-21): a pull request and all four jobs (API, Web, Docker images, End-to-end) must pass before a merge; force pushes and deletions are blocked. If a job is renamed in `ci.yml`, update the required checks in the repository settings too, or every merge will wait forever.
 - Run `mypy` in the `ml` Docker service before pushing: CI is where a type error in the API was last caught (PR #11).
 - GitHub warns that `actions/checkout@v4`, `setup-node@v4` and others still target Node 20 (forced onto Node 24); bump them when new major versions ship.
 
