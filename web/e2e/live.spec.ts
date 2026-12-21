@@ -22,7 +22,36 @@ test.describe("Live game day", () => {
     expect(chase.game_status).toBe("in_progress");
     expect(chase.game_detail).toBe("4:12 - 3rd");
     expect(chase.remaining_fraction).toBeCloseTo(0.32, 2);
+  });
 
+  // Regression (2026-12-20, a real Sunday): Lineup read no live points, so a live player showed 0
+  // and "so far" left them out, while Matchup had the real numbers.
+  test("Lineup shows the same live points as Matchup, and counts them in the score so far", async ({ page }) => {
+    await page.goto("/");
+    const leagues = await (await page.request.get("/api/v1/leagues")).json();
+    const id = leagues[0].id;
+    type Line = { name: string; game_status: string; live_points: number | null; actual_points: number | null };
+    const matchup = await (await page.request.get(`/api/v1/leagues/${id}/matchup`)).json();
+    const lineup = await (await page.request.get(`/api/v1/leagues/${id}/lineup`)).json();
+    const inMatchup = matchup.me.starters.find((s: Line) => s.name === "Ja'Marr Chase");
+    const inLineup = lineup.starters.find((s: Line) => s.name === "Ja'Marr Chase");
+    expect(inMatchup.live_points).toBeGreaterThan(0);
+    expect(inLineup.live_points).toBe(inMatchup.live_points);
+
+    await page.goto("/lineup");
+    const row = page.getByRole("button", { name: /Ja'Marr Chase/ });
+    await expect(row).toContainText(inMatchup.live_points.toFixed(1));
+    const started = (lineup.starters as Line[]).filter((s) => ["in_progress", "final"].includes(s.game_status));
+    const sofar = started.reduce((t, s) => t + (s.actual_points ?? s.live_points ?? 0), 0);
+    await expect(page.getByRole("heading", { name: /^Starters/ })).toContainText(`${sofar.toFixed(1)} so far`);
+  });
+
+  test("while live, the Lineup screen asks for fresh points on its own", async ({ page }) => {
+    test.setTimeout(90_000); // one 45-second poll
+    await page.goto("/lineup");
+    await expect(page.getByRole("heading", { name: /^Starters/ })).toContainText("so far");
+    const again = page.waitForRequest((r) => r.url().includes("/lineup?"), { timeout: 60_000 });
+    await expect(again).resolves.toBeTruthy();
   });
 
   test("while live, the Matchup screen asks for fresh scores on its own", async ({ page }) => {

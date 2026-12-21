@@ -3,7 +3,9 @@
 Rest of season: by points per week over the last starter league-wide at his position
 (ADR-077), so positions compare on one scale. This week: by this week's projection. Each
 player carries his rank within his position and the fantasy team that has him (None: free
-agent). Positions are filtered on the screen.
+agent). Positions are filtered on the screen. This week also carries each player's game state and
+points scored so far (owner, 2026-12-20): the screen shows scored for games that have started
+and the projection for the rest, still ordered by projection.
 
 Rest of season also gets a 0-100 value (owner, 2026-12-16, ADR-090, curve changed by ADR-091):
 the best edge over the last starter is 100, on an S-curve whose middle sits a quarter of the best
@@ -14,17 +16,19 @@ below the last starter fall gradually toward 0 instead of all being 0.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.db.models import League, LeagueMembership, Player, Team
+from app.db.models import League, LeagueMembership, Matchup, Player, Team
 from app.model.lineup import ELIGIBLE
 from app.model.rest_of_season import single_week
 from app.model.value import starting_slots
 from app.schemas import RankedPlayer, RankingsOut
 from app.services.projections import league_horizon
-from app.services.views import _my_team_id, _resolve_week
+from app.services.views import _my_team_id, _resolve_week, _row_points, load_week, player_line
 from app.services.waivers import (
     WaiverHorizon,
     last_starters,
@@ -64,12 +68,14 @@ async def rankings_view(
     rows.sort(key=lambda r: (-r[0], -r[1], r[3].name))
 
     best = rows[0][2] if which == "ros" and rows and rows[0][2] is not None else None
+    games = await week_games_state(db, league, week, players) if which == "week" else {}
     seen: dict[str, int] = {}
     out = []
     for _, per_week, over, p in rows:
         pos = p.position or ""
         seen[pos] = seen.get(pos, 0) + 1
         team_id = owner.get(p.id)
+        state, scored = games.get(p.id, (None, None))
         out.append(
             RankedPlayer(
                 player=player_ref(p),
@@ -79,6 +85,8 @@ async def rankings_view(
                 value=value(over, best),
                 team_name=teams.get(team_id) if team_id is not None else None,
                 is_mine=team_id is not None and team_id == my_id,
+                game_state=state,
+                scored=scored,
             )
         )
     return RankingsOut(
@@ -89,6 +97,30 @@ async def rankings_view(
         players=out,
         ready=bool(out),
     )
+
+
+GameState = Literal["upcoming", "live", "final"]
+STATES: dict[str, GameState] = {"upcoming": "upcoming", "in_progress": "live", "final": "final"}
+
+
+async def week_games_state(
+    db: AsyncSession, league: League, week: int, players: Sequence[Player]
+) -> dict[int, tuple[GameState | None, float | None]]:
+    """Each player's game state and points so far this week (owner, 2026-12-20), read the way
+    Lineup and Matchup read them: the platform's points from every matchup row of the week for
+    rostered players, nflverse's once its stats are published (free agents too)."""
+    w = await load_week(db, league, week, {p.id for p in players}, notes=False)
+    for row in await db.scalars(
+        select(Matchup).where(Matchup.league_id == league.id, Matchup.week == week)
+    ):
+        w.live_points.update(_row_points(row))
+    out: dict[int, tuple[GameState | None, float | None]] = {}
+    for p in players:
+        ln = player_line(w, p.id, "")
+        state = STATES.get(ln.game_status)  # a bye: None
+        scored = ln.actual_points if ln.actual_points is not None else ln.live_points
+        out[p.id] = (state, None if state in (None, "upcoming") else scored)
+    return out
 
 
 # The S-curve's middle and width as shares of the best edge, so each league's curve fits its own

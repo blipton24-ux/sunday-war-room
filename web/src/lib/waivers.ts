@@ -80,10 +80,14 @@ export function lineFromRef(p: Row["player"]): Schemas["PlayerLine"] {
 /** The call is the best lineup add; the rest stay in their sections, best first (ADR-140). */
 export function splitWaivers(players: Row[]): { call: Row | null; lineup: Row[]; bench: Row[] } {
   const lineup = players.filter((p) => p.section === "lineup");
+  const bench = players.filter((p) => p.section === "bench");
+  // The best add improves the lineup; when no add does, it is the best bench upgrade (owner,
+  // 2026-12-20, ADR-153).
+  const call = lineup[0] ?? bench[0] ?? null;
   return {
-    call: lineup[0] ?? null,
+    call,
     lineup: lineup.slice(1, 1 + PER_LIST),
-    bench: players.filter((p) => p.section === "bench").slice(0, PER_LIST),
+    bench: bench.filter((p) => p !== call).slice(0, PER_LIST),
   };
 }
 

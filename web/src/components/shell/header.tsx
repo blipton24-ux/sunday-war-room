@@ -41,6 +41,21 @@ export function ScoreStrip() {
   const header = useRef<HTMLElement>(null);
   const slim = useRef<HTMLDivElement>(null);
   const [space, setSpace] = useState(0);
+  // The slim strip's height as --header-h, so a screen can pin its own controls under it
+  // (Rankings, ADR-151).
+  useEffect(() => {
+    const el = slim.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const set = () => {
+      const pad = header.current ? parseFloat(getComputedStyle(header.current).paddingTop) || 0 : 0;
+      // + 1 for the strip's bottom border.
+      document.documentElement.style.setProperty("--header-h", `${Math.round(el.offsetHeight + pad + 1)}px`);
+    };
+    const ro = new ResizeObserver(set);
+    ro.observe(el);
+    set();
+    return () => ro.disconnect();
+  }, []);
   return (
     <>
       <header

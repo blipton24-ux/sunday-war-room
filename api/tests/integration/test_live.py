@@ -159,6 +159,104 @@ async def test_live_scoreboard_matches_the_users_own_matchup(
     assert chance == pytest.approx(m["outlook"]["win_probability"], abs=1e-3)
 
 
+async def test_live_lineup_shows_the_same_points_so_far_as_the_matchup(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Lineup reads the platform's live points from the matchup row too (it read 0 before), and
+    its live win chance counts them like Matchup's does."""
+    await live_world(db, world, with_clock=True)
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    lineup = (await client.get(f"/api/v1/leagues/{lid}/lineup?week=9", headers=h)).json()
+    m = (await client.get(f"/api/v1/leagues/{lid}/matchup?week=9", headers=h)).json()
+    live = [s for s in lineup["starters"] if s["game_status"] == "in_progress"]
+    assert live
+    assert all(s["live_points"] == 5.0 for s in live)
+    by_id = {s["player_id"]: s["live_points"] for s in m["me"]["starters"]}
+    assert all(by_id[s["player_id"]] == s["live_points"] for s in lineup["starters"])
+    assert lineup["win_probability_current"] == pytest.approx(
+        m["outlook"]["win_probability"], abs=1e-3
+    )
+
+
+async def test_player_sheet_carries_points_so_far_mid_game(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """The sheet opened from Rankings or Waivers fetches its own line: mid-game it has the
+    platform's points so far, like Lineup (owner, 2026-12-20)."""
+    await live_world(db, world, with_clock=True)
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    lineup = (await client.get(f"/api/v1/leagues/{lid}/lineup?week=9", headers=h)).json()
+    live = next(s for s in lineup["starters"] if s["game_status"] == "in_progress")
+    url = f"/api/v1/players/{live['player_id']}/projection?league_id={lid}&week=9"
+    body = (await client.get(url, headers=h)).json()
+    assert body["player"]["game_status"] == "in_progress"
+    assert body["player"]["live_points"] == 5.0
+
+
+async def test_the_kicker_is_listed_last_after_the_defense(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """ESPN and Sleeper list the kicker first; Lineup and Matchup show him last (ADR-154)."""
+    league = world["league"]
+    league.roster_slots = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN", "IR"]
+    entry = await db.scalar(
+        select(RosterEntry)
+        .where(RosterEntry.team_id == world["team"].id, RosterEntry.week == WEEK)
+        .where(RosterEntry.is_starter, RosterEntry.slot == "QB")
+    )
+    assert entry is not None
+    entry.slot = "K"  # any starter will do: only the order is under test
+    await db.commit()
+    h = auth_headers(world["user"].id)
+    lineup = (await client.get(f"/api/v1/leagues/{league.id}/lineup?week=9", headers=h)).json()
+    m = (await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9", headers=h)).json()
+    assert lineup["slots"] == ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "DEF", "K"]
+    assert m["slots"] == lineup["slots"]
+    assert lineup["starters"][-1]["slot"] == m["me"]["starters"][-1]["slot"] == "K"
+
+
+async def test_an_empty_starting_spot_is_in_slots_but_not_in_starters(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Lineup and Matchup send every starting slot, so a screen can show the empty one (ADR-154)."""
+    entry = await db.scalar(
+        select(RosterEntry).where(
+            RosterEntry.team_id == world["team"].id,
+            RosterEntry.week == WEEK,
+            RosterEntry.is_starter,
+        )
+    )
+    assert entry is not None
+    gone = entry.slot
+    await db.delete(entry)
+    await db.commit()
+    h = auth_headers(world["user"].id)
+    lid = world["league"].id
+    lineup = (await client.get(f"/api/v1/leagues/{lid}/lineup?week=9", headers=h)).json()
+    m = (await client.get(f"/api/v1/leagues/{lid}/matchup?week=9", headers=h)).json()
+    assert "BN" not in lineup["slots"]
+    assert m["slots"] == lineup["slots"]
+    for starters in (lineup["starters"], m["me"]["starters"]):
+        filled = sum(1 for s in starters if s["slot"] == gone)
+        assert lineup["slots"].count(gone) == filled + 1
+
+
+async def test_final_game_on_lineup_uses_platform_points_until_nflverse_publishes(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    await live_world(db, world, with_clock=True)
+    await db.execute(update(LiveGame).values(state="final", remaining_fraction=0.0, detail="Final"))
+    await db.commit()
+    h = auth_headers(world["user"].id)
+    body = (
+        await client.get(f"/api/v1/leagues/{world['league'].id}/lineup?week=9", headers=h)
+    ).json()
+    finals = [s for s in body["starters"] if s["game_status"] == "final"]
+    assert finals and all(s["actual_points"] == 5.0 for s in finals)
+
+
 async def test_without_the_scoreboard_time_left_comes_from_kickoff(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:

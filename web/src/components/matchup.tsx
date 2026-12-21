@@ -12,8 +12,9 @@ import { StateTag } from "@/components/shell/state-tag";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
-import { benchOf, benchTotals, cellValue, rowLeader, rowSentence, shortName } from "@/lib/matchup";
+import { benchOf, benchTotals, cellValue, rowSentence, shortName } from "@/lib/matchup";
 import { slotLabel } from "@/lib/positions";
+import { EMPTY_SPOT, slotRows } from "@/lib/slots";
 
 import { PlayerAvatar } from "./player/avatar";
 import { TeamChip } from "./player/player-row";
@@ -27,26 +28,41 @@ const CARD = "overflow-hidden rounded-[10px] border border-line bg-raised";
 /** One half of a row: the player's name and game, and his number. Opens his sheet. */
 function Half({
   p,
-  lead,
   right,
+  empty,
   onOpen,
 }: {
   p: Line | undefined;
-  lead: boolean;
   right?: boolean;
+  /** A starting spot with nobody in it says so; a shorter bench just leaves the space. */
+  empty?: boolean;
   onOpen: (p: Line) => void;
 }) {
-  if (!p) return <div aria-hidden className="min-h-[54px]" />;
+  if (!p)
+    return (
+      <div
+        aria-hidden
+        className={cn(
+          "flex min-h-[64px] items-center gap-2.5 px-1 text-[0.88rem] font-semibold text-ink-lo lg:min-h-[54px]",
+          right && "flex-row-reverse",
+        )}
+      >
+        {empty && (
+          <>
+            <span className="hidden size-[34px] shrink-0 rounded-full border-[1.5px] border-dashed border-line @min-[28rem]:block" />
+            {EMPTY_SPOT}
+          </>
+        )}
+      </div>
+    );
   const c = cellValue(p);
   const number = (
     <span className={cn("w-[42px] shrink-0 leading-[1.1]", right ? "text-left" : "text-right")}>
       <b
         className={cn(
-          "nums block font-sans text-[1.05rem]",
-          lead ? "font-extrabold text-ink" : "font-semibold text-ink-lo",
+          // Every score and projection bold, whichever side leads (ADR-149).
+          "nums block font-sans text-[1.05rem] font-extrabold text-ink",
           c.kind === "final" && "text-accent", // finished scores are Volt (ADR-145)
-          c.kind === "upcoming" && "font-normal",
-          c.kind === "upcoming" && lead && "font-semibold",
         )}
       >
         {c.value}
@@ -89,7 +105,7 @@ function Half({
       aria-haspopup="dialog"
       className={cn(
         // Its own padded, rounded box, so the highlight never touches the number (ADR-145).
-        "-mx-1 my-1 flex min-h-[56px] min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-overlay/60",
+        "-mx-1 my-1 flex min-h-[56px] min-w-0 items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-overlay/60 lg:my-0.5 lg:min-h-[50px] lg:py-1",
         right && "flex-row-reverse",
       )}
     >
@@ -104,11 +120,14 @@ function Rows({
   a,
   b,
   slots,
+  empty,
   onOpen,
 }: {
-  a: readonly Line[];
-  b: readonly Line[];
-  slots?: readonly string[];
+  a: readonly (Line | undefined)[];
+  b: readonly (Line | undefined)[];
+  slots: readonly string[];
+  /** Starters: say "Empty" where a side has nobody (ADR-154). */
+  empty?: boolean;
   onOpen: (p: Line) => void;
 }) {
   const n = Math.max(a.length, b.length);
@@ -117,8 +136,7 @@ function Rows({
       {Array.from({ length: n }, (_, i) => {
         const pa = a[i];
         const pb = b[i];
-        const lead = rowLeader(pa, pb);
-        const slot = slots?.[i] ?? pa?.slot ?? pb?.slot ?? "";
+        const slot = slots[i] ?? pa?.slot ?? pb?.slot ?? "";
         return (
           <li key={i}>
             <div
@@ -126,11 +144,14 @@ function Rows({
               aria-label={rowSentence(slotLabel(slot), pa, pb)}
               className="grid grid-cols-[minmax(0,1fr)_34px_minmax(0,1fr)] items-center gap-x-1.5 px-3"
             >
-              <Half p={pa} lead={lead === "a"} onOpen={onOpen} />
-              <span aria-hidden className="text-center font-display text-[0.72rem] font-extrabold tracking-[.04em] text-ink-lo">
+              <Half p={pa} empty={empty} onOpen={onOpen} />
+              <span
+                aria-hidden
+                className="text-center font-display text-[0.72rem] font-extrabold tracking-[.04em] text-ink-lo"
+              >
                 {slotLabel(slot)}
               </span>
-              <Half p={pb} lead={lead === "b"} right onOpen={onOpen} />
+              <Half p={pb} right empty={empty} onOpen={onOpen} />
             </div>
           </li>
         );
@@ -151,19 +172,31 @@ export function HeadToHead({
 }) {
   const opp = m.opponent;
   if (!opp) return null;
+  const a = slotRows(m.slots, m.me.starters);
+  const b = slotRows(m.slots, opp.starters);
   return (
     <section aria-label="Starters head to head" className={cn(CARD, "@container")}>
       <div className="flex min-h-[42px] items-center justify-between gap-3 border-b border-line px-3 font-display text-[0.9rem] font-extrabold">
         <span className="min-w-0 truncate">
           {m.me.name}
-          {m.me.team_id === userTeamId && <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>}
+          {m.me.team_id === userTeamId && (
+            <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>
+          )}
         </span>
         <span className="min-w-0 truncate text-right">
           {opp.name}
-          {opp.team_id === userTeamId && <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>}
+          {opp.team_id === userTeamId && (
+            <small className="ml-1 font-sans text-[0.76rem] font-bold text-ink-lo">you</small>
+          )}
         </span>
       </div>
-      <Rows a={m.me.starters} b={opp.starters} onOpen={onOpen} />
+      <Rows
+        a={a.map((r) => r.player ?? undefined)}
+        b={b.map((r) => r.player ?? undefined)}
+        slots={(a.length >= b.length ? a : b).map((r) => r.slot)}
+        empty
+        onOpen={onOpen}
+      />
     </section>
   );
 }
@@ -195,7 +228,12 @@ export function Benches({
         <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-lo transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t border-line">
-        <Rows a={mine} b={theirs} slots={Array.from({ length: Math.max(mine.length, theirs.length) }, () => "BN")} onOpen={onOpen} />
+        <Rows
+          a={mine}
+          b={theirs}
+          slots={Array.from({ length: Math.max(mine.length, theirs.length) }, () => "BN")}
+          onOpen={onOpen}
+        />
       </div>
     </details>
   );
@@ -211,9 +249,11 @@ function GameRow({ g, onOpen }: { g: Game; onOpen: (teamId: number) => void }) {
   const chance = pct(homeFavored ? g.win_probability : 1 - g.win_probability);
   const line = (name: string, score: number, leads: boolean, favored: boolean) => (
     <div className="flex items-baseline justify-between gap-2">
-      <span className={cn("min-w-0 truncate text-[0.9rem]", leads ? "font-bold" : "font-medium text-ink-mid")}>{name}</span>
+      <span className={cn("min-w-0 truncate text-[0.9rem]", leads ? "font-bold" : "font-medium text-ink-mid")}>
+        {name}
+      </span>
       <span className="nums flex shrink-0 items-baseline gap-2">
-        <b className={cn("text-[0.95rem]", leads ? "font-extrabold" : "font-semibold text-ink-lo")}>{f1(score)}</b>
+        <b className="text-[0.95rem] font-extrabold">{f1(score)}</b>
         <small className="w-9 text-right text-[0.76rem] text-ink-lo">
           {favored && (
             <>

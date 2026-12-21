@@ -141,9 +141,10 @@ describe("splitWaivers", () => {
     expect(lineup).toEqual(many.slice(1, 4));
     expect(bench).toEqual(benches.slice(0, 3));
   });
-  it("has no call when nobody helps the lineup", () => {
+  it("falls back to the best bench upgrade when nobody helps the lineup", () => {
     const c = row({ section: "bench" });
-    expect(splitWaivers([c])).toEqual({ call: null, lineup: [], bench: [c] });
+    // No add improves the lineup: the best bench upgrade is the call (ADR-153).
+    expect(splitWaivers([c])).toEqual({ call: c, lineup: [], bench: [] });
   });
 });
 

@@ -213,6 +213,7 @@ class MatchupOut(Schema):
     week: int
     as_of: datetime | None
     model_version: str
+    slots: list[str]  # the league's starting slots in order, so screens can show an empty one
     me: TeamSide
     opponent: TeamSide | None  # None = no opponent this week
     # False when the user opened another pair in the league from Around the league (ADR-132).
@@ -285,6 +286,7 @@ class LineupOut(Schema):
     week: int
     as_of: datetime | None
     model_version: str
+    slots: list[str]  # the league's starting slots in order, so screens can show an empty one
     starters: list[PlayerLine]
     bench: list[PlayerLine]
     optimal: list[tuple[str, int | None]]  # (slot, player_id) in league slot order
@@ -303,10 +305,39 @@ class GameLine(Schema):
     points: float
 
 
+class UpcomingGame(Schema):
+    """One week of the player sheet's Coming up (ADR-150); no opponent on a bye."""
+
+    week: int
+    opponent: str | None
+    home: bool | None
+    points: float | None  # his projection that week
+    # How the defense does against his position this season: the third allowing the most
+    # points is easy, the third allowing the least is tough; None too early to say.
+    matchup: Literal["easy", "fair", "tough"] | None
+
+
+class UsageStat(Schema):
+    """A game's worth of one kind of usage: his last 3 games against his season (ADR-150)."""
+
+    key: Literal["snaps", "carries", "targets", "red_zone"]  # snaps: share of offense snaps
+    recent: float
+    season: float
+
+
+class SeasonOut(Schema):
+    games: list[GameLine]  # every game this season before the week, scored with league rules
+    stats_through: int | None  # the latest week with stats loaded: later weeks are unknown
+    bye_week: int | None
+    rank: int | None  # by season points among players at his position
+    coming_up: list[UpcomingGame]
+    usage: list[UsageStat]
+
+
 class PlayerProjectionOut(Schema):
     player: PlayerLine
     factors: list[Factor]
-    recent_games: list[GameLine]  # this season, scored with the league's rules
+    season: SeasonOut
     unsupported_rules: list[str]
 
 
@@ -383,6 +414,11 @@ class RankedPlayer(Schema):
     value: int | None  # rest of season only: 0-100, S-curve, best player 100 (ADR-091)
     team_name: str | None  # the fantasy team that has him; None = free agent
     is_mine: bool
+    # This week only (owner, 2026-12-20): where his game stands (None: rest of season, or a bye)
+    # and his points so far once it has started. Rostered players: the platform's points; free
+    # agents: nflverse's once published, else None (the screen shows the projection).
+    game_state: Literal["upcoming", "live", "final"] | None
+    scored: float | None
 
 
 class RankingsOut(Schema):

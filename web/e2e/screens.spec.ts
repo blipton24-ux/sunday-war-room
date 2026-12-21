@@ -134,16 +134,19 @@ test.describe("Lineup", () => {
     expect(gap).toBeGreaterThanOrEqual(3);
   });
 
-  test("tapping a player opens the sheet: range, reasons, last games and what the numbers mean", async ({ page }) => {
+  test("tapping a player opens the sheet: team card, range, reasons, season, coming up and what the numbers mean", async ({ page }) => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Zay Flowers/ }).click();
     const sheet = sheetOf(page, /Zay Flowers/);
     await expect(sheet).toBeVisible();
     await expect(sheet.getByRole("img", { name: /^Range [\d.]+ to [\d.]+, projection [\d.]+$/ })).toBeVisible();
-    await expect(sheet.getByText("8 times in 10, he lands in this range.").first()).toBeVisible();
-    await expect(sheet.getByRole("heading", { name: /^Why [\d.]+$/ })).toBeVisible();
-    await expect(sheet.getByRole("heading", { name: /^Last 5 games/ })).toBeVisible(); // ADR-128
-    await expect(sheet.getByRole("img", { name: /^Last games: Week \d/ })).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Why" })).toBeVisible();
+    // ADR-150: the season grid with his totals, then this week and the next three.
+    await expect(sheet.getByRole("heading", { name: /^Season/ })).toBeVisible();
+    // All 18 weeks (ADR-152): played weeks scored, weeks to come projected.
+    await expect(sheet.getByRole("img", { name: /^Season: week 1 .*week 18 / })).toBeVisible();
+    await expect(sheet.getByText("A game", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Wk 9", { exact: true })).toBeVisible();
     await sheet.getByText("What these numbers mean").click();
     await expect(sheet.getByText("Frozen at kickoff")).toBeVisible();
   });
@@ -152,7 +155,7 @@ test.describe("Lineup", () => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Jordan Love/ }).click();
     const sheet = sheetOf(page, /Jordan Love/);
-    await expect(sheet.getByText(/points scored, projected [\d.]+/)).toBeVisible();
+    await expect(sheet.getByText(/scored, projected [\d.]+/)).toBeVisible();
     await expect(sheet.getByRole("img", { name: /, scored [\d.]+$/ })).toBeVisible();
   });
 

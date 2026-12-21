@@ -6,6 +6,7 @@ worker, final stats from nflverse. Never calls a platform or recomputes a projec
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -33,13 +34,13 @@ from app.model.distribution import load_calibration
 from app.model.lineup import LineupPlayer, QuestionablePlan, optimal_lineup
 from app.model.projection import MODEL_VERSION
 from app.model.scoring import check_rules, score, scoring_key
+from app.model.value import starting_slots
 from app.model.winprob import SimPlayer, simulate
 from app.nfl_teams import espn_headshot_url, espn_logo_url
 from app.schemas import (
     AccuracyOut,
     AccuracyWeek,
     Factor,
-    GameLine,
     LineupOut,
     MatchupOut,
     MoveOut,
@@ -58,6 +59,7 @@ from app.schemas import (
 from app.services.late_injuries import effective_status
 from app.services.live import live_games_for_week
 from app.services.news import PickedNote, last_practice, week_news
+from app.services.player_sheet import season_view
 from app.services.projections import GameInfo, has_kicked_off, week_games
 from app.services.versions import CURRENT_VERSION, choose_projections, shown_version
 
@@ -88,9 +90,16 @@ def headshot(p: Player) -> str | None:
 
 
 async def load_week(
-    db: AsyncSession, league: League, week: int, player_ids: set[int], *, preview: bool = False
+    db: AsyncSession,
+    league: League,
+    week: int,
+    player_ids: set[int],
+    *,
+    preview: bool = False,
+    notes: bool = True,
 ) -> WeekData:
-    """`preview`: the owner viewing the unshipped model (ADR-081); its rows replace 1.0.0's."""
+    """`preview`: the owner viewing the unshipped model (ADR-081); its rows replace 1.0.0's.
+    `notes=False` skips news and practice (Rankings loads every player and shows neither)."""
     key = league.scoring_key or scoring_key(league.scoring_rules)
     players = {p.id: p for p in await db.scalars(select(Player).where(Player.id.in_(player_ids)))}
     projections = choose_projections(  # frozen rows keep their version (backlog M-01)
@@ -127,9 +136,12 @@ async def load_week(
         if p.nfl_team in final_teams and pid not in actuals:
             actuals[pid] = 0.0
     live = await live_games_for_week(db, league.season, week)
-    statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
-    news = await week_news(db, list(players.values()), league.season, week, statuses)
-    practice = await last_practice(db, list(players.values()), league.season, week)
+    news: dict[int, PickedNote] = {}
+    practice: dict[int, str] = {}
+    if notes:
+        statuses = {pid: effective_status(p, league.season, week) for pid, p in players.items()}
+        news = await week_news(db, list(players.values()), league.season, week, statuses)
+        practice = await last_practice(db, list(players.values()), league.season, week)
     return WeekData(league, week, key, players, projections, games, actuals, final_teams,
                     datetime.now(UTC), live, news=news, practice=practice)  # fmt: skip
 
@@ -251,8 +263,22 @@ async def _roster(db: AsyncSession, team_id: int, week: int) -> list[RosterEntry
     )
 
 
+# Where each slot sits on Lineup and Matchup (owner, ADR-154); every kind of flex sits at _FLEX.
+_SHOWN_ORDER = {"QB": 0, "RB": 1, "WR": 2, "TE": 3, "DEF": 5, "K": 6}
+_FLEX = 4
+
+
+def shown_slots(roster_slots: Sequence[str]) -> list[str]:
+    """The league's own starting slots, however many of each, in the order the screens list
+    them: QB, RB, WR, TE, the flexes (in the platform's order), defense, kicker."""
+    return sorted(starting_slots(roster_slots), key=lambda s: _SHOWN_ORDER.get(s, _FLEX))
+
+
 def _slot_order(league: League, entries: list[RosterEntry]) -> list[RosterEntry]:
-    order = {s: i for i, s in enumerate(dict.fromkeys(league.roster_slots))}
+    order = {
+        s: i
+        for i, s in enumerate(dict.fromkeys(shown_slots(league.roster_slots) + league.roster_slots))
+    }
     return sorted(entries, key=lambda e: (order.get(e.slot, 99), e.id))
 
 
@@ -383,6 +409,7 @@ async def matchup_view(
         week=week,
         as_of=league.last_synced_at,
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
+        slots=shown_slots(league.roster_slots),
         me=me,
         opponent=opponent,
         mine=user_team in (my_id, opp_id),
@@ -472,7 +499,18 @@ async def lineup_view(
     week = _resolve_week(league, week)
     my_id = _my_team_id(m)
     entries = _slot_order(league, await _roster(db, my_id, week))
+    # The matchup row carries the platform's points so far for both sides: without them a live
+    # game reads 0 here while Matchup shows the real score.
+    row = await db.scalar(
+        select(Matchup).where(
+            Matchup.league_id == league.id,
+            Matchup.week == week,
+            (Matchup.home_team_id == my_id) | (Matchup.away_team_id == my_id),
+        )
+    )
+    live_points = _row_points(row) if row is not None else {}
     w = await load_week(db, league, week, {e.player_id for e in entries}, preview=preview)
+    w.live_points = live_points
     lines = {e.player_id: player_line(w, e.player_id, e.slot) for e in entries}
 
     def pts(ln: PlayerLine) -> float:
@@ -504,24 +542,17 @@ async def lineup_view(
 
     # Win chance now vs with the optimal lineup, against this week's opponent.
     opp_lines: list[PlayerLine] = []
-    row = (
-        None
-        if not with_outlook
-        else await db.scalar(
-            select(Matchup).where(
-                Matchup.league_id == league.id,
-                Matchup.week == week,
-                (Matchup.home_team_id == my_id) | (Matchup.away_team_id == my_id),
-            )
-        )
-    )
-    if row is not None:
+    if with_outlook and row is not None:
         opp_id = row.away_team_id if row.home_team_id == my_id else row.home_team_id
         if opp_id:
-            opp_entries = [e for e in await _roster(db, opp_id, week) if e.is_starter]
+            # In Matchup's order, so the seeded simulation gives the same chance on both screens.
+            opp_entries = [
+                e for e in _slot_order(league, await _roster(db, opp_id, week)) if e.is_starter
+            ]
             ow = await load_week(
                 db, league, week, {e.player_id for e in opp_entries}, preview=preview
             )
+            ow.live_points = live_points
             opp_lines = [player_line(ow, e.player_id, e.slot) for e in opp_entries]
 
     starters = [lines[e.player_id] for e in entries if e.is_starter]
@@ -536,6 +567,7 @@ async def lineup_view(
         week=week,
         as_of=league.last_synced_at,
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
+        slots=shown_slots(league.roster_slots),
         starters=starters,
         bench=[lines[e.player_id] for e in entries if not e.is_starter],
         optimal=result.slots,
@@ -614,33 +646,21 @@ async def player_projection_view(
         .where(Team.league_id == league.id, RosterEntry.week == week,
                RosterEntry.player_id == player_id)
     )  # fmt: skip
+    if entry is not None:
+        # The platform's points so far, from his team's matchup row: the sheet leads with them
+        # mid-game (owner, 2026-12-20). A free agent has no live source.
+        for row in await db.scalars(
+            select(Matchup).where(Matchup.league_id == league.id, Matchup.week == week)
+        ):
+            w.live_points.update(_row_points(row))
     line = player_line(w, player_id, entry or "FA")
     proj = w.projections.get(player_id)
 
-    recent: list[GameLine] = []
-    if player.gsis_id:
-        rows = (
-            await db.scalars(
-                select(PlayerWeekStats)
-                .where(
-                    PlayerWeekStats.gsis_id == player.gsis_id,
-                    PlayerWeekStats.season == league.season,
-                    PlayerWeekStats.week < week,
-                )
-                .order_by(PlayerWeekStats.week.desc())
-                .limit(5)  # the last 5 games, as the player sheet shows them (ADR-128)
-            )
-        ).all()
-        if rows:
-            frame = pd.DataFrame([{**r.stats, "position": r.position} for r in rows])
-            recent = [
-                GameLine(week=r.week, opponent=r.opponent, points=float(p))
-                for r, p in zip(rows, score(frame, league.scoring_rules), strict=True)
-            ]
+    this_week = line.projection.points if line.projection else None
     return PlayerProjectionOut(
         player=line,
         factors=[Factor(**f) for f in (proj.factors if proj else [])],
-        recent_games=recent,
+        season=await season_view(db, league, player, week, this_week),
         unsupported_rules=sorted(check_rules(league.scoring_rules).unsupported),
     )
 

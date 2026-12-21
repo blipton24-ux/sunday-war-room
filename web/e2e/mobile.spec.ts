@@ -129,7 +129,7 @@ test.describe("phone layout", () => {
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
     await row.tap();
     const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
-    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Why" })).toBeVisible();
     const close = (await sheet.getByRole("button", { name: "Close" }).boundingBox())!;
     expect(Math.min(close.width, close.height)).toBeGreaterThanOrEqual(MIN_TOUCH);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
@@ -149,7 +149,7 @@ test.describe("phone layout", () => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Zay Flowers/ }).tap();
     const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
-    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Why" })).toBeVisible();
     // Wait for the slide-up to finish, or `top` is measured mid-motion.
     await expect.poll(() => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length)).toBe(0);
     const top = (await sheet.boundingBox())!.y;
@@ -169,7 +169,7 @@ test.describe("phone layout", () => {
     await page.goto("/lineup");
     await page.getByRole("button", { name: /Zay Flowers/ }).tap();
     const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
-    await expect(sheet.getByText(/^Why [\d.]+$/)).toBeVisible();
+    await expect(sheet.getByRole("heading", { name: "Why" })).toBeVisible();
     const running = () => sheet.evaluate((e) => e.getAnimations().filter((a) => a.playState === "running").length);
     await expect.poll(running).toBe(0); // the slide-up has finished
     const top = (await sheet.boundingBox())!.y;

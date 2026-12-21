@@ -35,7 +35,21 @@ test.describe("Matchup", () => {
     await expect(page.getByText("Jordan Love").first()).toBeVisible();
   });
 
-  test("the live game shows points so far with the clock, and the leader in each row", async ({ page }) => {
+  test("an empty starting spot says so and leaves everyone else in his own slot", async ({ page }) => {
+    // The seeded teams are full, so take the opponent's TE out of the answer (ADR-154).
+    await page.route(/\/api\/v1\/leagues\/\d+\/matchup/, async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      body.opponent.starters = body.opponent.starters.filter((p: { slot: string }) => p.slot !== "TE");
+      await route.fulfill({ response: res, json: body });
+    });
+    await page.goto("/matchup");
+    await expect(page.getByRole("group", { name: /^TE: .+, against nobody in this spot$/ })).toBeVisible();
+    await expect(page.getByText("Nobody in this spot", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: /^DST: .+, against (?!nobody)/ })).toBeVisible();
+  });
+
+  test("the live game shows points so far with the clock", async ({ page }) => {
     await page.goto("/matchup");
     await expect(page.getByText(/4:12 - 3rd/).first()).toBeVisible(); // Chase's game clock
     await expect(page.getByText(/Game clocks are down/)).toHaveCount(0);
@@ -70,6 +84,40 @@ test.describe("Matchup", () => {
     await panel.getByRole("button", { name: "Close" }).click();
     await expect(panel).toBeHidden();
     await expect(page.getByRole("region", { name: "Around the league" })).toBeVisible();
+  });
+
+  // Owner, 2026-12-20: on desktop the scoreboard stays put and the two sides scroll separately;
+  // the open player's panel ends at the bottom of the window.
+  test("desktop: the scoreboard stays, and the box score and the player panel scroll separately", async ({ page }) => {
+    const matchup = await api<Matchup>(page, "/api/v1/leagues/1/matchup?week=9");
+    const theirs = matchup.opponent.starters[0]!.name;
+    await page.setViewportSize({ width: 1280, height: 560 });
+    await page.goto("/matchup");
+    await page.getByRole("button", { name: new RegExp(theirs) }).click();
+    const panel = page.getByRole("complementary", { name: theirs });
+    await expect(panel).toBeVisible();
+    // The panel ends inside the window and scrolls inside itself.
+    await expect
+      .poll(async () => (await panel.boundingBox())!.y + (await panel.boundingBox())!.height)
+      .toBeLessThanOrEqual(560);
+    const side = page.getByTestId("matchup-side");
+    const main = page.getByTestId("matchup-main");
+    const scrolls = (el: typeof side) =>
+      el.evaluate((e) => {
+        const inner = e.querySelector("aside") ?? e;
+        return [e, inner].some((x) => x.scrollHeight > x.clientHeight);
+      });
+    await expect.poll(() => scrolls(side)).toBe(true);
+    // Scrolling either side moves only that side: the page (and so the scoreboard) stays.
+    await panel.hover();
+    await page.mouse.wheel(0, 300);
+    await expect
+      .poll(() => side.evaluate((e) => e.scrollTop + (e.querySelector("aside")?.scrollTop ?? 0)))
+      .toBeGreaterThan(0);
+    await main.hover();
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => main.evaluate((e) => e.scrollTop)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => scrollY)).toBe(0);
   });
 
   test("Around the league lists the other games, opens one, and Back returns to yours", async ({ page }) => {

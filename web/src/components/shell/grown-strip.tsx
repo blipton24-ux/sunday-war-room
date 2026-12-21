@@ -43,7 +43,13 @@ export function TeamAvatar({ side, me }: { side: Pick<Side, "name" | "avatar_url
   );
 }
 
-function TeamLine({ side, score, leads, me, projection }: {
+function TeamLine({
+  side,
+  score,
+  leads,
+  me,
+  projection,
+}: {
   side: Side;
   score: number;
   leads: boolean;
@@ -59,12 +65,7 @@ function TeamLine({ side, score, leads, me, projection }: {
           {recordLabel(side.record)}, proj {f1(projection)}
         </div>
       </div>
-      <span
-        className={cn(
-          "stat text-[2.1rem] [font-variant-numeric:proportional-nums]",
-          !leads && "text-ink-lo",
-        )}
-      >
+      <span className={cn("stat text-[2.1rem] [font-variant-numeric:proportional-nums]", !leads && "text-ink-lo")}>
         {f1(score)}
       </span>
     </div>
@@ -93,9 +94,24 @@ export function GrownBoard({ m, userTeamId }: { m: Matchup; userTeamId: number |
           <WeekStepper />
         </span>
       </div>
-      <TeamLine side={m.me} score={mine} leads={myLead} me={m.me.team_id === userTeamId} projection={m.me.projected_total} />
-      <div className="border-t border-line" />
-      <TeamLine side={opp} score={theirs} leads={!myLead} me={opp.team_id === userTeamId} projection={opp.projected_total} />
+      {/* Desktop: the two teams side by side, so the whole box score fits under the board. */}
+      <div className="lg:grid lg:grid-cols-2 lg:gap-x-10">
+        <TeamLine
+          side={m.me}
+          score={mine}
+          leads={myLead}
+          me={m.me.team_id === userTeamId}
+          projection={m.me.projected_total}
+        />
+        <div className="border-t border-line lg:hidden" />
+        <TeamLine
+          side={opp}
+          score={theirs}
+          leads={!myLead}
+          me={opp.team_id === userTeamId}
+          projection={opp.projected_total}
+        />
+      </div>
       {chance != null && (
         <div
           role="img"
@@ -231,10 +247,7 @@ export function GrownLayer({
   }, [headerRef, slimRef, onSpace]);
 
   return (
-    <div
-      ref={layer}
-      className="absolute inset-x-0 top-0 z-0 overflow-hidden bg-raised shadow-[0_1px_0_var(--line)]"
-    >
+    <div ref={layer} className="absolute inset-x-0 top-0 z-0 overflow-hidden bg-raised shadow-[0_1px_0_var(--line)]">
       <div ref={inner} className="absolute inset-x-0 bottom-0">
         <GrownBoard m={m} userTeamId={userTeamId} />
       </div>

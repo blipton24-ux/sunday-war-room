@@ -142,6 +142,15 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-144 How Waivers is built](ADR-144-P6-Waivers-Build-Choices.md): one endpoint with lineup and bench rows, player-against-player bench value, button to the free-agent page
 - [ADR-145 P6 polish after the first screens](ADR-145-P6-Polish-After-The-First-Screens.md): rank and value in the sheet, past weeks fill in, Volt finished scores, Waivers top 3 with Add on every row and This Week first, no league name under titles
 - [ADR-143 Waivers design](ADR-143-P6-Waivers-Design.md): Volt call card with number columns and an Add on Sleeper / Claim on ESPN button, Scores and Adds columns, player sheet on the desktop right
+- [ADR-149 Matchup numbers all bold](ADR-149-P6-Matchup-All-Numbers-Bold.md): every score and projection bold, no leader styling; replaces part of ADR-131 and ADR-134
+- [ADR-154 Empty spots and a live season square](ADR-154-P6-Empty-Spots-And-Live-Season-Square.md): Lineup and Matchup show empty starting spots; this week's square shows points once his game starts; no best-week ring
+- [ADR-153 Best add can be a bench upgrade](ADR-153-P6-Best-Add-Falls-Back-To-Bench.md): Waivers' lead card falls back to the best bench upgrade; Matchup fits a laptop screen; panel card lines up
+- [ADR-152 Season grid and value tiers](ADR-152-P6-Season-Grid-And-Value-Tiers.md): one 18-week grid on the sheet (Coming up folded in), Rankings tiers as 10-point bands, Why with one arrow
+- [ADR-151 Rankings design](ADR-151-P6-Rankings-Design.md): pinned controls, tier headers that pin (a value drop of 5), Volt edge on your players
+- [ADR-150 Player sheet design](ADR-150-P6-Player-Sheet-Design.md): team-color card, season week grid, Easy/Fair/Tough Coming up tiles, how much he plays
+- [ADR-146 Rankings is a reference list](ADR-146-P6-Rankings-Is-A-Reference-List.md): no call card, opens on rest of season
+- [ADR-147 Rankings owner filter](ADR-147-P6-Rankings-Owner-Filter.md): All, My team, Free agents, with league-wide ranks kept
+- [ADR-148 Rankings search](ADR-148-P6-Rankings-Search.md): a name search box over the whole list, each row keeping its real rank
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

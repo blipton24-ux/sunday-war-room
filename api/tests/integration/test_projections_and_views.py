@@ -177,7 +177,18 @@ async def test_matchup_and_lineup_screens(
     d = detail.json()
     assert detail.status_code == 200
     assert d["factors"][0]["name"] == "baseline"
-    assert len(d["recent_games"]) == 5 and d["recent_games"][0]["week"] == 8  # ADR-128
+    # The season, Coming up and usage (ADR-150): eight past weeks in order, his rank among his
+    # position, this week first with the same projection the sheet shows.
+    s = d["season"]
+    assert [g["week"] for g in s["games"]] == list(range(1, 9))
+    assert s["stats_through"] == 8
+    assert s["rank"] is not None and s["rank"] >= 1
+    first = s["coming_up"][0]
+    assert first["week"] == 9 and first["opponent"] is not None
+    assert first["points"] == d["player"]["projection"]["points"]
+    assert first["matchup"] is None  # every fixture game was against "XX": too few defenses
+    assert [g["week"] for g in s["coming_up"]] == list(range(9, 19))  # through week 18 (ADR-152)
+    assert {u["key"]: u["recent"] for u in s["usage"]}["snaps"] == 0.7
 
 
 async def test_matchup_shows_both_benches_and_says_it_is_mine(
@@ -246,6 +257,25 @@ async def test_screens_need_my_team(
         f"/api/v1/leagues/{world['league'].id}/matchup", headers=auth_headers(world["user"].id)
     )
     assert resp.status_code == 409 and resp.json()["code"] == "team_not_chosen"
+
+
+async def test_player_sheet_season_finds_his_games_under_another_position(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """Review fix: nflverse may file him under another position (a fullback listed as RB by the
+    platform); his season, usage and rank must still come back."""
+    league, h = world["league"], auth_headers(world["user"].id)
+    rb = await db.scalar(select(Player).where(Player.position == "RB").limit(1))
+    assert rb is not None
+    await db.execute(update(PlayerWeekStats).where(PlayerWeekStats.gsis_id == rb.gsis_id)
+                     .values(position="FB"))  # fmt: skip
+    await db.commit()
+    await compute_projections(db, league, 9, now=BEFORE)
+    d = (await client.get(f"/api/v1/players/{rb.id}/projection?league_id={league.id}&week=9",
+                          headers=h)).json()  # fmt: skip
+    assert len(d["season"]["games"]) == 8
+    assert d["season"]["rank"] is not None
+    assert d["season"]["usage"]
 
 
 async def test_player_projection_is_tenant_scoped(

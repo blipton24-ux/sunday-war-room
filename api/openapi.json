@@ -3052,6 +3052,13 @@
             "type": "string",
             "title": "Model Version"
           },
+          "slots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slots"
+          },
           "starters": {
             "items": {
               "$ref": "#/components/schemas/PlayerLine"
@@ -3150,6 +3157,7 @@
           "week",
           "as_of",
           "model_version",
+          "slots",
           "starters",
           "bench",
           "optimal",
@@ -3215,6 +3223,13 @@
           "model_version": {
             "type": "string",
             "title": "Model Version"
+          },
+          "slots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slots"
           },
           "me": {
             "$ref": "#/components/schemas/TeamSide"
@@ -3290,6 +3305,7 @@
           "week",
           "as_of",
           "model_version",
+          "slots",
           "me",
           "opponent",
           "outlook",
@@ -3738,12 +3754,8 @@
             "type": "array",
             "title": "Factors"
           },
-          "recent_games": {
-            "items": {
-              "$ref": "#/components/schemas/GameLine"
-            },
-            "type": "array",
-            "title": "Recent Games"
+          "season": {
+            "$ref": "#/components/schemas/SeasonOut"
           },
           "unsupported_rules": {
             "items": {
@@ -3757,7 +3769,7 @@
         "required": [
           "player",
           "factors",
-          "recent_games",
+          "season",
           "unsupported_rules"
         ],
         "title": "PlayerProjectionOut"
@@ -4020,6 +4032,33 @@
           "is_mine": {
             "type": "boolean",
             "title": "Is Mine"
+          },
+          "game_state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "upcoming",
+                  "live",
+                  "final"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game State"
+          },
+          "scored": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scored"
           }
         },
         "type": "object",
@@ -4030,7 +4069,9 @@
           "over_last_starter",
           "value",
           "team_name",
-          "is_mine"
+          "is_mine",
+          "game_state",
+          "scored"
         ],
         "title": "RankedPlayer"
       },
@@ -4229,6 +4270,74 @@
           "projected_total"
         ],
         "title": "ScoreboardTeam"
+      },
+      "SeasonOut": {
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/GameLine"
+            },
+            "type": "array",
+            "title": "Games"
+          },
+          "stats_through": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stats Through"
+          },
+          "bye_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bye Week"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "coming_up": {
+            "items": {
+              "$ref": "#/components/schemas/UpcomingGame"
+            },
+            "type": "array",
+            "title": "Coming Up"
+          },
+          "usage": {
+            "items": {
+              "$ref": "#/components/schemas/UsageStat"
+            },
+            "type": "array",
+            "title": "Usage"
+          }
+        },
+        "type": "object",
+        "required": [
+          "games",
+          "stats_through",
+          "bye_week",
+          "rank",
+          "coming_up",
+          "usage"
+        ],
+        "title": "SeasonOut"
       },
       "SetMyTeamIn": {
         "properties": {
@@ -4782,6 +4891,103 @@
           "players"
         ],
         "title": "TradeTeam"
+      },
+      "UpcomingGame": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "opponent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opponent"
+          },
+          "home": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home"
+          },
+          "points": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Points"
+          },
+          "matchup": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "easy",
+                  "fair",
+                  "tough"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matchup"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "opponent",
+          "home",
+          "points",
+          "matchup"
+        ],
+        "title": "UpcomingGame",
+        "description": "One week of the player sheet's Coming up (ADR-150); no opponent on a bye."
+      },
+      "UsageStat": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "snaps",
+              "carries",
+              "targets",
+              "red_zone"
+            ],
+            "title": "Key"
+          },
+          "recent": {
+            "type": "number",
+            "title": "Recent"
+          },
+          "season": {
+            "type": "number",
+            "title": "Season"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "recent",
+          "season"
+        ],
+        "title": "UsageStat",
+        "description": "A game's worth of one kind of usage: his last 3 games against his season (ADR-150)."
       },
       "WaiverPlayer": {
         "properties": {

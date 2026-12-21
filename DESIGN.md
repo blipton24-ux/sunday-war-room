@@ -172,6 +172,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 - **Secondary button:** `surface` fill, 1.5 px `line` border.
 - **Call card:** Volt fill; "The call" label, the call in display type (dropped player struck through), gain and win-chance change in tabular numbers.
 - **Verdict tag:** 1.5 px border and text in the status color, the word always present (START / SIT / CLOSE).
+- **Player sheet card:** the top of the player sheet is filled with the player's NFL team color (white text, his position rank large and faint behind his name); the only place team color fills more than a chip ([ADR-150](docs/Decisions/ADR-150-P6-Player-Sheet-Design.md)). Matchup tiles in the sheet use `success`, `warning` and `error` tints with the words Easy, Fair and Tough.
 - **Team chip:** the NFL team's three-letter code, white 0.62rem Schibsted Grotesk 800 on the team's main color (or darker secondary if white text would fall below 4.5:1), 3-4 px corners; no NFL logos ([ADR-113](docs/Decisions/ADR-113-P6-Team-Color-Chips.md)).
 - **"What this number means" sheet:** short labelled lines: Projection, Range ("8 times in 10, he lands in this range"), Why, Frozen at kickoff ([ADR-114](docs/Decisions/ADR-114-P6-Number-Sheet-Short-And-Plain.md)).
 - **Banners:** surface fill with a 4 px left edge (SIT red for errors, CLOSE amber for offline, muted for "As of"), the message, and Retry or Reconnect on the right ([ADR-115](docs/Decisions/ADR-115-P6-Shared-Parts-And-States.md)).
@@ -214,4 +215,6 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-18 | Desktop uses the window: max width 1280 to 1600 px, flexible main column, right column scrolls on its own | Owner request: the content left huge margins on a large monitor (ADR-104 updated) |
 | 2026-12-18 | Waivers: Volt call card with number columns, player sheet on the desktop right | Owner decision after three mockup rounds (ADR-140 to ADR-143) |
 | 2026-12-18 | No middle dots between words; numbers in labelled columns, not pill tags | Owner decision (ADR-142): dot-joined facts and pill tags read as machine-made |
+| 2026-12-20 | Rankings: Volt edge on your players (olive line beside it in light), position tag with his position rank, tier headers that pin | Owner decision after four mockup rounds (ADR-151) |
+| 2026-12-20 | Player sheet: team-color card, season grid, Easy/Fair/Tough tiles | Owner decision after two mockup rounds (ADR-150) |
 | 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |

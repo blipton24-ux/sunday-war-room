@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Schemas } from "@/lib/api/client";
 
-import { callLines, callReason, platformLink, rowTags, weekResult } from "./lineup-call";
+import { callLines, callReason, lineupIsLive, platformLink, rowTags, startersNote, weekResult } from "./lineup-call";
 
 type Line = Schemas["PlayerLine"];
 
@@ -22,7 +22,7 @@ const irving = line(5, "Bucky Irving", "BN", "RB");
 
 function lineup(over: Partial<Schemas["LineupOut"]>): Schemas["LineupOut"] {
   return {
-    league_id: 1, week: 14, as_of: null, model_version: "2.1.0", starters: [mcconkey, harris, etienne],
+    league_id: 1, week: 14, as_of: null, model_version: "2.1.0", slots: [], starters: [mcconkey, harris, etienne],
     bench: [vaki, irving], optimal: [], swaps: [], moves: [], questionable: [], current_points: 0,
     optimal_points: 0, win_probability_current: null, win_probability_optimal: null, ...over,
   }; // prettier-ignore
@@ -32,7 +32,11 @@ describe("callLines", () => {
   // The mockup's Sunday: McConkey is out; Vaki (an RB) can only come in at FLEX, so Harris
   // moves from FLEX to WR (ADR-128).
   const sunday = lineup({
-    optimal: [["WR", 2], ["FLEX", 3], ["RB", 5]],
+    optimal: [
+      ["WR", 2],
+      ["FLEX", 3],
+      ["RB", 5],
+    ],
     swaps: [
       { slot: "WR", player_in: vaki, player_out: mcconkey, gain: 13.3 },
       { slot: "RB", player_in: irving, player_out: etienne, gain: 1.8 },
@@ -74,13 +78,28 @@ describe("rowTags", () => {
     const hock = line(6, "T.J. Hockenson", "TE", "TE");
     const l = lineup({
       starters: [mcconkey, harris, etienne, hock],
-      optimal: [["WR", 2], ["FLEX", 3], ["RB", 5], ["TE", 6]],
+      optimal: [
+        ["WR", 2],
+        ["FLEX", 3],
+        ["RB", 5],
+        ["TE", 6],
+      ],
       swaps: [
         { slot: "WR", player_in: vaki, player_out: mcconkey, gain: 13.3 },
         { slot: "RB", player_in: irving, player_out: etienne, gain: 1.8 },
       ],
       moves: [{ player: harris, from_slot: "FLEX", to_slot: "WR" }],
-      questionable: [{ player: hock, kind: "start_if_active", slot: "TE", p_play: 0.7, status_due: null, fallback: null, advice: "" }],
+      questionable: [
+        {
+          player: hock,
+          kind: "start_if_active",
+          slot: "TE",
+          p_play: 0.7,
+          status_due: null,
+          fallback: null,
+          advice: "",
+        },
+      ],
     });
     const tags = rowTags(l);
     expect(Object.fromEntries(tags)).toEqual({
@@ -94,7 +113,19 @@ describe("rowTags", () => {
   });
 
   it("gives a benched Questionable player no CLOSE tag", () => {
-    const l = lineup({ questionable: [{ player: vaki, kind: "benched_low_chance", slot: null, p_play: 0.3, status_due: null, fallback: null, advice: "" }] });
+    const l = lineup({
+      questionable: [
+        {
+          player: vaki,
+          kind: "benched_low_chance",
+          slot: null,
+          p_play: 0.3,
+          status_due: null,
+          fallback: null,
+          advice: "",
+        },
+      ],
+    });
     expect(rowTags(l).size).toBe(0);
   });
 });
@@ -133,7 +164,7 @@ describe("weekResult", () => {
     team_id: 1, name: "T", owner_name: null, avatar_url: null, record: "9-4", score, projected_total: 0, starters: [], bench: [],
   }); // prettier-ignore
   const matchup = (me: number, opp: number | null): Schemas["MatchupOut"] => ({
-    league_id: 1, week: 13, as_of: null, model_version: "2.1.0", me: side(me),
+    league_id: 1, week: 13, as_of: null, model_version: "2.1.0", slots: [], me: side(me),
     opponent: opp == null ? null : side(opp), mine: true, outlook: null, unsupported_rules: [], live: false,
   }); // prettier-ignore
 
@@ -203,6 +234,38 @@ describe("callReason", () => {
   });
 
   it("fills an empty slot", () => {
-    expect(callReason({ slot: "RB", player_in: proj(irving, 11), player_out: null, gain: 11 })).toBe("Your RB spot is empty");
+    expect(callReason({ slot: "RB", player_in: proj(irving, 11), player_out: null, gain: 11 })).toBe(
+      "Your RB spot is empty",
+    );
+  });
+});
+
+describe("live Lineup", () => {
+  const at = (p: Line, game_status: Line["game_status"], points: Partial<Line> = {}): Line => ({
+    ...p,
+    game_status,
+    ...points,
+  });
+
+  it("polls only while one of the user's players is mid-game, bench included", () => {
+    expect(lineupIsLive(undefined)).toBe(false);
+    expect(lineupIsLive(lineup({}))).toBe(false);
+    expect(lineupIsLive(lineup({ starters: [at(mcconkey, "final", { actual_points: 9 })] }))).toBe(false);
+    expect(lineupIsLive(lineup({ bench: [at(vaki, "in_progress", { live_points: 3 })] }))).toBe(true);
+  });
+
+  it("adds final and live points so far, matching the platform's score", () => {
+    const starters = [
+      at(mcconkey, "final", { actual_points: 17.18, live_points: 17.18 }),
+      at(harris, "in_progress", { live_points: 17.9 }),
+      at(etienne, "upcoming"),
+    ];
+    expect(startersNote(starters, 102.6)).toBe("35.1 so far");
+  });
+
+  it("reads the projection before kickoff and the total once every starter is done", () => {
+    expect(startersNote([mcconkey, harris], 102.6)).toBe("proj 102.6");
+    const done = [at(mcconkey, "final", { actual_points: 12 }), at(harris, "bye")];
+    expect(startersNote(done, 102.6)).toBe("12.0");
   });
 });
