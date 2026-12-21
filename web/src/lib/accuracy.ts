@@ -37,7 +37,9 @@ export function lastName(name: string): string {
 }
 
 export const callTitle = (c: Call) =>
-  c.player_out ? `${lastName(c.player_in)} over ${lastName(c.player_out)}` : `${lastName(c.player_in)} in an empty spot`;
+  c.player_out
+    ? `${lastName(c.player_in)} over ${lastName(c.player_out)}`
+    : `${lastName(c.player_in)} in an empty spot`;
 
 export const isRight = (c: Call) => c.gain > 0;
 
@@ -105,7 +107,10 @@ export function positionLines(byPosition: Record<string, number>): {
   return {
     title: behind.length === 0 ? "Closer at every position" : `Closer at ${bars.length} of ${all.length} positions`,
     bars,
-    note: behind.length === 0 ? "How much closer we land than the simple guess." : `Not ahead of the guess at ${listed(behind)}.`,
+    note:
+      behind.length === 0
+        ? "How much closer we land than the simple guess."
+        : `Not ahead of the guess at ${listed(behind)}.`,
   };
 }
 

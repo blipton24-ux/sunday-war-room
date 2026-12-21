@@ -83,7 +83,9 @@ describe("call wording", () => {
 describe("the latest week on the calls poster", () => {
   it("shows its calls, or why there are none", () => {
     expect(weekStrip(accuracy())).toEqual({ calls: [call()], note: null });
-    expect(weekStrip(accuracy({ calls: calls([]) })).note).toBe("Week 15: no calls. Your lineup was already our best one.");
+    expect(weekStrip(accuracy({ calls: calls([]) })).note).toBe(
+      "Week 15: no calls. Your lineup was already our best one.",
+    );
   });
   it("never says 'no calls' while one is still to play, or without scores", () => {
     expect(weekStrip(accuracy({ calls: calls([], { pending: 2 }) })).note).toBe("Week 15: 2 calls still to play.");

@@ -52,7 +52,9 @@ export function AccuracyPosters({ a }: { a: Accuracy }) {
             <Poster color="bg-brand" title="Players who landed in the range we gave">
               <Arrows at={["left-10 top-[40%] w-[420px]"]} />
               <Huge>{inRangeText(a.in_range)}</Huge>
-              <p>We aim for 4 in 5. From week 2 we also keep score against a simple guess: each player&apos;s average.</p>
+              <p>
+                We aim for 4 in 5. From week 2 we also keep score against a simple guess: each player&apos;s average.
+              </p>
             </Poster>
           )}
           <PastSeasons color={a.week == null ? "bg-brand" : "bg-pos-k"} />
@@ -69,9 +71,9 @@ function CallsPoster({ a, big }: { a: Accuracy; big: boolean }) {
   const worth = calls && pointsLine(calls);
   const strip = weekStrip(a);
   return (
-    <Poster color="bg-pos-rb" title="Our lineup calls" className="lg:row-span-2">
+    <Poster color="bg-pos-rb" title="Our lineup calls" className={a.week == null ? undefined : "lg:row-span-2"}>
       {list.length === 0 && <Arrows at={["left-16 top-[26%] w-[420px]"]} />}
-      <Huge className={big ? "lg:text-[clamp(9rem,19vw,18rem)]" : "lg:text-[clamp(7rem,11.5vw,11rem)]"}>
+      <Huge className={big ? "lg:text-[clamp(9rem,19vw,18rem)]!" : "lg:text-[clamp(7rem,12.5vw,13rem)]!"}>
         {`${calls?.right ?? 0}–${calls?.wrong ?? 0}`}
       </Huge>
       {list.length > 0 && (
@@ -100,7 +102,10 @@ function CallsPoster({ a, big }: { a: Accuracy; big: boolean }) {
       </p>
       <div className="grid gap-2.5 lg:mt-auto">
         {strip.calls.map((c, i) => (
-          <div key={i} className="flex items-center justify-between gap-3 rounded-lg bg-on-brand px-3.5 py-3 font-semibold text-white">
+          <div
+            key={i}
+            className="flex items-center justify-between gap-3 rounded-lg bg-on-brand px-3.5 py-3 font-semibold text-white"
+          >
             <span>{`Week ${c.week}: ${callTitle(c)}`}</span>
             <span className="stat text-[1.5rem] text-pos-rb">{signed(c.gain)}</span>
           </div>
@@ -118,7 +123,10 @@ function CallsPoster({ a, big }: { a: Accuracy; big: boolean }) {
               {open ? "Hide the calls" : `See all ${list.length} calls`}
             </button>
             {open && (
-              <ul id="accuracy-calls" className="divide-y divide-white/20 rounded-lg bg-on-brand px-3.5 py-0.5 text-white">
+              <ul
+                id="accuracy-calls"
+                className="divide-y divide-white/20 rounded-lg bg-on-brand px-3.5 py-0.5 text-white"
+              >
                 {[...list].reverse().map((c, i) => (
                   <CallRow key={i} c={c} />
                 ))}
@@ -154,8 +162,14 @@ function BestCall({ best, worst, over, wide }: { best: Call; worst: Call | null;
   const box = "rounded-lg border-[3px] border-on-brand px-3 pt-2.5 pb-2";
   const number = "stat block text-[4.5rem] tracking-[-0.05em]! [font-variant-numeric:normal]!";
   return (
-    <Poster color="bg-pos-wr" title={over ? "Call of the year" : "Best call so far"} className={wide ? "lg:order-last lg:col-span-2" : undefined}>
-      <Arrows at={["-left-24 top-[52%] w-[330px]", "left-[60px] top-[52%] w-[330px]", "left-[210px] top-[52%] w-[330px]"]} />
+    <Poster
+      color="bg-pos-wr"
+      title={over ? "Call of the year" : "Best call so far"}
+      className={wide ? "lg:order-last lg:col-span-2" : undefined}
+    >
+      <Arrows
+        at={["-left-24 top-[52%] w-[330px]", "left-[60px] top-[52%] w-[330px]", "left-[210px] top-[52%] w-[330px]"]}
+      />
       <p>{`Week ${best.week}: ${callTitle(best)}`}</p>
       <div className="animate-poster-pop grid grid-cols-2 gap-2">
         <div className={cn(box, "bg-on-brand text-white")}>
@@ -167,7 +181,11 @@ function BestCall({ best, worst, over, wide }: { best: Call; worst: Call | null;
           <span className={number}>{Math.round(best.points_out)}</span>
         </div>
       </div>
-      <p>{worst ? `One we'd like back: ${callTitle(worst)}, week ${worst.week} (${signed(worst.gain)}).` : "No misses yet."}</p>
+      <p>
+        {worst
+          ? `One we'd like back: ${callTitle(worst)}, week ${worst.week} (${signed(worst.gain)}).`
+          : "No misses yet."}
+      </p>
     </Poster>
   );
 }
@@ -179,7 +197,10 @@ function Positions({ byPosition }: { byPosition: Record<string, number> }) {
     <Poster color="bg-pos-k" title={title} className="lg:col-span-2">
       <ul className="grid gap-1.5">
         {bars.map((b, i) => (
-          <li key={b.name} className="grid h-[34px] grid-cols-[7rem_1fr_3.25rem] items-center gap-2.5 font-bold whitespace-nowrap">
+          <li
+            key={b.name}
+            className="grid h-[34px] grid-cols-[7rem_1fr_3.25rem] items-center gap-2.5 font-bold whitespace-nowrap"
+          >
             {b.name}
             {/* drawn to scale: the longest bar is the biggest lead */}
             <span
@@ -207,7 +228,17 @@ function PastSeasons({ color }: { color: string }) {
 }
 
 /* ------------------------------------------------------------------ the parts of a poster */
-function Poster({ color, title, className, children }: { color: string; title: string; className?: string; children: React.ReactNode }) {
+function Poster({
+  color,
+  title,
+  className,
+  children,
+}: {
+  color: string;
+  title: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section
       aria-label={title}
@@ -218,7 +249,9 @@ function Poster({ color, title, className, children }: { color: string; title: s
         className,
       )}
     >
-      <h2 className="font-display text-[1.6rem] leading-[1.1] font-extrabold tracking-[-0.02em] text-balance">{title}</h2>
+      <h2 className="font-display text-[1.6rem] leading-[1.1] font-extrabold tracking-[-0.02em] text-balance">
+        {title}
+      </h2>
       {children}
     </section>
   );
@@ -230,7 +263,7 @@ function Huge({ children, className }: { children: string; className?: string })
       className={cn(
         // proportional figures, like the big scoreboard score (ADR-116)
         "animate-poster-pop -ml-1.5 font-display text-[clamp(6.5rem,34vw,8.25rem)]! leading-[0.86]! font-black! tracking-[-0.045em] whitespace-nowrap",
-        className && `${className.split(" ").join("! ")}!`,
+        className,
       )}
     >
       {children}
@@ -243,7 +276,12 @@ function Arrows({ at }: { at: string[] }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
       {at.map((position, i) => (
-        <svg key={position} viewBox="0 0 56 36" className={cn("animate-poster-drive absolute fill-on-brand/10", position)} style={{ animationDelay: `${i * 70}ms` }}>
+        <svg
+          key={position}
+          viewBox="0 0 56 36"
+          className={cn("animate-poster-drive absolute fill-on-brand/10", position)}
+          style={{ animationDelay: `${i * 70}ms` }}
+        >
           <path d="M9 0H24L36.4 18 15 36H0L21.4 18Z" />
         </svg>
       ))}
@@ -254,10 +292,19 @@ function Arrows({ at }: { at: string[] }) {
 function Stamp({ right, index }: { right: boolean; index: number }) {
   return (
     <span
-      className={cn("animate-poster-stamp grid aspect-square place-items-center rounded-lg", right ? "bg-on-brand" : "border-[3px] border-on-brand")}
+      className={cn(
+        "animate-poster-stamp grid aspect-square place-items-center rounded-lg",
+        right ? "bg-on-brand" : "border-[3px] border-on-brand",
+      )}
       style={{ animationDelay: `${250 + index * 70}ms` }}
     >
-      <svg aria-hidden viewBox="0 0 24 24" className={cn("w-[58%] fill-none stroke-4", right ? "stroke-pos-rb" : "stroke-on-brand")} strokeLinecap="round" strokeLinejoin="round">
+      <svg
+        aria-hidden
+        viewBox="0 0 24 24"
+        className={cn("w-[58%] fill-none stroke-4", right ? "stroke-pos-rb" : "stroke-on-brand")}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
         <path d={right ? "m5 13 5 5L19 7" : "M6 6l12 12M18 6 6 18"} />
       </svg>
     </span>

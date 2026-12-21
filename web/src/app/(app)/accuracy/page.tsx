@@ -18,7 +18,8 @@ export default function AccuracyPage() {
             <TitleRow title={a.season_over ? "Your season in review" : "Accuracy"} />
             {a.filling_in && (
               <p role="status" className="mt-2 text-ink-mid">
-                We&apos;re still working out this season&apos;s earlier weeks. They&apos;ll show up here in a few minutes.
+                We&apos;re still working out this season&apos;s earlier weeks. They&apos;ll show up here in a few
+                minutes.
               </p>
             )}
             <AccuracyPosters a={a} />
