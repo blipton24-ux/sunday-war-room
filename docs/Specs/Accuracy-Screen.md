@@ -19,9 +19,11 @@ A manager after a week is final, checking how close the projections were before 
 - **What the miss is compared with** (owner, 2026-12-21): the app's own usual week, and a simple guess, each player's season average so far. In a full PPR league over 2026 weeks 2-14 ours was 5.2 against 5.8, and better in every week 2-15. Other companies' projections stay out of the app ([ADR-066](../Decisions/ADR-066-P4-Sleeper-Projections-As-A-Local-Benchmark.md)). Week 1 has no season average, so it shows only the app's own number.
 - **Weeks the app was not running** keep a label on every row, as today (owner, 2026-12-21; [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md)): from the 2027 season every week should be live, so the labels go away by themselves.
 - **Current model only, no version switch** (owner, 2026-12-21; closes U-17): each new version gets its past weeks filled in at release, and until then the screen falls back to the previous version's record. The Ship Reports compare versions.
+- **Before any week is graded** (owner, 2026-12-21; U-02): a short message saying when the first grades appear, plus the 2022-2025 test result, average miss 5.5 points against 6.0 for a season-average guess ([ML Evaluation Report](../Build-Plan/ML-Evaluation-Report.md)), with a line saying what it covers: startable players, half PPR, no kickers or defenses, games cut short by injury left out.
+- **Past weeks fill in when a league connects** (owner, 2026-12-21), so someone who joins mid-season sees a record. Today this is a script run by hand (`python -m app.scripts.look_2026 --backfill`). Training does not depend on the league, only the last step (stats to points) does, so the walk-forward models can be trained once, saved, and reused for each new league's scoring. Leagues with the same scoring already share projections.
 
 ### Still to decide
-- The state before any week is graded (U-02).
+- Whether filling in past weeks is built with this screen or as its own piece of work.
 
 ## Design
 To come in loop step 3.
