@@ -44,9 +44,9 @@ test.describe("Matchup", () => {
       await route.fulfill({ response: res, json: body });
     });
     await page.goto("/matchup");
-    await expect(page.getByRole("group", { name: /^TE: .+, against empty$/ })).toBeVisible();
-    await expect(page.getByText("Empty", { exact: true })).toBeVisible();
-    await expect(page.getByRole("group", { name: /^DST: .+, against (?!empty)/ })).toBeVisible();
+    await expect(page.getByRole("group", { name: /^TE: .+, against nobody in this spot$/ })).toBeVisible();
+    await expect(page.getByText("Nobody in this spot", { exact: true })).toBeVisible();
+    await expect(page.getByRole("group", { name: /^DST: .+, against (?!nobody)/ })).toBeVisible();
   });
 
   test("the live game shows points so far with the clock", async ({ page }) => {

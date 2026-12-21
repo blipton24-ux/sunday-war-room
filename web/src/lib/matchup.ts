@@ -146,7 +146,7 @@ export function resultLine(
 }
 
 function sentenceFor(p: Line | undefined): string {
-  if (!p) return "empty";
+  if (!p) return "nobody in this spot";
   const c = cellValue(p);
   switch (c.kind) {
     case "bye":

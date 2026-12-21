@@ -195,6 +195,28 @@ async def test_player_sheet_carries_points_so_far_mid_game(
     assert body["player"]["live_points"] == 5.0
 
 
+async def test_the_kicker_is_listed_last_after_the_defense(
+    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    """ESPN and Sleeper list the kicker first; Lineup and Matchup show him last (ADR-154)."""
+    league = world["league"]
+    league.roster_slots = ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN", "IR"]
+    entry = await db.scalar(
+        select(RosterEntry)
+        .where(RosterEntry.team_id == world["team"].id, RosterEntry.week == WEEK)
+        .where(RosterEntry.is_starter, RosterEntry.slot == "QB")
+    )
+    assert entry is not None
+    entry.slot = "K"  # any starter will do: only the order is under test
+    await db.commit()
+    h = auth_headers(world["user"].id)
+    lineup = (await client.get(f"/api/v1/leagues/{league.id}/lineup?week=9", headers=h)).json()
+    m = (await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9", headers=h)).json()
+    assert lineup["slots"] == ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "DEF", "K"]
+    assert m["slots"] == lineup["slots"]
+    assert lineup["starters"][-1]["slot"] == m["me"]["starters"][-1]["slot"] == "K"
+
+
 async def test_an_empty_starting_spot_is_in_slots_but_not_in_starters(
     db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
 ) -> None:
