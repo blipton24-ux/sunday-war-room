@@ -1,0 +1,34 @@
+---
+title: "Accuracy screen"
+date: 2026-12-21
+tags: [spec, p6, accuracy]
+---
+# Accuracy screen
+
+## Purpose
+Accuracy answers "can I trust these numbers?" first, and "did the app's lineup advice help me?" second (owner, 2026-12-21).
+
+## Users
+A manager after a week is final, checking how close the projections were before relying on them for the next week.
+
+## Behaviour
+- **Trust first**: one plain verdict on the projections at the top of the screen (owner, 2026-12-21).
+- **Advice below it**: how the app's lineup calls did, on the same screen without a tap (owner, 2026-12-21). Shown as a season record: a team gets about one call a week, too few to judge a single week.
+
+### Still to decide
+- What the advice record measures, and whether the app starts saving its advice.
+- Which players count. Live weeks grade every rostered player and backtest weeks only those who played, so week 15 of 2026 reads 4.23 where the like-for-like miss is 4.95 (full PPR league).
+- What the numbers are compared with ([ADR-066](../Decisions/ADR-066-P4-Sleeper-Projections-As-A-Local-Benchmark.md) keeps other companies' projections out of the app).
+- How backtest weeks are shown ([ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md)).
+- The model version picker (U-17) and the state before any week is graded (U-02).
+
+## Design
+To come in loop step 3.
+
+## Edge cases
+To come with the decisions above.
+
+## Status
+Being shaped (loop step 1), 2026-12-21, on branch `p6-accuracy`. Nothing built.
+
+Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
