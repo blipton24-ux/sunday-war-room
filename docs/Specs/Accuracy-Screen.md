@@ -21,6 +21,8 @@ A manager after a week is final, checking how close the projections were before 
 - **Current model only, no version switch** (owner, 2026-12-21; closes U-17): each new version gets its past weeks filled in at release, and until then the screen falls back to the previous version's record. The Ship Reports compare versions.
 - **Before any week is graded** (owner, 2026-12-21; U-02): a short message saying when the first grades appear, plus the 2022-2025 test result, average miss 5.5 points against 6.0 for a season-average guess ([ML Evaluation Report](../Build-Plan/ML-Evaluation-Report.md)), with a line saying what it covers: startable players, half PPR, no kickers or defenses, games cut short by injury left out.
 - **Past weeks fill in when a league connects** (owner, 2026-12-21), so someone who joins mid-season sees a record. Today this is a script run by hand (`python -m app.scripts.look_2026 --backfill`). Training does not depend on the league, only the last step (stats to points) does, so the walk-forward models can be trained once, saved, and reused for each new league's scoring. Leagues with the same scoring already share projections.
+- **Headline period**: the latest graded week, against the usual week and the simple guess.
+- **Under the headline and the advice record** (owner, 2026-12-21): a list of weeks and a list of positions, nothing else. The high or low lean leaves the screen (the model reports track it). No list of biggest misses.
 
 ### Build order
 One piece of work, shipped together (owner, 2026-12-21): (1) save the advice, first because an unsaved week cannot be recovered; (2) count the same players every week; (3) fill in past weeks on connect; (4) the screen.
