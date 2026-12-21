@@ -37,6 +37,7 @@ from app.services.credentials import (
     espn_candidates,
     set_status,
 )
+from app.services.lineup_log import log_lineups_safely
 from app.services.live import live_update
 from app.services.projections import (
     compute_projections,
@@ -260,6 +261,7 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         pool = await projection_pool(db, synced, week)
         projected = await compute_projections(db, synced, week, player_ids=pool)
         ros = await compute_rest_of_season(db, synced, week, pool)
+        await log_lineups_safely(db, synced, week)  # the advice just changed (ADR-156)
         return {"league_id": synced.id, "week": week, **projected, "rest_of_season": ros}
 
     result = await run_tracked(ctx["sessionmaker"], run_id, body, job_try=ctx.get("job_try", 1))

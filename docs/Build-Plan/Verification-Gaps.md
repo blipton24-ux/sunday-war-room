@@ -74,6 +74,7 @@ Things that are **built but not yet seen working** in a real browser or with rea
 | # | What | Why not yet seen | How to check | Needs | Status |
 |---|---|---|---|---|---|
 | V-69 | **Lineup moves with a live game**: each live row's points and the "so far" note beside Starters match Matchup and the platform, and change every 45 s without a reload (Lineup now reads the platform's points from the matchup row and polls while a player is mid-game) | Checked on the owner's three real leagues mid-Sunday by calling the services (starters' sum equals the platform score in all three), and in the E2E world with one frozen game clock; the rebuilt app was not watched through a game window | Rebuild, open Lineup during a game and watch a player score | A Sunday with games | Open |
+| V-70 | **Lineup calls saved over a real week** (ADR-156): the last row in `lineup_snapshots` before each kickoff holds the calls Lineup showed, and a swap made on Sleeper or ESPN shows in the next row after a sync. Checked 2026-12-21 on a copy of the real database only | Needs a week with the worker running on this version | By hand: compare Lineup with the table before and after a kickoff | 2026 week 16, from Thursday 2026-12-24 | Open |
 
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |

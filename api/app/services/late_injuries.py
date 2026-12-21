@@ -114,6 +114,7 @@ async def poll(db: AsyncSession, client: httpx.AsyncClient, now: datetime) -> di
 async def recompute(db: AsyncSession, season: int, week: int, player_ids: set[int]) -> int:
     """Re-project changed players in every followed league that projects them this week (both
     model versions; frozen rows never change)."""
+    from app.services.lineup_log import log_lineups_safely
     from app.services.projections import compute_projections, projection_pool
 
     followed = select(LeagueMembership.league_id)
@@ -125,5 +126,6 @@ async def recompute(db: AsyncSession, season: int, week: int, player_ids: set[in
         ids = player_ids & await projection_pool(db, league, week)
         if ids:
             await compute_projections(db, league, week, player_ids=ids)
+            await log_lineups_safely(db, league, week)  # the advice may have changed (ADR-156)
             done += len(ids)
     return done

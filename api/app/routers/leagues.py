@@ -22,6 +22,7 @@ from app.schemas import (
     TeamOut,
 )
 from app.services.credentials import has_working_access
+from app.services.lineup_log import log_lineups_safely
 
 router = APIRouter(prefix="/api/v1/leagues", tags=["leagues"], responses=error_responses())
 QueueDep = Annotated[Queue, Depends(get_queue)]
@@ -200,6 +201,8 @@ async def set_my_team(body: SetMyTeamIn, membership: Membership, db: DB) -> Leag
     await db.commit()
     league = await db.get(League, membership.league_id)
     assert league is not None
+    if league.current_week is not None:  # the screen shows calls from now on
+        await log_lineups_safely(db, league, league.current_week)
     return await _league_out(db, league, membership)
 
 

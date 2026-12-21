@@ -26,6 +26,7 @@ PostgreSQL via SQLAlchemy, with schema changes only through Alembic ([ADR-015](.
 | `leagues` | id, platform, external_id, season, name, scoring_rules (JSONB), roster_slots (JSONB), current_week, last_synced_at, **waiver_rules** (JSONB), **season_rules** (JSONB) | Unique (platform, external_id, season). The rules are the league's waiver type, budget, claim window, playoffs and trade deadline ([ADR-046](../Decisions/ADR-046-Any-League-Settings.md)) |
 | `teams` | id, league_id, external_id, name, owner_name, avatar_url, waiver_position, waiver_budget_used | |
 | `league_transactions` | id, league_id, external_id, kind, status, week, created_at, adds (JSONB), drops (JSONB), waiver_bid | P2: who was dropped when, so waivers can say who is still on waivers. This and last week, refreshed on every sync |
+| `lineup_snapshots` | team_id, week, taken_at, starters (JSONB: slot, player_id), calls (JSONB: slot, in, out, gain; out null = empty slot), locked (JSONB: players whose game had started) | P6: a team's lineup and the app's calls on it, a new row whenever one of them changes, never edited ([ADR-156](../Decisions/ADR-156-P6-Lineup-Calls-Replayed-Then-Saved.md)). What a call was worth is worked out when grading |
 | `roster_entries` | id, team_id, week, player_id, slot (QB/RB/FLEX/BN/IR…), is_starter | Weekly snapshot |
 | `matchups` | id, league_id, week, home_team_id, away_team_id, home_score, away_score | Scores as of last sync |
 

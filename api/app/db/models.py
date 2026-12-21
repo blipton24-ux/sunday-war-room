@@ -233,6 +233,22 @@ class Matchup(Base):
     updated_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
+class LineupSnapshot(Base):
+    """A team's lineup and the calls the app made on it, at one moment (ADR-156). Only ever added
+    to: a new row when something changed. What each call was worth is worked out when grading."""
+
+    __tablename__ = "lineup_snapshots"
+    __table_args__ = (Index("ix_lineup_snapshots_team_week", "team_id", "week"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    week: Mapped[int] = mapped_column(Integer)
+    taken_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    starters: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # [{slot, player_id}]
+    calls: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)  # [{slot, in, out, gain}]
+    locked: Mapped[list[int]] = mapped_column(JSONB)  # players whose game had started
+
+
 class LeagueTransaction(Base):
     """Adds, drops, waiver claims and trades, as the platform reports them (P2: waiver status)."""
 
