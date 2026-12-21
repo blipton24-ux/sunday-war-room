@@ -99,7 +99,12 @@ def load_player_stats(seasons: Sequence[int]) -> pl.DataFrame:
     df = raw.filter(
         (pl.col("season_type") == "REG")
         & pl.col("player_id").is_not_null()
-        & pl.col("position").is_in(FANTASY_POSITIONS)
+        & (
+            pl.col("position").is_in([*FANTASY_POSITIONS, "FB"])
+            # A two-way player such as Travis Hunter (a cornerback here, a receiver in fantasy)
+            # counts in the games he was used on offense (M-44).
+            | (pl.sum_horizontal(pl.col("targets", "carries", "attempts").fill_null(0)) > 0)
+        )
     )
     return df.select(
         pl.col("player_id").alias("gsis_id"),

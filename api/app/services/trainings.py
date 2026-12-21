@@ -38,19 +38,28 @@ async def latest_week_played(db: AsyncSession, season: int) -> int:
 async def train_now(db: AsyncSession, season: int | None = None) -> ModelTraining:
     """Train on every game played so far and store the result as a candidate."""
     season = season or current_season()
+    return await train_through(db, season, await latest_week_played(db, season))
+
+
+async def train_through(
+    db: AsyncSession, season: int, week: int, status: str = "candidate"
+) -> ModelTraining:
+    """Train on every earlier season plus this one's games through `week` (0: none of them)."""
     first = get_settings().nflverse_first_season
-    week = await latest_week_played(db, season)
     data = await load_model_data(db, list(range(first, season + 1)))
     models = await asyncio.to_thread(train_with_team, data, first, season, (season, week + 1))
-    return await store(db, models, season, week)
+    return await store(db, models, season, week, status)
 
 
-async def store(db: AsyncSession, models: ModelSet, season: int, week: int) -> ModelTraining:
+async def store(
+    db: AsyncSession, models: ModelSet, season: int, week: int, status: str = "candidate"
+) -> ModelTraining:
     blob = await asyncio.to_thread(to_bytes, models)
     row = ModelTraining(
         method_version=METHOD_VERSION,
         data_season=season,
         data_week=week,
+        status=status,
         holdout={f"{p}/{t}": float(m.holdout_score) for (p, t), m in models.models.items()},
         size_bytes=len(blob),
         files=blob,

@@ -428,7 +428,9 @@ class PlayerWeekUsage(Base):
 class ModelTraining(Base):
     """One training of the ML model (ADR-073): its files, what data it saw and its held-back
     scores. `status`: "candidate" until the Tuesday gate decides (ADR-076), then "live" or
-    "rejected" with the reasons in `gate`. Kept, so any past projection can be reproduced."""
+    "rejected" with the reasons in `gate`; "past_weeks": made only to fill in weeks the
+    app missed (services/past_weeks.py), never live. Kept, so any past projection can be
+    reproduced."""
 
     __tablename__ = "model_trainings"
 

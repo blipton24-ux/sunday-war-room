@@ -340,6 +340,17 @@ def expected_rule(rule: Rule, mean: pd.Series, variance: pd.Series) -> pd.Series
     return pd.Series(np.where(spread, smooth, exact), index=mean.index)
 
 
+FANTASY_POSITIONS = ("QB", "RB", "WR", "TE", "K", "DEF")
+
+
+def stat_position(position: str | None) -> str:
+    """The position a stat line is scored at. nflverse lists fullbacks as FB and two-way players
+    at their defensive position; in fantasy they are a RB and a WR (M-44)."""
+    if position in FANTASY_POSITIONS:
+        return position
+    return "RB" if position == "FB" else "WR"
+
+
 def score_one(stats: Mapping[str, float], position: str, rules: Mapping[str, float]) -> float:
     df = pd.DataFrame([{**stats, "position": position}])
     return float(score(df, rules).iloc[0])

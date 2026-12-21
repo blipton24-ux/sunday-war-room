@@ -19,6 +19,7 @@ from app.db.session import get_engine, get_sessionmaker
 from app.jobs.league_jobs import (
     connect_espn,
     connect_sleeper,
+    fill_in_past_weeks_job,
     late_injury_job,
     live_update_job,
     news_job,
@@ -63,6 +64,7 @@ class WorkerSettings:
         probe_espn,
         live_update_job,
         sync_league_job,
+        fill_in_past_weeks_job,
         sync_players_job,
         ingest_nflverse_job,
         func(train_model_job, timeout=TRAIN_TIMEOUT),

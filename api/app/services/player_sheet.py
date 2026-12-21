@@ -24,7 +24,7 @@ from app.db.models import (
     PlayerWeekUsage,
     RestOfSeasonProjection,
 )
-from app.model.scoring import score, scoring_key
+from app.model.scoring import score, scoring_key, stat_position
 from app.schemas import GameLine, SeasonOut, UpcomingGame, UsageStat
 from app.services.projections import (
     ROS_FALLBACK_VERSION,
@@ -142,7 +142,7 @@ def _scored(rows: Sequence[PlayerWeekStats], league: League) -> list[float]:
     """Each stat row's points under the league's rules."""
     if not rows:
         return []
-    frame = pd.DataFrame([{**r.stats, "position": r.position} for r in rows])
+    frame = pd.DataFrame([{**r.stats, "position": stat_position(r.position)} for r in rows])
     return [float(p) for p in score(frame, league.scoring_rules)]
 
 

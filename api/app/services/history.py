@@ -15,7 +15,7 @@ from app.db.models import (
     PlayerBackground,
     PlayerWeekStats,
 )
-from app.model.scoring import score
+from app.model.scoring import FANTASY_POSITIONS, score
 
 
 async def load_stat_rows(db: AsyncSession, seasons: Sequence[int]) -> pd.DataFrame:
@@ -30,7 +30,12 @@ async def load_stat_rows(db: AsyncSession, seasons: Sequence[int]) -> pd.DataFra
             PlayerWeekStats.opponent,
             PlayerWeekStats.offense_snap_pct,
             PlayerWeekStats.stats,
-        ).where(PlayerWeekStats.season.in_(list(seasons)))
+        ).where(
+            PlayerWeekStats.season.in_(list(seasons)),
+            # The model's own positions only: stat lines of fullbacks and two-way players are
+            # stored for scoring (M-44), and must not change what the model learns or sees.
+            PlayerWeekStats.position.in_(FANTASY_POSITIONS),
+        )
     )
     records = [
         {

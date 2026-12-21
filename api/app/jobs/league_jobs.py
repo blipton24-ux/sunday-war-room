@@ -29,7 +29,7 @@ from app.adapters.registry import adapter_for, espn_for, nfl_source, sleeper_dis
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun
 from app.jobs.tracking import ACTIVE, create_run, expire_stale_runs, run_tracked
 from app.logging import get_logger
-from app.services import late_injuries, news, return_dates
+from app.services import late_injuries, news, past_weeks, return_dates
 from app.services.credentials import (
     NEEDS_RECONNECT,
     OK,
@@ -262,11 +262,28 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         projected = await compute_projections(db, synced, week, player_ids=pool)
         ros = await compute_rest_of_season(db, synced, week, pool)
         await log_lineups_safely(db, synced, week)  # the advice just changed (ADR-156)
-        return {"league_id": synced.id, "week": week, **projected, "rest_of_season": ros}
+        fill = bool(await past_weeks.weeks_to_fill(db, synced))
+        return {"league_id": synced.id, "week": week, **projected, "rest_of_season": ros,
+                "fill_in": fill}  # fmt: skip
 
     result = await run_tracked(ctx["sessionmaker"], run_id, body, job_try=ctx.get("job_try", 1))
     assert result is not None
+    if result["fill_in"] and "redis" in ctx:
+        # Weeks the app missed (a league that just connected): its own job, so the screens don't
+        # wait for it. The fixed job id keeps it to one at a time per league.
+        await ctx["redis"].enqueue_job(
+            "fill_in_past_weeks_job", league_id, _job_id=f"past-weeks-{league_id}"
+        )
     return result
+
+
+async def fill_in_past_weeks_job(ctx: Ctx, league_id: int) -> dict[str, Any]:
+    """Project and grade the weeks this league's scoring is missing (ADR-159)."""
+    async with ctx["sessionmaker"]() as db:
+        league = await db.get(League, league_id)
+        if league is None:  # disconnected since
+            return {"weeks": [], "rows": 0}
+        return await past_weeks.fill_in(db, league)
 
 
 async def sync_players_job(ctx: Ctx) -> int:
