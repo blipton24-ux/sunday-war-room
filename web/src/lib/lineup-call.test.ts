@@ -22,7 +22,7 @@ const irving = line(5, "Bucky Irving", "BN", "RB");
 
 function lineup(over: Partial<Schemas["LineupOut"]>): Schemas["LineupOut"] {
   return {
-    league_id: 1, week: 14, as_of: null, model_version: "2.1.0", starters: [mcconkey, harris, etienne],
+    league_id: 1, week: 14, as_of: null, model_version: "2.1.0", slots: [], starters: [mcconkey, harris, etienne],
     bench: [vaki, irving], optimal: [], swaps: [], moves: [], questionable: [], current_points: 0,
     optimal_points: 0, win_probability_current: null, win_probability_optimal: null, ...over,
   }; // prettier-ignore
@@ -164,7 +164,7 @@ describe("weekResult", () => {
     team_id: 1, name: "T", owner_name: null, avatar_url: null, record: "9-4", score, projected_total: 0, starters: [], bench: [],
   }); // prettier-ignore
   const matchup = (me: number, opp: number | null): Schemas["MatchupOut"] => ({
-    league_id: 1, week: 13, as_of: null, model_version: "2.1.0", me: side(me),
+    league_id: 1, week: 13, as_of: null, model_version: "2.1.0", slots: [], me: side(me),
     opponent: opp == null ? null : side(opp), mine: true, outlook: null, unsupported_rules: [], live: false,
   }); // prettier-ignore
 

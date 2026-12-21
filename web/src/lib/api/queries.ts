@@ -195,7 +195,10 @@ export function usePlayerProjection(playerId: number, leagueId: number | null, w
   return useQuery({
     queryKey: keys.player(playerId, leagueId ?? 0, week ?? 0),
     enabled: enabled && leagueId != null && week != null,
-    staleTime: 5 * 60_000,
+    staleTime: LIVE_REFETCH_MS,
+    // Mid-game an open sheet keeps up with his points, like Lineup and Matchup (ADR-154).
+    refetchInterval: (q) => (q.state.data?.player.game_status === "in_progress" ? LIVE_REFETCH_MS : false),
+    refetchIntervalInBackground: false,
     queryFn: () =>
       unwrap(
         browserApi.GET("/api/v1/players/{player_id}/projection", {

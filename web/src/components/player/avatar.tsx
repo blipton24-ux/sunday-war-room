@@ -69,17 +69,22 @@ export function PlayerAvatar({
           </span>
         )}
       </span>
-      {slot && (
-        <span
-          className={cn(
-            "absolute -bottom-1 rounded-md px-1 text-[0.58rem] font-black leading-[1.15rem] text-[#0b1016]",
-            mirror ? "-right-1" : "-left-1",
-            slotBg(slot),
-          )}
-        >
-          {slotLabel(slot)}
-        </span>
+      {slot && <SlotTag slot={slot} mirror={mirror} />}
+    </span>
+  );
+}
+
+/** The slot, pinned to the bottom corner of the avatar (or of an empty spot's circle). */
+export function SlotTag({ slot, mirror = false }: { slot: string; mirror?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "absolute -bottom-1 rounded-md px-1 text-[0.58rem] font-black leading-[1.15rem] text-[#0b1016]",
+        mirror ? "-right-1" : "-left-1",
+        slotBg(slot),
       )}
+    >
+      {slotLabel(slot)}
     </span>
   );
 }

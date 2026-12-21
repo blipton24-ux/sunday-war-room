@@ -14,6 +14,7 @@ import { cn } from "@/lib/cn";
 import { f1, pct } from "@/lib/format";
 import { benchOf, benchTotals, cellValue, rowSentence, shortName } from "@/lib/matchup";
 import { slotLabel } from "@/lib/positions";
+import { slotRows } from "@/lib/slots";
 
 import { PlayerAvatar } from "./player/avatar";
 import { TeamChip } from "./player/player-row";
@@ -25,8 +26,35 @@ type Game = Schemas["ScoreboardGame"];
 const CARD = "overflow-hidden rounded-[10px] border border-line bg-raised";
 
 /** One half of a row: the player's name and game, and his number. Opens his sheet. */
-function Half({ p, right, onOpen }: { p: Line | undefined; right?: boolean; onOpen: (p: Line) => void }) {
-  if (!p) return <div aria-hidden className="min-h-[54px] lg:min-h-[48px]" />;
+function Half({
+  p,
+  right,
+  empty,
+  onOpen,
+}: {
+  p: Line | undefined;
+  right?: boolean;
+  /** A starting spot with nobody in it says so; a shorter bench just leaves the space. */
+  empty?: boolean;
+  onOpen: (p: Line) => void;
+}) {
+  if (!p)
+    return (
+      <div
+        aria-hidden
+        className={cn(
+          "flex min-h-[64px] items-center gap-2.5 px-1 text-[0.88rem] font-semibold text-ink-lo lg:min-h-[54px]",
+          right && "flex-row-reverse",
+        )}
+      >
+        {empty && (
+          <>
+            <span className="hidden size-[34px] shrink-0 rounded-full border-[1.5px] border-dashed border-line @min-[28rem]:block" />
+            Empty
+          </>
+        )}
+      </div>
+    );
   const c = cellValue(p);
   const number = (
     <span className={cn("w-[42px] shrink-0 leading-[1.1]", right ? "text-left" : "text-right")}>
@@ -92,11 +120,14 @@ function Rows({
   a,
   b,
   slots,
+  empty,
   onOpen,
 }: {
-  a: readonly Line[];
-  b: readonly Line[];
-  slots?: readonly string[];
+  a: readonly (Line | undefined)[];
+  b: readonly (Line | undefined)[];
+  slots: readonly string[];
+  /** Starters: say "Empty" where a side has nobody (ADR-154). */
+  empty?: boolean;
   onOpen: (p: Line) => void;
 }) {
   const n = Math.max(a.length, b.length);
@@ -105,7 +136,7 @@ function Rows({
       {Array.from({ length: n }, (_, i) => {
         const pa = a[i];
         const pb = b[i];
-        const slot = slots?.[i] ?? pa?.slot ?? pb?.slot ?? "";
+        const slot = slots[i] ?? pa?.slot ?? pb?.slot ?? "";
         return (
           <li key={i}>
             <div
@@ -113,14 +144,14 @@ function Rows({
               aria-label={rowSentence(slotLabel(slot), pa, pb)}
               className="grid grid-cols-[minmax(0,1fr)_34px_minmax(0,1fr)] items-center gap-x-1.5 px-3"
             >
-              <Half p={pa} onOpen={onOpen} />
+              <Half p={pa} empty={empty} onOpen={onOpen} />
               <span
                 aria-hidden
                 className="text-center font-display text-[0.72rem] font-extrabold tracking-[.04em] text-ink-lo"
               >
                 {slotLabel(slot)}
               </span>
-              <Half p={pb} right onOpen={onOpen} />
+              <Half p={pb} right empty={empty} onOpen={onOpen} />
             </div>
           </li>
         );
@@ -141,6 +172,8 @@ export function HeadToHead({
 }) {
   const opp = m.opponent;
   if (!opp) return null;
+  const a = slotRows(m.slots, m.me.starters);
+  const b = slotRows(m.slots, opp.starters);
   return (
     <section aria-label="Starters head to head" className={cn(CARD, "@container")}>
       <div className="flex min-h-[42px] items-center justify-between gap-3 border-b border-line px-3 font-display text-[0.9rem] font-extrabold">
@@ -157,7 +190,13 @@ export function HeadToHead({
           )}
         </span>
       </div>
-      <Rows a={m.me.starters} b={opp.starters} onOpen={onOpen} />
+      <Rows
+        a={a.map((r) => r.player ?? undefined)}
+        b={b.map((r) => r.player ?? undefined)}
+        slots={(a.length >= b.length ? a : b).map((r) => r.slot)}
+        empty
+        onOpen={onOpen}
+      />
     </section>
   );
 }

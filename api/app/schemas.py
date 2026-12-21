@@ -213,6 +213,7 @@ class MatchupOut(Schema):
     week: int
     as_of: datetime | None
     model_version: str
+    slots: list[str]  # the league's starting slots in order, so screens can show an empty one
     me: TeamSide
     opponent: TeamSide | None  # None = no opponent this week
     # False when the user opened another pair in the league from Around the league (ADR-132).
@@ -285,6 +286,7 @@ class LineupOut(Schema):
     week: int
     as_of: datetime | None
     model_version: str
+    slots: list[str]  # the league's starting slots in order, so screens can show an empty one
     starters: list[PlayerLine]
     bench: list[PlayerLine]
     optimal: list[tuple[str, int | None]]  # (slot, player_id) in league slot order
