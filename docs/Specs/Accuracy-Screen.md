@@ -69,6 +69,6 @@ Plain rows under headings, not cards ([ADR-102](../Decisions/ADR-102-P6-Cards-On
 - Not in scope: other companies' projections, a version switch, biggest misses, grading waiver or trade advice.
 
 ## Status
-Shaped (`/plan-design-review`, 13 owner decisions) and decided 2026-12-21 (ADR-155 to ADR-159), on branch `p6-accuracy`. Saving the calls (build step 1) built 2026-12-21 (`lineup_snapshots`, open PR #12), ahead of Design because week 16 starts 2026-12-24. **The screen in the app today is still the P1 one** ([UI Screens](UI-Screens.md)). Next: Design (loop step 3).
+Shaped (`/plan-design-review`, 13 owner decisions) and decided 2026-12-21 (ADR-155 to ADR-159), on branch `p6-accuracy`. Saving the calls (build step 1) built 2026-12-21 (`lineup_snapshots`, PR #12, merged), ahead of Design because week 16 starts 2026-12-24. **The screen in the app today is still the P1 one** ([UI Screens](UI-Screens.md)). Design (loop step 3) in progress: round 1 is `mockups/p6-accuracy.html`, three ways to open the screen (A the measure, B the season line, C the promise), for the owner to pick.
 
 Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
