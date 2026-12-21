@@ -233,6 +233,26 @@ class Matchup(Base):
     updated_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
+class LineupCall(Base):
+    """A lineup call the app made (ADR-156): "start `player_in`, sit `player_out`". One row per
+    suggested player and week, holding the last suggestion that stood before a kickoff. Whether the
+    manager made it is read from the week's roster, never stored."""
+
+    __tablename__ = "lineup_calls"
+    __table_args__ = (UniqueConstraint("team_id", "week", "player_in_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    week: Mapped[int] = mapped_column(Integer)
+    slot: Mapped[str] = mapped_column(String(16))
+    player_in_id: Mapped[int] = mapped_column(ForeignKey("players.id"))
+    # None: the slot was empty
+    player_out_id: Mapped[int | None] = mapped_column(ForeignKey("players.id"))
+    gain: Mapped[float] = mapped_column(Float)  # projected points, when last suggested
+    first_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+    last_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
 class LeagueTransaction(Base):
     """Adds, drops, waiver claims and trades, as the platform reports them (P2: waiver status)."""
 
