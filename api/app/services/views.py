@@ -6,6 +6,7 @@ worker, final stats from nflverse. Never calls a platform or recomputes a projec
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -262,8 +263,22 @@ async def _roster(db: AsyncSession, team_id: int, week: int) -> list[RosterEntry
     )
 
 
+# Where each slot sits on Lineup and Matchup (owner, ADR-154); every kind of flex sits at _FLEX.
+_SHOWN_ORDER = {"QB": 0, "RB": 1, "WR": 2, "TE": 3, "DEF": 5, "K": 6}
+_FLEX = 4
+
+
+def shown_slots(roster_slots: Sequence[str]) -> list[str]:
+    """The league's own starting slots, however many of each, in the order the screens list
+    them: QB, RB, WR, TE, the flexes (in the platform's order), defense, kicker."""
+    return sorted(starting_slots(roster_slots), key=lambda s: _SHOWN_ORDER.get(s, _FLEX))
+
+
 def _slot_order(league: League, entries: list[RosterEntry]) -> list[RosterEntry]:
-    order = {s: i for i, s in enumerate(dict.fromkeys(league.roster_slots))}
+    order = {
+        s: i
+        for i, s in enumerate(dict.fromkeys(shown_slots(league.roster_slots) + league.roster_slots))
+    }
     return sorted(entries, key=lambda e: (order.get(e.slot, 99), e.id))
 
 
@@ -394,7 +409,7 @@ async def matchup_view(
         week=week,
         as_of=league.last_synced_at,
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
-        slots=starting_slots(league.roster_slots),
+        slots=shown_slots(league.roster_slots),
         me=me,
         opponent=opponent,
         mine=user_team in (my_id, opp_id),
@@ -552,7 +567,7 @@ async def lineup_view(
         week=week,
         as_of=league.last_synced_at,
         model_version=shown_version(w.projections.values(), CURRENT_VERSION),
-        slots=starting_slots(league.roster_slots),
+        slots=shown_slots(league.roster_slots),
         starters=starters,
         bench=[lines[e.player_id] for e in entries if not e.is_starter],
         optimal=result.slots,

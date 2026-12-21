@@ -146,7 +146,7 @@ test.describe("Lineup", () => {
     // All 18 weeks (ADR-152): played weeks scored, weeks to come projected.
     await expect(sheet.getByRole("img", { name: /^Season: week 1 .*week 18 / })).toBeVisible();
     await expect(sheet.getByText("A game", { exact: true })).toBeVisible();
-    await expect(sheet.getByText("Now", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Wk 9", { exact: true })).toBeVisible();
     await sheet.getByText("What these numbers mean").click();
     await expect(sheet.getByText("Frozen at kickoff")).toBeVisible();
   });

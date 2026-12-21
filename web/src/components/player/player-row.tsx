@@ -7,6 +7,7 @@ import { cn } from "@/lib/cn";
 import { f1, kickoffLabel } from "@/lib/format";
 import { injuryLabel, isOut } from "@/lib/insights";
 import type { RowTag } from "@/lib/lineup-call";
+import { EMPTY_SPOT } from "@/lib/slots";
 import { teamChipColor } from "@/lib/teams";
 
 import { PlayerAvatar, SlotTag } from "./avatar";
@@ -20,7 +21,7 @@ export function EmptyRow({ slot }: { slot: string }) {
       <span className="relative size-[38px] shrink-0 rounded-full border-[1.5px] border-dashed border-line">
         <SlotTag slot={slot} />
       </span>
-      Empty
+      {EMPTY_SPOT}
     </div>
   );
 }

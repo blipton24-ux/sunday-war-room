@@ -78,7 +78,7 @@ PHONE (390 px), 2:40 pm                DESKTOP (≥ 1024 px)
 - No opponent this week (a playoff bye, knocked out, preseason) (owner, shape review 2026-12-17): one plain line, "No game for you this week: first-round bye", then Around the league leads the page; the strip stays slim with the user's projected total (ADR-112); no rows of the user's own players.
 - A starter on bye or Out: his line shows BYE or OUT and 0.
 - Game clocks unavailable (`clock_source: kickoff_estimate`) (owner, shape review 2026-12-17): the shared muted banner (ADR-115) once above the rows, "Game clocks are down: time left is estimated. Scores are live."
-- An empty starting spot: "Empty" with a dashed circle on that side, everyone else in his own slot ([ADR-154](../Decisions/ADR-154-P6-Empty-Spots-And-Live-Season-Square.md)).
+- An empty starting spot: "Nobody in this spot" with a dashed circle on that side, everyone else in his own slot ([ADR-154](../Decisions/ADR-154-P6-Empty-Spots-And-Live-Season-Square.md)).
 - Benches of different sizes: paired by position order; the longer side's extra players sit opposite an empty cell.
 - Viewing another matchup: the strip grows to that pair's scoreboard; "Back to my matchup" returns, and changing the week returns to the user's own matchup.
 - A league needing reconnect (expired ESPN cookies): the shared Reconnect state.
