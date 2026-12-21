@@ -14,9 +14,9 @@ A manager after a week is final, checking how close the projections were before 
 ## Behaviour
 - **Trust first**: one plain verdict on the projections at the top of the screen (owner, 2026-12-21).
 - **Advice below it**: how the app's lineup calls did, on the same screen without a tap (owner, 2026-12-21). Shown as a season record: a team gets about one call a week, too few to judge a single week.
+- **What the advice record counts** (owner, 2026-12-21): past weeks are a **replay**, the best lineup from the pre-game projections against the lineup the manager started, so it only holds swaps not made. From when it ships, the app **saves its last suggestion before each kickoff** and grades every one, split into calls made and calls skipped. The two are labelled apart. Advice is only saved while the worker runs.
 
 ### Still to decide
-- What the advice record measures, and whether the app starts saving its advice.
 - Which players count. Live weeks grade every rostered player and backtest weeks only those who played, so week 15 of 2026 reads 4.23 where the like-for-like miss is 4.95 (full PPR league).
 - What the numbers are compared with ([ADR-066](../Decisions/ADR-066-P4-Sleeper-Projections-As-A-Local-Benchmark.md) keeps other companies' projections out of the app).
 - How backtest weeks are shown ([ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md)).
