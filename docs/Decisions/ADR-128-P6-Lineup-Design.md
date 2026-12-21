@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-128: Lineup design: call lines with slot tags, moves inside the call
 
+> Amended 2026-12-20: the last-5-games chart on the player sheet was replaced by the season grid ([ADR-150](ADR-150-P6-Player-Sheet-Design.md), [ADR-152](ADR-152-P6-Season-Grid-And-Value-Tiers.md)). The call lines stand.
+
 ## Context
 Step 3 (Design) of the Lineup loop. The owner compared three looks for the Volt call card on the same Sunday page (`mockups/p6-lineup.html`), chose V1 (one display-type line per swap), and asked for the slot on every line, because a start/sit often means moving players between slots, as when a running back can only come in at FLEX. The final page is `mockups/p6-lineup-final.html`.
 

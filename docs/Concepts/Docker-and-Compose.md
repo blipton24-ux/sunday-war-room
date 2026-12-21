@@ -7,7 +7,7 @@ tags: [concept, devops, containers]
 
 ## What it is
 ### The problem
-Sunday War Room has five running pieces: Next.js, FastAPI, the worker, PostgreSQL and Redis. Installing the right version of each on every machine (yours, CI, the server) is error-prone: "it works on my machine."
+No Huddle has five running pieces: Next.js, FastAPI, the worker, PostgreSQL and Redis. Installing the right version of each on every machine (yours, CI, the server) is error-prone: "it works on my machine."
 
 ### Image and container
 - A **Docker image** is a **frozen snapshot** of everything one piece needs: OS layer, exact Node/Python version, every package, your built code. Once built, it never changes.
@@ -30,7 +30,7 @@ docker compose up
 CI builds the image, tests run against it, and **that exact image** is deployed. If it passed tests, production runs identical versions; only settings like the database address differ (environment variables). See [Hosting Options](Hosting-Options.md#same-docker-image-as-dev).
 
 ## Where it lives in the code
-### How Sunday War Room's images are built
+### How No Huddle's images are built
 - **Two images, five services.** `web` (Next.js) and `api`. The `api` image runs three jobs depending on the command it is given: the web API, the background worker, and the one-shot database migration. Same code, same versions.
 - **Start order is enforced.** `db` and `redis` become healthy → `migrate` runs once and exits → `api` and `worker` start → `web` starts when `api` is healthy. A broken migration stops everything before any user-facing service runs.
 - **Exact versions.** Python packages come from `api/uv.lock` ([ADR-039](../Decisions/ADR-039-Python-Dependency-Lock-uv.md)); Node packages from `web/package-lock.json`.

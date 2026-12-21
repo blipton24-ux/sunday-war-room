@@ -7,12 +7,12 @@ status: accepted
 # ADR-086: A job run past its time limit is treated as dead, checked when it is read
 
 ## Context
-Every background job has a row in `sync_runs` that moves `queued` → `running` → `done`/`failed`; only the worker writes the last step. When the worker stopped partway through league Rehe's sync on 2026-11-14, its row said `running` for two weeks (backlog P-28). Three places treat a `queued`/`running` row as "already in flight": the Refresh and Follow buttons (`_enqueue_sync`), the hourly sync (`sync_all_leagues`), and the "syncing" label (`_latest_sync_status`). So every refresh returned the dead run, the screen said "syncing", and nothing synced until the row was fixed by hand.
+Every background job has a row in `sync_runs` that moves `queued` → `running` → `done`/`failed`; only the worker writes the last step. When the worker stopped partway through one ESPN league's sync on 2026-11-14, its row said `running` for two weeks (backlog P-28). Three places treat a `queued`/`running` row as "already in flight": the Refresh and Follow buttons (`_enqueue_sync`), the hourly sync (`sync_all_leagues`), and the "syncing" label (`_latest_sync_status`). So every refresh returned the dead run, the screen said "syncing", and nothing synced until the row was fixed by hand.
 
 ## Options considered
-**The same example:** Rehe's run, created 2026-11-14 and never finished.
+**The same example:** that league's run, created 2026-11-14 and never finished.
 
-| Option | Rehe fixed after | Works with the worker down | Safe with two workers |
+| Option | That league fixed after | Works with the worker down | Safe with two workers |
 |---|---|---|---|
 | **A on read: clear dead runs right before any "in flight?" check** | the first look past the limit | yes | yes |
 | B sweep at worker start: fail every queued/running run | the next worker restart | no | no (a starting worker fails the other's live jobs) |

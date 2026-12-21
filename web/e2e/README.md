@@ -23,4 +23,4 @@ Rebuild with `npm run e2e:up` after changing web or api code: the tests run agai
 | `pwa.spec.ts` | manifest, service worker, offline page, install card |
 
 ## README screenshots
-With the stack up, `npm run screenshots` (set `PW_CHANNEL=msedge` on Windows) saves desktop screenshots of Home, Matchup, Lineup and Accuracy to `docs/screenshots/`. They show seeded demo data, not a real league.
+With the stack up, `npm run screenshots` (set `PW_CHANNEL=msedge` on Windows) saves desktop and phone screenshots of Home, Matchup, Lineup, Accuracy, Rankings, Waivers and Trades to `docs/screenshots/`. They show seeded demo data, not a real league.

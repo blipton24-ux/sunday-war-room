@@ -65,7 +65,7 @@ const MATCHUP = gql`query { matchup(leagueId: 123, week: 10) {
 - REST + OpenAPI: regenerate the client and TypeScript flags every usage.
 - GraphQL: regenerate types from the schema; same kind of errors. Both are type-safe when set up properly.
 
-### Sunday War Room's choice
-REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). GraphQL's flexibility pays off with many client apps, and Sunday War Room has one.
+### No Huddle's choice
+REST + OpenAPI ([ADR-014](../Decisions/ADR-014-API-REST-OpenAPI.md)). GraphQL's flexibility pays off with many client apps, and No Huddle has one.
 
 Related: [OpenAPI Typed Client](OpenAPI-Typed-Client.md) · [API spec](../Specs/API.md) · [Backend Basics](Backend-Basics.md)

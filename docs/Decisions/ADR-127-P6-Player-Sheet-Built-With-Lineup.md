@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-127: The player sheet is built with Lineup; on desktop it opens on the call's player
 
+> Updated 2026-12-20: the sheet was redesigned in [ADR-150](ADR-150-P6-Player-Sheet-Design.md) and [ADR-152](ADR-152-P6-Season-Grid-And-Value-Tiers.md); the last-5-games chart is gone.
+
 ## Context
 ADR-098 decided one player sheet for every player tap and said it is built in P6 step 9, while the P6 plan and backlog U-05 put the player sheet and the number sheet in the Lineup loop. On desktop, ADR-104 gives a right-hand column for the sheet, with nothing said about what it shows before a click.
 

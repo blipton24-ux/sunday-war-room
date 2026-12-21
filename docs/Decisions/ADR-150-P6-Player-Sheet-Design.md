@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-150: Player sheet design: team-color card, season grid, matchup tiles
 
+> Amended 2026-12-20 by [ADR-152](ADR-152-P6-Season-Grid-And-Value-Tiers.md) (one 18-week grid; Coming up folded in) and [ADR-154](ADR-154-P6-Empty-Spots-And-Live-Season-Square.md) (no ring on his best week).
+
 ## Context
 The player sheet built with Lineup ([ADR-127](ADR-127-P6-Player-Sheet-Built-With-Lineup.md)) read as plain and wordy: a grey Rank/Value box on top, long reason lines, grey last-5 bars. The owner asked for a more playful, better-looking sheet with more useful facts, before Rankings starts opening it.
 

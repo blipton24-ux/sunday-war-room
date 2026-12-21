@@ -9,7 +9,7 @@ tags: [concept, backend, python]
 The **backend** is a program on a server that users never see. The frontend asks it for things; it answers with data.
 
 ### The Python pieces
-- **Python:** the language. Its data-science ecosystem is why Sunday War Room's backend uses it.
+- **Python:** the language. Its data-science ecosystem is why No Huddle's backend uses it.
 - **pandas:** a library for tables of data (filter, average, join), used by the model.
 - **XGBoost:** a machine-learning library (gradient-boosted trees) that the P4 model uses to predict each player's stats ([Machine learning and XGBoost](Machine-Learning-and-XGBoost.md)).
 - **nflreadpy:** downloads nflverse NFL stats.
@@ -38,11 +38,11 @@ Separately, on a schedule:
 The same Python code starts as the **API server** or as the **worker**. Both share adapters, model and database code, so there's no second service to keep in sync. The three backend options compared: [ADR-013](../Decisions/ADR-013-Backend-FastAPI.md).
 
 ## Where it lives in the code
-### Sunday War Room's backend does five jobs
+### No Huddle's backend does five jobs
 1. **Stores data** (users, leagues, rosters, projections) in the database.
-2. **Talks to the platforms.** It calls Sleeper/ESPN/Yahoo and converts their formats into one shared format ([Adapter Pattern](Adapter-Pattern.md)).
-3. **Runs the projection model** on nflverse stats.
-4. **Runs background jobs** on a schedule ("Tuesday 6am: re-sync rosters, recompute projections"), separately, so users never wait ([Job Queues and Redis](Job-Queues-and-Redis.md)).
+2. **Talks to the platforms.** It calls Sleeper and ESPN (Yahoo in P7) and converts their formats into one shared format ([Adapter Pattern](Adapter-Pattern.md)).
+3. **Trains and runs the projection model** on nflverse stats ([Machine learning](Machine-Learning-and-XGBoost.md)).
+4. **Runs background jobs** on a schedule ("every hour: sync rosters and scores, recompute projections"), separately, so users never wait ([Job Queues and Redis](Job-Queues-and-Redis.md)).
 5. **Answers API requests** ("give me this week's matchup for league 123").
 
 Related: [ADR-013 Backend](../Decisions/ADR-013-Backend-FastAPI.md) · [REST vs GraphQL](REST-vs-GraphQL.md) · [Architecture](../Specs/Architecture.md)
