@@ -29,7 +29,7 @@ Every screen of the app and the design system they share, as built through P4. S
 
 **Matchup:** scoreboard card with previous/next matchup arrows ("1 / 5"), Live/Final pill, both teams' scores with projections, the split bar, and the **Projected to win** panel (ring, projected winner, projected final, win chance). Then starters side by side by slot with headshots, the leader's number in bronze.
 
-**Accuracy:** past weeks, frozen projections vs actual results, explained in plain words.
+**Accuracy:** past weeks, frozen projections vs actual results, explained in plain words. *(Being redone in P6: [Accuracy screen spec](Accuracy-Screen.md).)*
 
 **Waivers (P2):** a Rest of season / This week toggle; a card with the league's waiver rules (FAAB budget left, or claim position and claim window); then free agents that improve my best lineup, best first: points added per week, the player's own points per week, "Free agent · add now" or "On waivers until about Wed 9:00", a FAAB bid range, and who to drop. Empty states: free agents not projected yet, or nobody improves the lineup.
 

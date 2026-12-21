@@ -151,6 +151,11 @@ One record per decision: context, options considered, the choice, why, and trade
 - [ADR-146 Rankings is a reference list](ADR-146-P6-Rankings-Is-A-Reference-List.md): no call card, opens on rest of season
 - [ADR-147 Rankings owner filter](ADR-147-P6-Rankings-Owner-Filter.md): All, My team, Free agents, with league-wide ranks kept
 - [ADR-148 Rankings search](ADR-148-P6-Rankings-Search.md): a name search box over the whole list, each row keeping its real rank
+- [ADR-155 Accuracy leads with trust](ADR-155-P6-Accuracy-Trust-First-Advice-Below.md): the miss first, the lineup-call record below it; weeks and positions, nothing else
+- [ADR-156 Lineup calls replayed, then saved](ADR-156-P6-Lineup-Calls-Replayed-Then-Saved.md): past weeks rebuilt; the last suggestion before each kickoff saved from now on
+- [ADR-157 Accuracy: who counts, compared with what](ADR-157-P6-Accuracy-Who-Counts-And-Compared-With-What.md): rostered players who played, every week; against the usual week and a season-average guess
+- [ADR-158 Accuracy weeks and model version](ADR-158-P6-Accuracy-Weeks-And-Model-Version.md): a new week from its first game, backtest labels on every row, no version switch
+- [ADR-159 Accuracy for new leagues](ADR-159-P6-Accuracy-For-New-Leagues.md): 2022-2025 results when empty, past weeks filled in on connect
 - [ADR-038 Service worker scope](ADR-038-Service-Worker-Scope.md): static files and an offline page only, never API data (offline data is backlog U-11)
 - [ADR-039 Python dependency lock (uv)](ADR-039-Python-Dependency-Lock-uv.md): exact, repeatable installs for Windows and Linux
 - [ADR-040 End-to-end test approach](ADR-040-End-to-End-Test-Approach.md): real browser, whole container stack, recorded league plus seeded NFL data, real magic-link sign-in

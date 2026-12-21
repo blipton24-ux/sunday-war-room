@@ -25,16 +25,50 @@ A manager after a week is final, checking how close the projections were before 
 - **Under the headline and the advice record** (owner, 2026-12-21): a list of weeks and a list of positions, nothing else. The high or low lean leaves the screen (the model reports track it). No list of biggest misses.
 - **Advice detail** (owner, 2026-12-21): the season total in a line or two for the league being viewed ("13 of 15 right, +120 points if you'd made them all"), with every call, right and wrong, one tap away. Saved calls also say made or skipped. A losing record is worded just as plainly.
 
+The decisions: [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) to [ADR-159](../Decisions/ADR-159-P6-Accuracy-For-New-Leagues.md).
+
 ### Build order
 One piece of work, shipped together (owner, 2026-12-21): (1) save the advice, first because an unsaved week cannot be recovered; (2) count the same players every week; (3) fill in past weeks on connect; (4) the screen.
 
 ## Design
-To come in loop step 3.
+Agreed in the shape review, 2026-12-21; the look comes in loop step 3.
+
+```
+PHONE (390 px)                         DESKTOP (1024 px and up)
++-------------------------+            +------+----------------------+--------------+
+| score strip (shell)     |            | side | score strip                         |
+| Accuracy                |            | bar  +----------------------+--------------+
+| Week 15, 1 game left    |            |      | Accuracy             | Lineup calls |
+| Missed by 5.0 a player  |            |      | Week 15 headline     | season total |
+| usual 5.2, guess 5.8    |            |      | usual, guess, range  | every call,  |
+| 8 in 10 inside range    |            |      | Week by week         | open, right  |
+| Lineup calls            |            |      | By position          | and wrong    |
+|  total, See all calls > |            |      |                      |              |
+| Week by week (rows)     |            |      |                      |              |
+| By position (rows)      |            |      |                      |              |
+| tabs                    |            +------+----------------------+--------------+
++-------------------------+
+```
+
+Plain rows under headings, not cards ([ADR-102](../Decisions/ADR-102-P6-Cards-Only-For-Things-You-Act-On.md)). Tap targets 44 px, contrast and keyboard use as in `DESIGN.md`. Better or worse always comes with its word, never color alone. Each week and position row reads as one sentence to a screen reader ("Week 14, backtest, missed by 5.3 points").
+
+| Part | Loading | Empty | Error | Partial |
+|---|---|---|---|---|
+| Headline | Grey block in its shape | "First grades after week 10's games", then the 2022-2025 result and what it covers | What failed, Retry, last numbers kept | "Week 16, 15 games left" |
+| Lineup calls | Grey lines | "No lineup calls yet this season" | Its own Retry; the headline still shows | A call waits until both games are final |
+| Weeks, positions | Grey rows | Hidden until a week is graded | With the headline | Past weeks still filling in after connecting: one line saying so |
 
 ## Edge cases
-To come with the decisions above.
+- Week 1: no season average yet, so no simple guess.
+- A rostered player who played but has no stats loaded (Travis Hunter, fullbacks: backlog M-44) must not be read as "did not play"; fixed with the counting.
+- A traded player counts for the league he is rostered in, once.
+- A call whose suggested player did not play scores 0 for him: the advice was wrong.
+- A week the worker did not run has no saved advice: it falls back to a replay, labelled as one.
+- A league with no graded week and no past weeks filled in yet: the empty headline.
+- A losing advice record is worded as plainly as a winning one.
+- Not in scope: other companies' projections, a version switch, biggest misses, grading waiver or trade advice.
 
 ## Status
-Being shaped (loop step 1), 2026-12-21, on branch `p6-accuracy`. Nothing built.
+Shaped (`/plan-design-review`, 13 owner decisions) and decided 2026-12-21 (ADR-155 to ADR-159), on branch `p6-accuracy`. Nothing built. Next: Design (loop step 3).
 
-Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
+Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
