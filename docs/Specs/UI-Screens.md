@@ -6,54 +6,59 @@ tags: [spec, ui, design]
 # UI Screens
 
 ## Purpose
-Every screen of the app and the design system they share, as built through P4. Screens redone in P6 get their own spec.
+The map of every screen: what it answers, where its spec is, and whether P6 has redone it yet. The look itself (colors, fonts, spacing) is in `DESIGN.md` (repo root) and explained in the [Design System](Design-System.md).
+
+## Users
+A fantasy manager on a phone first: Sunday morning, during games, and midweek. Desktop is secondary but complete.
 
 ## Behaviour
-### Global
-- **Header:** Sunday War Room logo + name, league switcher (league name as a menu, with sync status dot and "synced 3m ago"), week stepper, refresh, theme toggle.
-- **Tabs:** Home · Lineup · Matchup · Chat (P5) · More (Waivers, Trades, Rankings, Accuracy). Settings via the league menu.
-- **States:** every screen has designed loading (skeletons), empty and error states.
+### On every screen
+- **Score strip** on top: both scores, LIVE / PROJ / FINAL and the win chance. Tapping it opens Matchup ([ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-130](../Decisions/ADR-130-P6-Tapping-The-Strip-Opens-Matchup.md)).
+- **Phone:** four tabs: Home, Lineup, Matchup, More. More holds Rankings, Waivers, Trades, Accuracy, Settings and the league switcher. Chat joins in P5 ([ADR-097](../Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Pulling down re-reads the latest saved numbers; Refresh league in More fetches new ones from Sleeper or ESPN.
+- **Desktop:** a left sidebar with every football screen; Settings is in the league menu ([ADR-117](../Decisions/ADR-117-P6-Settings-In-League-Menu.md)); the player sheet opens in the right column ([ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
+- **Tapping a player** on Lineup, Matchup, Waivers or Rankings opens the [player sheet](Player-Sheet.md).
+- **Loading, empty, error, stale and offline** look the same everywhere ([ADR-099](../Decisions/ADR-099-P6-Shared-Screen-States.md), [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md)).
+- **An ESPN league whose sign-in expired** shows "Reconnect ESPN" instead of its data.
 
-### Screens
-**Sign in:** logo, "Sign in with Google" and "Email me a link."
+### The screens
+| Screen | Answers | Spec | P6 state (2026-12-21) |
+|---|---|---|---|
+| Home | Do I need to do anything? | [Home](Home-Screen.md) | Merged |
+| Lineup | Who should I start this week? | [Lineup](Lineup-Screen.md) | Merged |
+| Matchup | Am I winning, and who is doing it? | [Matchup](Matchup-Screen.md) | Merged |
+| Waivers | Who should I pick up, and who do I let go? | [Waivers](Waivers-Screen.md) | Merged |
+| Rankings | How good is he compared with everyone in my league? | [Rankings](Rankings-Screen.md) | Merged |
+| Player sheet | What do I need to know about this player? | [Player sheet](Player-Sheet.md) | Merged |
+| Accuracy | Can I trust these numbers? | [Accuracy](Accuracy-Screen.md) | Decided, not designed; the old screen is live |
+| Trades | Is this trade good for me? | None yet; below | Old layout, deferred |
+| Settings | My leagues, platforms, theme and account | None yet; below | Old layout |
+| Sign in, Onboarding | Get in and connect a league | None yet; below | Old layout |
 
-**Onboarding:** choose a platform → **Sleeper** (username) or **ESPN** (a pasted league link; a private league adds a guided copy-and-paste of two cookies, with a "finish on a computer" screen and an emailed link on phones, [ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md)) → list of leagues → pick your team in each (ESPN's own team preselected) → syncing progress → Home. While a user's ESPN cookies are refused, a banner on every screen and a "Reconnect ESPN" state replace league data.
+### Screens P6 has not redone yet
+They already have the new colors, fonts and shell from step 1; their layouts date from P1-P3.
 
-**Home:** *(replaced in P6 by the [Home screen spec](Home-Screen.md): an attention list with three rings, ADR-118 to ADR-120; the P1 description below is kept as history.)* Title is the **current week** ("Week 10") with a status line ("2 games left"). Then:
-- the matchup score header (both teams, live scores, Live pill, projected final, status chip like "😎 Cruising")
-- **Heads up** alerts with player photos (on bye in lineup, questionable, booming)
-- a **Fix my lineup** button
-- the **How we've been doing** accuracy card
+**Trades (P2):** the league's trade rules in the title (this-season value only for dynasty and keeper leagues, trade deadline). "Ideas for you" with a slider for how much the other team may lose (0-3 points a week, default 1), each idea showing what I give and get and both teams' change a week, with "Open in the analyzer". The analyzer: pick any two teams and the players each gives; the result shows each team's change a week, best lineup before and after, and who has to be dropped ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)).
 
-**Lineup:** score header, then the **lineup check** card (win-chance ring + swaps to make, e.g. "▲ Jennings ~~Addison~~ +11.2", "make the change in Sleeper"), the **Top performers** shelf, then Starters and Bench as player rows. Tap a row to expand: Bust → Proj → Boom range bar (solid segments), "why this number" chips, confidence, "frozen at kickoff."
+**Accuracy (P1):** how projections are frozen and graded, then three numbers (typical miss, share inside the 80% range, lean high or low), then tables by position and by week, with backtest weeks labelled.
 
-**Matchup:** scoreboard card with previous/next matchup arrows ("1 / 5"), Live/Final pill, both teams' scores with projections, the split bar, and the **Projected to win** panel (ring, projected winner, projected final, win chance). Then starters side by side by slot with headshots, the leader's number in bronze.
+**Settings:** connected platforms, leagues, theme (match my phone, light, dark), install, sign out, delete account; for the app's owner, a model preview switch that shows only while a model runs in shadow ([ADR-081](../Decisions/ADR-081-P4-Going-Live-In-Shadow-Mode.md)).
 
-**Accuracy:** past weeks, frozen projections vs actual results, explained in plain words. *(Being redone in P6: [Accuracy screen spec](Accuracy-Screen.md).)*
+**Sign in:** the logo, "Sign in with Google" and "Email me a link".
 
-**Waivers (P2):** a Rest of season / This week toggle; a card with the league's waiver rules (FAAB budget left, or claim position and claim window); then free agents that improve my best lineup, best first: points added per week, the player's own points per week, "Free agent · add now" or "On waivers until about Wed 9:00", a FAAB bid range, and who to drop. Empty states: free agents not projected yet, or nobody improves the lineup.
-
-**Trades (P2):** the league's trade rules in the title (this-season value only for dynasty/keeper, trade deadline). "Ideas for you" with a slider for how much the other team may lose (0–3 pts/week, default 1), each idea showing what I give and get and both teams' change per week, with "Open in the analyzer". The analyzer: pick any two teams and the players each gives; the result shows each team's change per week, best lineup before → after, who has to be dropped, and the lineup after.
-
-**Rankings (P4):** every player ranked by a 0-100 value from projected points per week over the last starter at his position, rest of season or this week, filterable by position (QB, RB, WR, TE, Flex, K, DST), with the owning team ([ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md), [ADR-091](../Decisions/ADR-091-P4-Rankings-Value-On-An-S-Curve.md)).
-
-**Settings:** connected platforms, leagues, theme, install, sign out, delete account; for the app's owner, a model preview switch that shows only while a model runs in shadow ([ADR-081](../Decisions/ADR-081-P4-Going-Live-In-Shadow-Mode.md)).
+**Onboarding:** choose a platform, then **Sleeper** (a username) or **ESPN** (a pasted league link; a private league adds a guided copy-and-paste of two cookies, with a "finish on a computer" screen and an emailed link on phones, [ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md)); pick your team in each league (ESPN's own team preselected); syncing progress; Home.
 
 ## Design
-Style: Sunday War Room, flat, with player photos ([ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md)) · dark-first with light toggle ([ADR-024](../Decisions/ADR-024-Theme-Dark-First.md)) · bottom tabs + More on mobile, pill tab bar on desktop ([ADR-025](../Decisions/ADR-025-Navigation-Bottom-Tabs.md)) · mobile-first.
+- **Tokens:** `DESIGN.md`. A test fails if the web app's colors drift from it (`web/src/lib/design-tokens.test.ts`).
+- **Pictures:** screenshots of each redone screen are in its spec.
+- **Accessibility:** WCAG 2.1 AA in both themes, checked on every screen by the end-to-end tests ([ADR-041](../Decisions/ADR-041-Accessibility-Standard.md)); tap targets of at least 44 px.
+- **History:** the P1-P4 look (dark navy, parchment and bronze, called Sunday War Room) is in [ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md) and `mockups/p1-screens-v3.html`. P6 replaced it.
 
-**Visual reference:** `mockups/p1-screens-v3.html` (open in a browser), the look agreed in P1.
-
-### Design system
-- **Palette (dark):** surfaces `#0b1016` / `#141e28` / `#1a2733` / `#243341`; parchment ink `#efe8da` → `#5c6a78`; bronze accent `#e6b95c`; sea-steel `#7fa3bd` for section labels; ember `#e2683c` for Live/Bust; good `#3ddc97`, ok `#f5d36b`, bad `#ff5c6c`. A light parchment variant exists for the toggle.
-- **No gradients.** Flat colors only; cards separate from the page by surface level, not borders.
-- **Type:** Archivo (wide, 800–900) for scores and titles; Inter for text; tabular numbers.
-- **Position colors** are consistent everywhere: QB `#fb7185`, RB `#34d399`, WR `#60a5fa`, TE `#fbbf24`, FLEX `#a3e635`, K `#c084fc`, DST `#22d3ee`.
-- **Player avatars:** headshot on a flat tint of the team color, slot tag pinned bottom-left; team logo for defenses; initials fallback.
-- Semantic Tailwind tokens (`surface`, `ink`, `line`, `accent`…), never redefining Tailwind's built-in palettes.
-- Touch targets ≥ 44px; works one-handed.
+## Edge cases
+- No league yet: every league screen sends the user to onboarding.
+- Several leagues: Home covers them all; the other screens show the one picked in the league switcher.
+- 390 px and 360 px phones, and 320 px (200% text zoom): no sideways scroll, checked in the end-to-end tests.
 
 ## Status
-**Status (2026-12-17):** this describes the screens as built through P4. P6 reworks every screen ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)); as each screen is redone it gets its own spec from the [Spec template](../Templates/Spec-Template.md), linked from here.
+2026-12-21: updated as each screen ships; the order of the remaining screens is in the [P6 Build Plan](../Build-Plan/P6-Build-Plan.md).
 
-Related: [ADR-032 Visual style](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md) · [Features by Phase](Features-by-Phase.md) · [PWA](../Concepts/PWA.md)
+Related: [Design System](Design-System.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Features by Phase](Features-by-Phase.md) · [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md) · [PWA](../Concepts/PWA.md) · [Specs index](INDEX.md)

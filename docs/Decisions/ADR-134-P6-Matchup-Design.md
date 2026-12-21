@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-134: Matchup design: the box score, rows right under it
 
+> Amended 2026-12-20 by [ADR-149](ADR-149-P6-Matchup-All-Numbers-Bold.md): every number is bold, finished scores in Volt. The box score and layout stand.
+
 ## Context
 ADR-129 settled that the strip grows into Matchup's scoreboard, but not how the grown scoreboard looks. The first mockups (`mockups/p6-matchup.html`, 2026-12-18) showed three looks across every state. Seen on the screen, the page title block ("Matchup", the league name, "Starters") left too much space between the scoreboard and the players, and with the teams stacked it was hard to tell which side of the rows was whose.
 

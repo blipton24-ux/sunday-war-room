@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-151: Rankings design: pinned controls, tier headers, Volt edge on your players
 
+> Amended 2026-12-20 by [ADR-152](ADR-152-P6-Season-Grid-And-Value-Tiers.md): a tier is a 10-point value band, not a drop of 5.
+
 ## Context
 Rankings is a reference list ([ADR-146](ADR-146-P6-Rankings-Is-A-Reference-List.md)) with an owner filter ([ADR-147](ADR-147-P6-Rankings-Owner-Filter.md)) and search ([ADR-148](ADR-148-P6-Rankings-Search.md)). Four mockup rounds explored the row, the controls and ways to show tiers; a "staircase" of tiers did not read well.
 

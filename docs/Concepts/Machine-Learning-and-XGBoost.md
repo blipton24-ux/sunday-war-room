@@ -38,7 +38,7 @@ A flexible model can "memorise" last season, including its luck, and then do wor
 ### Three ways to turn signals into a projection
 1. **Hand-written rules** (model 1.0.0): a person decides the recipe, e.g. recent average × opponent factor × role factor, and picks every number.
 2. **Linear model** (ridge regression): the computer learns one weight per signal and adds them up. It is simple and exact to explain, but it only learns straight-line effects.
-3. **Gradient-boosted trees** (XGBoost, Sunday War Room's choice in [ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)): the computer learns many small yes/no flowcharts, each one fixing the mistakes of the ones before, and adds up their answers.
+3. **Gradient-boosted trees** (XGBoost, No Huddle's choice in [ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)): the computer learns many small yes/no flowcharts, each one fixing the mistakes of the ones before, and adds up their answers.
 
 ### Side by side: a wide receiver's Week 11 targets
 | | Hand-written | Linear (ridge) | XGBoost |

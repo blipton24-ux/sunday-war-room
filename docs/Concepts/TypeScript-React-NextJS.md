@@ -25,12 +25,12 @@ React only draws components. Next.js adds what a real website needs:
 - **Build and optimization:** bundling, image handling, and sending each page only the code it needs.
 
 ## Where it lives in the code
-### Supporting pieces in Sunday War Room
+### Supporting pieces in No Huddle
 - **Tailwind CSS:** style with small utility classes (`text-2xl font-bold`) instead of separate CSS files.
 - **shadcn/ui:** accessible, good-looking components copied *into* the project, so we own and restyle them.
 - **TanStack Query:** fetches data from the API, caches it, refetches when stale, and tracks loading/error states.
 
-### In Sunday War Room
+### In No Huddle
 Next.js is **screens only**. Every piece of data comes from the FastAPI backend through the generated API client ([OpenAPI Typed Client](OpenAPI-Typed-Client.md)).
 
 Related: [ADR-012 Frontend](../Decisions/ADR-012-Frontend-NextJS.md) · [PWA](PWA.md) · [Backend Basics](Backend-Basics.md)

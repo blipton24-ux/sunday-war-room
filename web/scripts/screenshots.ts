@@ -22,6 +22,7 @@ const screens = [
   ["matchup", "/matchup"],
   ["lineup", "/lineup"],
   ["accuracy", "/accuracy"],
+  ["rankings", "/rankings"],
   ["waivers", "/waivers"],
   ["trades", "/trades"],
 ] as const;

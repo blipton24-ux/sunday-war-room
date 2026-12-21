@@ -1,7 +1,7 @@
-# web: Sunday War Room front end
+# web: the No Huddle front end
 
 Next.js 16 (App Router) + React 19 + TypeScript, Tailwind CSS 4, TanStack Query, Better Auth.
-Look and feel: [mockup v3](../mockups/p1-screens-v3.html) and [UI Screens](../docs/Specs/UI-Screens.md).
+Look and feel: [DESIGN.md](../DESIGN.md) (colors, type, spacing) and [UI Screens](../docs/Specs/UI-Screens.md) (what each screen does).
 
 ## Run it locally
 ```bash
@@ -30,13 +30,13 @@ The browser never talks to FastAPI and never holds the API token.
 
 | Path | What |
 |---|---|
-| `src/app/(app)/` | Signed-in screens: Home, Lineup, Matchup, Accuracy, Settings, coming-soon tabs |
-| `src/app/sign-in/`, `src/app/onboarding/` | Sign-in, and Sleeper → leagues → my team |
+| `src/app/(app)/` | Signed-in screens: Home, Lineup, Matchup, Waivers, Rankings, Trades, Accuracy, Settings, and a hidden chat page (P5) |
+| `src/app/sign-in/`, `src/app/onboarding/` | Sign-in, and Sleeper or ESPN → leagues → my team |
 | `src/app/api/` | Better Auth route and the `/api/v1` pass-through |
 | `src/lib/server/` | Server-only: env, auth, API token, session helpers |
 | `src/lib/api/` | Generated types (`schema.d.ts`), typed client, data hooks |
 | `src/lib/*.ts` | Pure helpers (formatting, insights, positions, team colors), unit tested |
-| `src/components/` | Shell (header, tabs), player rows, matchup and lineup pieces, UI primitives |
+| `src/components/` | Shell (score strip, tabs, sidebar), the player sheet and rows, each screen's parts, UI primitives |
 
 ## Installable app (PWA)
 `src/app/manifest.ts` + icons make the site installable ([ADR-010](../docs/Decisions/ADR-010-PWA.md)); Settings has the install card.

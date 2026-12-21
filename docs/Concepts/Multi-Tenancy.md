@@ -9,7 +9,7 @@ tags: [concept, architecture, security]
 **Multi-tenant** = one running app and one database serve many users ("tenants"), and each sees only their own data. Like an apartment building: shared building, separate locked units.
 
 ## Where it lives in the code
-### How Sunday War Room enforces it
+### How No Huddle enforces it
 1. Every user-owned row links back to a `user_id` (directly, or through a league connection the user owns).
 2. FastAPI gets the `user_id` **from the verified token**, never from anything the browser claims ([Auth](Auth-OAuth-Tokens.md)).
 3. Every query for user-owned data is filtered by that `user_id`, through one shared helper (e.g. `get_owned_league(user, league_id)`), so no endpoint can forget.

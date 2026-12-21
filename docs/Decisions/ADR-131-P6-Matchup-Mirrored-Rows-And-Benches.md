@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-131: Matchup rows: mirrored plain rows, folded benches, every player opens the sheet
 
+> Amended 2026-12-20 by [ADR-149](ADR-149-P6-Matchup-All-Numbers-Bold.md): every number is bold; no "leader bold, other muted". The mirrored rows and folded benches stand.
+
 ## Context
 Matchup's head to head was 18 small rounded boxes (9 slots × 2 sides), against DESIGN.md's "lists are plain rows, cards only for things you act on" (ADR-102); on a 390 px phone the avatars were already hidden and names cut. The leading number was bronze, a color DESIGN.md no longer has. Benches were not shown, and only the user's players could be tapped.
 

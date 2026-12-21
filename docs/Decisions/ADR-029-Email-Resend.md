@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-029: Magic-link emails are sent through Resend
 
+> Updated 2026-11-09: the sign-in library is now Better Auth ([ADR-035](ADR-035-Auth-Better-Auth.md)), not Auth.js; Resend stays the email service.
+
 ## Context
 Auth.js magic links ([ADR-017](ADR-017-Auth-AuthJS.md)) need a **transactional email service**. Mail sent straight from an app server usually lands in spam. Every option needs DNS records (SPF/DKIM) on Sunday War Room's domain to prove the mail is authentic.
 

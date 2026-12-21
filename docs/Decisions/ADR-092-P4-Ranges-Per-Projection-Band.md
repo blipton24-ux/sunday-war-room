@@ -30,6 +30,6 @@ Owner, 2026-12-16: per band. For QB, RB, WR and TE the z quantiles are kept per 
 An 80% range should hold 80% at every projection size, above all for the players a manager starts. The fix redistributes width: typical RB and WR ranges grow (half PPR median 10.8 to 12.1 points) and deep backups' shrink.
 
 ## Trade-offs accepted
-A range steps slightly at a band edge (9.9 vs 10.1 points). On the Accuracy page, which counts only players rostered today, coverage rose from 77.1% to 78.7% (Rehe) and 75.6% to 77.2% (Tamarack Way), not to 80%. The rest is hindsight in the sample: a player is often rostered now because he beat his projections earlier, so misses above the range (12-13%) outnumber misses below (9-10%). Across all players every band is about 80%.
+A range steps slightly at a band edge (9.9 vs 10.1 points). On the Accuracy page, which counts only players rostered today, coverage rose from 77.1% to 78.7% (one ESPN league) and 75.6% to 77.2% (the other), not to 80%. The rest is hindsight in the sample: a player is often rostered now because he beat his projections earlier, so misses above the range (12-13%) outnumber misses below (9-10%). Across all players every band is about 80%.
 
 Related: [ADR-079](ADR-079-P4-Ranges-Per-Scoring-Family.md) · [Ranges Report 2.1.0](../Build-Plan/Ranges-Report-2.1.0.md) · [P4 Build Plan](../Build-Plan/P4-Build-Plan.md) · [Decisions index](INDEX.md)
