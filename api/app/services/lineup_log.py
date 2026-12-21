@@ -8,6 +8,7 @@ whether a call was made, taken back or overtaken is decided when grading, from t
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -41,6 +42,20 @@ async def lineup_log(db: AsyncSession, team_id: int, week: int) -> list[LoggedLi
         .order_by(LineupSnapshot.id)
     )
     return [LoggedLineup(r.taken_at, r.starters, r.calls, r.locked) for r in rows]
+
+
+async def lineup_logs(
+    db: AsyncSession, team_id: int, through: int
+) -> dict[int, list[LoggedLineup]]:
+    """`lineup_log` for every week up to `through` in one query: week -> oldest first."""
+    out: dict[int, list[LoggedLineup]] = defaultdict(list)
+    for r in await db.scalars(
+        select(LineupSnapshot)
+        .where(LineupSnapshot.team_id == team_id, LineupSnapshot.week <= through)
+        .order_by(LineupSnapshot.id)
+    ):
+        out[r.week].append(LoggedLineup(r.taken_at, r.starters, r.calls, r.locked))
+    return out
 
 
 async def log_lineups(db: AsyncSession, league: League, week: int) -> int:

@@ -35,7 +35,7 @@ from app.model.lineup_calls import LineupCall, replayed_calls, saved_calls
 from app.model.rest_of_season import last_fantasy_week
 from app.model.scoring import scoring_key
 from app.schemas import AccuracyCall, AccuracyCalls, AccuracyGuess, AccuracyOut
-from app.services.lineup_log import LoggedLineup, lineup_log
+from app.services.lineup_log import LoggedLineup, lineup_logs
 from app.services.past_weeks import weeks_to_fill
 from app.services.versions import CURRENT_VERSION
 
@@ -195,6 +195,7 @@ async def _calls(
     teams = await _teams_by_week(db, league.season, players)
     game_of = {(g.week, t): g for g in games for t in (g.home, g.away)}
     replay = await _Replay.load(db, league, version, players)
+    logs = await lineup_logs(db, team_id, week)
 
     calls: list[AccuracyCall] = []
     pending = 0
@@ -207,7 +208,7 @@ async def _calls(
         his_game = {
             e.player_id: game_of.get((w, teams.get((e.player_id, w), ""))) for e in entries[w]
         }
-        history = await lineup_log(db, team_id, w)
+        history = logs.get(w, [])
         found: list[LineupCall]
         source: Literal["saved", "replay"]
         if _watched(history, [g.kickoff_at for g in games if g.week == w and g.kickoff_at]):
