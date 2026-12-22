@@ -344,9 +344,8 @@ export interface paths {
         };
         /**
          * Get Accuracy
-         * @description How frozen, pre-kickoff projections compared with actual results in past weeks.
-         *
-         *     One model version at a time: the current one unless `model_version` names another.
+         * @description How the app's lineup calls did, and how its projections compared with a simple guess, each
+         *     player's own average so far (ADR-160). Only what was known before each game counts.
          */
         get: operations["get_accuracy"];
         put?: never;
@@ -503,49 +502,87 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccuracyCall */
+        AccuracyCall: {
+            /** Week */
+            week: number;
+            /** Player In */
+            player_in: string;
+            /** Player Out */
+            player_out: string | null;
+            /** Points In */
+            points_in: number;
+            /** Points Out */
+            points_out: number;
+            /** Gain */
+            gain: number;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "saved" | "replay";
+            /** Made */
+            made: boolean | null;
+        };
+        /** AccuracyCalls */
+        AccuracyCalls: {
+            /** Right */
+            right: number;
+            /** Wrong */
+            wrong: number;
+            /** Points */
+            points: number;
+            /** Pending */
+            pending: number;
+            /** Week Checked */
+            week_checked: boolean;
+            /** Calls */
+            calls: components["schemas"]["AccuracyCall"][];
+        };
+        /**
+         * AccuracyGuess
+         * @description Against a simple guess: each player's average in his earlier games this season.
+         */
+        AccuracyGuess: {
+            /** Won */
+            won: number;
+            /** Lost */
+            lost: number;
+            /** Closer Pct */
+            closer_pct: number;
+            /** Week Miss */
+            week_miss: number;
+            /** Week Guess Miss */
+            week_guess_miss: number;
+            /** Season Miss */
+            season_miss: number;
+            /** Season Guess Miss */
+            season_guess_miss: number;
+            /** By Position */
+            by_position: {
+                [key: string]: number;
+            };
+        };
         /** AccuracyOut */
         AccuracyOut: {
             /** League Id */
             league_id: number;
             /** Model Version */
             model_version: string;
-            /** N */
-            n: number;
-            /** Mae */
-            mae: number | null;
-            /** Bias */
-            bias: number | null;
-            /** Coverage 80 */
-            coverage_80: number | null;
-            /** By Position */
-            by_position: {
-                [key: string]: {
-                    [key: string]: number;
-                };
-            };
-            /** Weeks */
-            weeks: components["schemas"]["AccuracyWeek"][];
-            /**
-             * Available Versions
-             * @default []
-             */
-            available_versions: string[];
-        };
-        /** AccuracyWeek */
-        AccuracyWeek: {
             /** Week */
-            week: number;
-            /** N */
-            n: number;
-            /** Mae */
-            mae: number;
-            /** Coverage 80 */
-            coverage_80: number;
-            /**
-             * Source
-             * @default live
-             */
-            source: string;
+            week: number | null;
+            /** Games Left */
+            games_left: number;
+            /** Season Over */
+            season_over: boolean;
+            /** Filling In */
+            filling_in: boolean;
+            /** Rebuilt Weeks */
+            rebuilt_weeks: number[];
+            calls: components["schemas"]["AccuracyCalls"] | null;
+            /** In Range */
+            in_range: number | null;
+            guess: components["schemas"]["AccuracyGuess"] | null;
         };
         /**
          * ErrorOut
@@ -2684,9 +2721,7 @@ export interface operations {
     };
     get_accuracy: {
         parameters: {
-            query?: {
-                model_version?: string | null;
-            };
+            query?: never;
             header?: never;
             path: {
                 league_id: number;

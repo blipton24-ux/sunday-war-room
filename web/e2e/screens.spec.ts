@@ -184,18 +184,31 @@ test.describe("Lineup", () => {
 
 
 test.describe("Accuracy", () => {
-  test("explains the grading and shows real results by position and week", async ({ page }) => {
-    await page.goto("/accuracy");
-    await expect(page.getByRole("heading", { name: "Accuracy" })).toBeVisible();
-    await expect(page.getByText(/frozen when the player's game kicks off/)).toBeVisible();
-    for (const label of ["Typical miss", "Inside 80% range", "Lean"]) {
-      await expect(page.getByText(label, { exact: true }).first()).toBeVisible(); // the stat cards
-    }
-    const weeks = page.locator("section", { has: page.getByRole("heading", { name: "Week by week" }) });
-    await expect(weeks.getByText("Week 8")).toBeVisible();
-    await expect(weeks.getByText("Week 9")).toBeVisible();
-    const positions = page.locator("section", { has: page.getByRole("heading", { name: "By position" }) });
-    for (const pos of ["QB", "RB", "WR", "TE"]) await expect(positions.getByText(pos, { exact: true })).toBeVisible();
+  // Every number comes from the API; the posters must repeat them exactly (ADR-160).
+  const load = async (page: Page) => {
+    const [response] = await Promise.all([page.waitForResponse(/\/leagues\/\d+\/accuracy$/), page.goto("/accuracy")]);
+    await expect(page.getByRole("heading", { name: "Accuracy", exact: true })).toBeVisible();
+    return response.json();
+  };
+  const poster = (page: Page, name: RegExp | string) => page.getByRole("region", { name });
+
+  test("lineup calls lead, then the projections against a simple guess, with no tables", async ({ page }) => {
+    const a = await load(page);
+    await expect(page.locator("main").getByRole("region").first()).toHaveAccessibleName("Our lineup calls");
+    await expect(poster(page, "Our lineup calls").getByText(`${a.calls.right}–${a.calls.wrong}`, { exact: true })).toBeVisible();
+    await expect(poster(page, /Our projections/).getByText(`${a.guess.won}–${a.guess.lost}`, { exact: true })).toBeVisible();
+    await expect(poster(page, /Closer at/)).toBeVisible();
+    await expect(page.getByRole("table")).toHaveCount(0);
+  });
+
+  test("every call, right and wrong, is one tap away", async ({ page }) => {
+    const a = await load(page);
+    test.skip(a.calls.calls.length < 2, "the seeded league has one call: nothing to expand");
+    const button = page.getByRole("button", { name: `See all ${a.calls.calls.length} calls` });
+    await button.click();
+    await expect(poster(page, "Our lineup calls").getByRole("listitem")).toHaveCount(a.calls.calls.length);
+    await page.getByRole("button", { name: "Hide the calls" }).click();
+    await expect(poster(page, "Our lineup calls").getByRole("listitem")).toHaveCount(0);
   });
 });
 

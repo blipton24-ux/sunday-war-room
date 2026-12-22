@@ -83,6 +83,12 @@ The checks that need the least and prove the most, as of 2026-12-21:
 | V-69 | **Lineup moves with a live game**: each live row's points and the "so far" note beside Starters match Matchup and the platform, and change every 45 s without a reload (Lineup now reads the platform's points from the matchup row and polls while a player is mid-game) | Checked on the owner's three real leagues mid-Sunday by calling the services (starters' sum equals the platform score in all three), and in the E2E world with one frozen game clock; the rebuilt app was not watched through a game window | Rebuild, open Lineup during a game and watch a player score | A Sunday with games | Open |
 | V-70 | **Lineup calls saved over a real week** (ADR-156): the last row in `lineup_snapshots` before each kickoff holds the calls Lineup showed, and a swap made on Sleeper or ESPN shows in the next row after a sync. Checked 2026-12-21 on a copy of the real database only | Needs a week with the worker running on this version | By hand: compare Lineup with the table before and after a kickoff | 2026 week 16, from Thursday 2026-12-24 | Open |
 
+## Not yet seen working: P6 Accuracy (ADR-160, 2026-12-21)
+| ID | What | Why not yet | When | How | Status |
+|---|---|---|---|---|---|
+| V-72 | **Accuracy with saved calls**: "you made it" and "you skipped it" on calls saved before kickoff, and a week's strip while its calls are still to play. Seen only with made-up data in the browser and in tests. | Week 16 is the first week with saved calls | After week 16's games (2026-12-24 to 12-29) | The real app, by hand | Open |
+| V-73 | **Past weeks filled in for a league connected mid-season**, end to end through the worker. Checked by calling the fill-in directly on a copy of the real database (105 s, rows within 0.3 points of the old backfill). | Needs a new league connected to the running app | At release | Connect a second league, watch the "still filling in" line clear | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|

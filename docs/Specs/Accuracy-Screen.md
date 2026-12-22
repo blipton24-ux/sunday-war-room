@@ -12,6 +12,8 @@ Accuracy answers "can I trust these numbers?" first, and "did the app's lineup a
 A manager after a week is final, checking how close the projections were before relying on them for the next week.
 
 ## Behaviour
+**Changed by the design ([ADR-160](../Decisions/ADR-160-P6-Accuracy-Poster-Wall.md)):** the lineup calls now lead, and there are no week or position lists; the rest of this section still holds.
+
 - **Trust first**: one plain verdict on the projections at the top of the screen (owner, 2026-12-21).
 - **Advice below it**: how the app's lineup calls did, on the same screen without a tap (owner, 2026-12-21). Shown as a season record: a team gets about one call a week, too few to judge a single week.
 - **What the advice record counts** (owner, 2026-12-21): past weeks are a **replay**, the best lineup from the pre-game projections against the lineup the manager started, so it only holds swaps not made. From when it ships, the app **saves its last suggestion before each kickoff** and grades every one, split into calls made and calls skipped. The two are labelled apart. Advice is only saved while the worker runs.
@@ -31,32 +33,16 @@ The decisions: [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Bel
 One piece of work, shipped together (owner, 2026-12-21): (1) save the advice, first because an unsaved week cannot be recovered; (2) count the same players every week; (3) fill in past weeks on connect; (4) the screen.
 
 ## Design
-Agreed in the shape review, 2026-12-21; the look comes in loop step 3.
+Owner-approved 2026-12-21 after three rounds: `mockups/p6-accuracy-final.html` ([ADR-160](../Decisions/ADR-160-P6-Accuracy-Poster-Wall.md)). A wall of four posters in the position colors, ink text in both themes:
 
-```
-PHONE (390 px)                         DESKTOP (1024 px and up)
-+-------------------------+            +------+----------------------+--------------+
-| score strip (shell)     |            | side | score strip                         |
-| Accuracy                |            | bar  +----------------------+--------------+
-| Week 15, 1 game left    |            |      | Accuracy             | Lineup calls |
-| Missed by 5.0 a player  |            |      | Week 15 headline     | season total |
-| usual 5.2, guess 5.8    |            |      | usual, guess, range  | every call,  |
-| 8 in 10 inside range    |            |      | Week by week         | open, right  |
-| Lineup calls            |            |      | By position          | and wrong    |
-|  total, See all calls > |            |      |                      |              |
-| Week by week (rows)     |            |      |                      |              |
-| By position (rows)      |            |      |                      |              |
-| tabs                    |            +------+----------------------+--------------+
-+-------------------------+
-```
+1. **Our lineup calls** (green): the record huge, a stamp per call (check or cross), what making every call was worth, the latest week's calls in a dark strip (or "no calls, your lineup was already our best one", or calls still to play), and "See all N calls", the only list on the screen.
+2. **Best call so far** (blue, from two calls): the two players' points in tiles, and the worst miss ("One we'd like back"). After the season: "Call of the year".
+3. **Our projections beat the simple guess** (Volt): weeks won against each player's average, "% closer this season", and the plain miss in small print. Week 1: "Players who landed in the range we gave", as "3 in 4".
+4. **Closer at every position** (purple): to-scale bars for the positions we beat the guess at; the others named in words.
 
-Plain rows under headings, not cards ([ADR-102](../Decisions/ADR-102-P6-Cards-Only-For-Things-You-Act-On.md)). Tap targets 44 px, contrast and keyboard use as in `DESIGN.md`. Better or worse always comes with its word, never color alone. Each week and position row reads as one sentence to a screen reader ("Week 14, backtest, missed by 5.3 points").
+Before week 1: the calls poster at 0–0 and "We went 4 for 4 on past seasons" (2022 to 2025). After the season the title is "Your season in review". Desktop: three columns, calls on the left over two rows, positions across two columns; full width, no right column. Entrance motion on this screen only, off under reduced motion. One small line under the posters names the weeks worked out afterwards; another says when past weeks are still filling in.
 
-| Part | Loading | Empty | Error | Partial |
-|---|---|---|---|---|
-| Headline | Grey block in its shape | "First grades after week 10's games", then the 2022-2025 result and what it covers | What failed, Retry, last numbers kept | "Week 16, 15 games left" |
-| Lineup calls | Grey lines | "No lineup calls yet this season" | Its own Retry; the headline still shows | A call waits until both games are final |
-| Weeks, positions | Grey rows | Hidden until a week is graded | With the headline | Past weeks still filling in after connecting: one line saying so |
+Screens checked 2026-12-21 in the browser at 320, 390, 1360 and 1680 px, light and dark, for every state (before week 1, week 1, mid-season, losing, season over, no team picked): nothing overflows.
 
 ## Edge cases
 - Week 1: no season average yet, so no simple guess.
@@ -69,6 +55,6 @@ Plain rows under headings, not cards ([ADR-102](../Decisions/ADR-102-P6-Cards-On
 - Not in scope: other companies' projections, a version switch, biggest misses, grading waiver or trade advice.
 
 ## Status
-Shaped (`/plan-design-review`, 13 owner decisions) and decided 2026-12-21 (ADR-155 to ADR-159), on branch `p6-accuracy`. Saving the calls (build step 1) built 2026-12-21 (`lineup_snapshots`, open PR #12), ahead of Design because week 16 starts 2026-12-24. **The screen in the app today is still the P1 one** ([UI Screens](UI-Screens.md)). Next: Design (loop step 3).
+Shaped and decided 2026-12-21 (ADR-155 to ADR-159), designed (ADR-160) and built on branch `p6-accuracy` the same day: the screen, the reshaped `GET /api/v1/leagues/{id}/accuracy`, the counting rules, and past weeks filled in after a league connects. Saving the calls shipped first (PR #12). Next: review, test, ship.
 
-Related: [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
+Related: [ADR-160](../Decisions/ADR-160-P6-Accuracy-Poster-Wall.md) · [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

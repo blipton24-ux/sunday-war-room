@@ -341,24 +341,51 @@ class PlayerProjectionOut(Schema):
     unsupported_rules: list[str]
 
 
-class AccuracyWeek(Schema):
+class AccuracyCall(Schema):
     week: int
-    n: int
-    mae: float
-    coverage_80: float
-    source: str = "live"  # "backtest": filled in afterwards for a week the app missed (ADR-087)
+    player_in: str
+    player_out: str | None  # None: the spot was empty
+    points_in: float
+    points_out: float
+    gain: float
+    # saved: the app's own advice, kept at the time; replay: worked out afterwards (ADR-156)
+    source: Literal["saved", "replay"]
+    made: bool | None  # saved calls only: the manager made the swap
+
+
+class AccuracyCalls(Schema):
+    right: int
+    wrong: int
+    points: float  # what every call together was worth
+    pending: int  # calls in the latest week whose games are not final yet
+    week_checked: bool  # False: the platform sent no scores for the latest week
+    calls: list[AccuracyCall]  # oldest first
+
+
+class AccuracyGuess(Schema):
+    """Against a simple guess: each player's average in his earlier games this season."""
+
+    won: int  # weeks our average miss was smaller
+    lost: int
+    closer_pct: int  # how much smaller our miss is this season; below zero: larger
+    week_miss: float  # points per player in the latest week
+    week_guess_miss: float
+    season_miss: float
+    season_guess_miss: float
+    by_position: dict[str, int]  # closer_pct for each position
 
 
 class AccuracyOut(Schema):
     league_id: int
     model_version: str
-    n: int
-    mae: float | None
-    bias: float | None
-    coverage_80: float | None
-    by_position: dict[str, dict[str, float]]
-    weeks: list[AccuracyWeek]
-    available_versions: list[str] = []  # model versions with graded rows, to switch between
+    week: int | None  # the latest week with a graded game; None before the first
+    games_left: int  # in that week
+    season_over: bool
+    filling_in: bool  # past weeks are on their way (ADR-159)
+    rebuilt_weeks: list[int]  # weeks projected afterwards from what was known before (ADR-087)
+    calls: AccuracyCalls | None  # None: the user has not picked a team
+    in_range: float | None  # share of players who landed in the 80% range we gave
+    guess: AccuracyGuess | None  # None until week 2
 
 
 # --------------------------------------------------------------------------- P2: waivers

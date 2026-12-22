@@ -71,6 +71,7 @@ def test_worker_registers_every_job_and_its_schedule() -> None:
         "probe_espn",  # P3: is a pasted ESPN league public?
         "live_update_job",
         "sync_league_job",
+        "fill_in_past_weeks_job",  # P6: weeks the app missed, after a league connects (ADR-159)
         "sync_players_job",
         "ingest_nflverse_job",
     }

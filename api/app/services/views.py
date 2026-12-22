@@ -13,7 +13,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from sqlalchemy import or_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import (
@@ -24,22 +24,18 @@ from app.db.models import (
     Player,
     PlayerWeekStats,
     Projection,
-    ProjectionGrade,
     RosterEntry,
     Team,
 )
 from app.errors import ApiError, NotFound
-from app.model import metrics
 from app.model.distribution import load_calibration
 from app.model.lineup import LineupPlayer, QuestionablePlan, optimal_lineup
 from app.model.projection import MODEL_VERSION
-from app.model.scoring import check_rules, score, scoring_key
+from app.model.scoring import check_rules, score, scoring_key, stat_position
 from app.model.value import starting_slots
 from app.model.winprob import SimPlayer, simulate
 from app.nfl_teams import espn_headshot_url, espn_logo_url
 from app.schemas import (
-    AccuracyOut,
-    AccuracyWeek,
     Factor,
     LineupOut,
     MatchupOut,
@@ -129,7 +125,7 @@ async def load_week(
     ).all()
     actuals: dict[int, float] = {}
     if rows:
-        frame = pd.DataFrame([{**r.stats, "position": r.position} for r in rows])
+        frame = pd.DataFrame([{**r.stats, "position": stat_position(r.position)} for r in rows])
         for r, pts in zip(rows, score(frame, league.scoring_rules), strict=True):
             actuals[gsis[r.gsis_id]] = float(pts)
     for pid, p in players.items():  # final game, no stat row: scored 0
@@ -662,100 +658,4 @@ async def player_projection_view(
         factors=[Factor(**f) for f in (proj.factors if proj else [])],
         season=await season_view(db, league, player, week, this_week),
         unsupported_rules=sorted(check_rules(league.scoring_rules).unsupported),
-    )
-
-
-def _version_order(version: str) -> tuple[int, ...]:
-    return tuple(int(x) if x.isdigit() else -1 for x in version.split("."))
-
-
-async def accuracy_view(
-    db: AsyncSession, league: League, model_version: str | None = None
-) -> AccuracyOut:
-    """Genuine (pre-kickoff), graded projections for players rostered in this league, plus
-    backtest rows for weeks the app missed (ADR-087), each such week labelled `backtest`.
-
-    One model version at a time (default: the current one, or when it has nothing graded yet, the
-    newest version that has): projections from different versions are never averaged together.
-    `available_versions` lists every version with graded rows, so
-    the history before a version bump stays reachable (backlog M-01).
-    """
-    key = league.scoring_key or scoring_key(league.scoring_rules)
-    rostered = (
-        select(RosterEntry.player_id)
-        .join(Team, Team.id == RosterEntry.team_id)
-        .where(Team.league_id == league.id)
-    )
-    available = sorted(
-        await db.scalars(
-            select(Projection.model_version)
-            .join(ProjectionGrade, ProjectionGrade.projection_id == Projection.id)
-            .where(
-                Projection.scoring_key == key,
-                Projection.season == league.season,
-                Projection.player_id.in_(rostered),
-                or_(ProjectionGrade.genuine.is_(True), Projection.source == "backtest"),
-            )
-            .distinct()
-        )
-    )
-    version = model_version or CURRENT_VERSION
-    if model_version is None and version not in available and available:
-        version = max(available, key=_version_order)
-    rows = (
-        await db.execute(
-            select(Projection, ProjectionGrade, Player.position)
-            .join(ProjectionGrade, ProjectionGrade.projection_id == Projection.id)
-            .join(Player, Player.id == Projection.player_id)
-            .where(
-                Projection.scoring_key == key,
-                Projection.season == league.season,
-                Projection.model_version == version,
-                Projection.player_id.in_(rostered),
-                or_(ProjectionGrade.genuine.is_(True), Projection.source == "backtest"),
-            )
-        )
-    ).all()
-    if not rows:
-        return AccuracyOut(league_id=league.id, model_version=version, n=0, mae=None,
-                           bias=None, coverage_80=None, by_position={}, weeks=[],
-                           available_versions=available)  # fmt: skip
-    df = pd.DataFrame(
-        [
-            {"position": pos, "season": pr.season, "week": pr.week, "proj": pr.points,
-             "actual": g.actual_points, "p10": pr.p10, "p90": pr.p90, "source": pr.source}
-            for pr, g, pos in rows
-        ]
-    )  # fmt: skip
-    overall = metrics.grade(df)
-    by_pos: dict[str, dict[str, Any]] = metrics.grade_by_position(df)
-    weeks = []
-    for wk, g in df.groupby("week"):
-        graded = metrics.grade(g)
-        weeks.append(
-            AccuracyWeek(
-                week=int(str(wk)),
-                n=len(g),
-                mae=round(graded["mae"], 2),
-                coverage_80=round(graded["coverage_80"], 3),
-                source="backtest" if (g["source"] == "backtest").all() else "live",
-            )
-        )
-    return AccuracyOut(
-        league_id=league.id,
-        model_version=version,
-        n=overall["n"],
-        mae=round(overall["mae"], 2),
-        bias=round(overall["bias"], 2),
-        coverage_80=round(overall["coverage_80"], 3),
-        by_position={
-            pos: {
-                "n": float(v["n"]),
-                "mae": round(v["mae"], 2),
-                "coverage_80": round(v["coverage_80"], 3),
-            }
-            for pos, v in by_pos.items()
-        },
-        weeks=weeks,
-        available_versions=available,
     )

@@ -130,12 +130,11 @@ async def test_grading_counts_only_genuine_predictions(
     assert sum(g.genuine for g in grades.values()) == graded - 1
 
     resp = await client.get(  # no live training in this world: only 1.0.0 rows
-        f"/api/v1/leagues/{league.id}/accuracy?model_version={MODEL_VERSION}",
-        headers=auth_headers(world["user"].id),
+        f"/api/v1/leagues/{league.id}/accuracy", headers=auth_headers(world["user"].id)
     )
     body = resp.json()
-    assert resp.status_code == 200 and body["n"] == graded - 1
-    assert body["weeks"][0]["week"] == 9 and 0 <= body["coverage_80"] <= 1
+    assert resp.status_code == 200 and body["model_version"] == MODEL_VERSION
+    assert body["week"] == 9 and 0 <= body["in_range"] <= 1
 
 
 async def test_matchup_and_lineup_screens(
@@ -348,18 +347,6 @@ async def test_a_week_without_stored_rosters_returns_empty_lists_not_an_error(
     assert matchup["outlook"] is None
 
 
-async def test_accuracy_is_empty_not_an_error_before_anything_is_graded(
-    db: AsyncSession, world: dict[str, Any], client: httpx.AsyncClient
-) -> None:
-    body = (
-        await client.get(
-            f"/api/v1/leagues/{world['league'].id}/accuracy",
-            headers=auth_headers(world["user"].id),
-        )
-    ).json()
-    assert body["n"] == 0 and body["mae"] is None and body["weeks"] == []
-
-
 async def test_grades_use_the_leagues_own_scoring_on_the_real_stat_line(
     db: AsyncSession, world: dict[str, Any]
 ) -> None:
@@ -410,14 +397,8 @@ async def test_a_version_bump_does_not_make_past_weeks_disappear(
     assert matchup["model_version"] == "0.9.0"  # the version that froze what is shown
 
     # the new version has nothing graded yet: Accuracy shows the newest version that has
-    now_version = await client.get(f"/api/v1/leagues/{league.id}/accuracy", headers=h)
-    body = now_version.json()
-    assert body["available_versions"] == ["0.9.0"]
-    assert body["model_version"] == "0.9.0" and body["n"] > 0
-    old = (
-        await client.get(f"/api/v1/leagues/{league.id}/accuracy?model_version=0.9.0", headers=h)
-    ).json()
-    assert old["model_version"] == "0.9.0" and old["n"] > 0 and old["weeks"][0]["week"] == 9
+    body = (await client.get(f"/api/v1/leagues/{league.id}/accuracy", headers=h)).json()
+    assert body["model_version"] == "0.9.0" and body["week"] == 9
 
 
 async def test_backtest_rows_count_on_accuracy_labelled_and_stay_off_screens(
@@ -432,15 +413,14 @@ async def test_backtest_rows_count_on_accuracy_labelled_and_stay_off_screens(
     await db.commit()
     await grade_finished(db, 2026)
 
-    url = f"/api/v1/leagues/{league.id}/accuracy?model_version={MODEL_VERSION}"
+    url = f"/api/v1/leagues/{league.id}/accuracy"
     acc = (await client.get(url, headers=h)).json()
-    assert acc["n"] == 0  # late live rows don't count
+    assert acc["week"] is None  # late live rows don't count
 
     await db.execute(update(Projection).values(source="backtest", frozen=True))
     await db.commit()
     acc = (await client.get(url, headers=h)).json()
-    assert acc["n"] > 0 and acc["weeks"][0]["week"] == 9
-    assert acc["weeks"][0]["source"] == "backtest"
+    assert acc["week"] == 9 and acc["rebuilt_weeks"] == [9]
 
     matchup = (await client.get(f"/api/v1/leagues/{league.id}/matchup?week=9", headers=h)).json()
     assert all(s["projection"] is None for s in matchup["me"]["starters"])

@@ -29,7 +29,7 @@ from app.schemas import (
     TradeSuggestionsOut,
     WaiversOut,
 )
-from app.services import home, rankings, trades, views, waivers
+from app.services import accuracy, home, rankings, trades, views, waivers
 
 router = APIRouter(prefix="/api/v1", tags=["views"], responses=error_responses())
 LeagueDep = Annotated[League, Depends(require_league)]
@@ -78,12 +78,10 @@ async def get_lineup(
 
 
 @router.get("/leagues/{league_id}/accuracy", response_model=AccuracyOut)
-async def get_accuracy(league: LeagueDep, db: DB, model_version: str | None = None) -> AccuracyOut:
-    """How frozen, pre-kickoff projections compared with actual results in past weeks.
-
-    One model version at a time: the current one unless `model_version` names another.
-    """
-    return await views.accuracy_view(db, league, model_version)
+async def get_accuracy(league: LeagueDep, membership: DataMembership, db: DB) -> AccuracyOut:
+    """How the app's lineup calls did, and how its projections compared with a simple guess, each
+    player's own average so far (ADR-160). Only what was known before each game counts."""
+    return await accuracy.accuracy_view(db, league, membership)
 
 
 @router.get("/players/{player_id}/projection", response_model=PlayerProjectionOut)

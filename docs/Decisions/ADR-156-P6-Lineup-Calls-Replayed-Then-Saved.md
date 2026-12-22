@@ -30,6 +30,8 @@ Advice is saved only while the worker runs (backlog P-27: game days, on a laptop
 ## Result
 Saving built 2026-12-21, before the screen: `lineup_snapshots` and `api/app/services/lineup_log.py`. A row holds the starters, the calls and who was locked, added after every league sync, game-day injury update and team pick, when something changed. The first version kept one row per call and updated it; review found 12 cases where that lost or misread a call, so rows are now only added and grading reads the history. Not yet seen over a real week (V-70).
 
+Shipping: the owner chose on 2026-12-21 to ship saving and the screen to the running app together. The saving code is already in `main` (PR #12, merged 2026-12-21); the running app gets it when it is next updated. Week 16 starts 2026-12-24 8:15 pm ET; calls from games that kick off before release are not saved.
+
 Grading comes with the screen and must handle, from the history and the final roster:
 - a call counts from the last row before the first kickoff of its two players; one gone earlier with neither player locked was taken back
 - one call per lineup spot: a later call for the same starter or the same bench player replaces an earlier one only if the earlier one could still be made

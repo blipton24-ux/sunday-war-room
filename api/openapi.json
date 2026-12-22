@@ -1512,7 +1512,7 @@
           "views"
         ],
         "summary": "Get Accuracy",
-        "description": "How frozen, pre-kickoff projections compared with actual results in past weeks.\n\nOne model version at a time: the current one unless `model_version` names another.",
+        "description": "How the app's lineup calls did, and how its projections compared with a simple guess, each\nplayer's own average so far (ADR-160). Only what was known before each game counts.",
         "operationId": "get_accuracy",
         "parameters": [
           {
@@ -1522,22 +1522,6 @@
             "schema": {
               "type": "integer",
               "title": "League Id"
-            }
-          },
-          {
-            "name": "model_version",
-            "in": "query",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Model Version"
             }
           }
         ],
@@ -2219,6 +2203,165 @@
   },
   "components": {
     "schemas": {
+      "AccuracyCall": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "player_in": {
+            "type": "string",
+            "title": "Player In"
+          },
+          "player_out": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Out"
+          },
+          "points_in": {
+            "type": "number",
+            "title": "Points In"
+          },
+          "points_out": {
+            "type": "number",
+            "title": "Points Out"
+          },
+          "gain": {
+            "type": "number",
+            "title": "Gain"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "saved",
+              "replay"
+            ],
+            "title": "Source"
+          },
+          "made": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Made"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "player_in",
+          "player_out",
+          "points_in",
+          "points_out",
+          "gain",
+          "source",
+          "made"
+        ],
+        "title": "AccuracyCall"
+      },
+      "AccuracyCalls": {
+        "properties": {
+          "right": {
+            "type": "integer",
+            "title": "Right"
+          },
+          "wrong": {
+            "type": "integer",
+            "title": "Wrong"
+          },
+          "points": {
+            "type": "number",
+            "title": "Points"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "week_checked": {
+            "type": "boolean",
+            "title": "Week Checked"
+          },
+          "calls": {
+            "items": {
+              "$ref": "#/components/schemas/AccuracyCall"
+            },
+            "type": "array",
+            "title": "Calls"
+          }
+        },
+        "type": "object",
+        "required": [
+          "right",
+          "wrong",
+          "points",
+          "pending",
+          "week_checked",
+          "calls"
+        ],
+        "title": "AccuracyCalls"
+      },
+      "AccuracyGuess": {
+        "properties": {
+          "won": {
+            "type": "integer",
+            "title": "Won"
+          },
+          "lost": {
+            "type": "integer",
+            "title": "Lost"
+          },
+          "closer_pct": {
+            "type": "integer",
+            "title": "Closer Pct"
+          },
+          "week_miss": {
+            "type": "number",
+            "title": "Week Miss"
+          },
+          "week_guess_miss": {
+            "type": "number",
+            "title": "Week Guess Miss"
+          },
+          "season_miss": {
+            "type": "number",
+            "title": "Season Miss"
+          },
+          "season_guess_miss": {
+            "type": "number",
+            "title": "Season Guess Miss"
+          },
+          "by_position": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Position"
+          }
+        },
+        "type": "object",
+        "required": [
+          "won",
+          "lost",
+          "closer_pct",
+          "week_miss",
+          "week_guess_miss",
+          "season_miss",
+          "season_guess_miss",
+          "by_position"
+        ],
+        "title": "AccuracyGuess",
+        "description": "Against a simple guess: each player's average in his earlier games this season."
+      },
       "AccuracyOut": {
         "properties": {
           "league_id": {
@@ -2229,114 +2372,82 @@
             "type": "string",
             "title": "Model Version"
           },
-          "n": {
+          "week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Week"
+          },
+          "games_left": {
             "type": "integer",
-            "title": "N"
+            "title": "Games Left"
           },
-          "mae": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Mae"
+          "season_over": {
+            "type": "boolean",
+            "title": "Season Over"
           },
-          "bias": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Bias"
+          "filling_in": {
+            "type": "boolean",
+            "title": "Filling In"
           },
-          "coverage_80": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Coverage 80"
-          },
-          "by_position": {
-            "additionalProperties": {
-              "additionalProperties": {
-                "type": "number"
-              },
-              "type": "object"
-            },
-            "type": "object",
-            "title": "By Position"
-          },
-          "weeks": {
+          "rebuilt_weeks": {
             "items": {
-              "$ref": "#/components/schemas/AccuracyWeek"
+              "type": "integer"
             },
             "type": "array",
-            "title": "Weeks"
+            "title": "Rebuilt Weeks"
           },
-          "available_versions": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "title": "Available Versions",
-            "default": []
+          "calls": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccuracyCalls"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "in_range": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Range"
+          },
+          "guess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AccuracyGuess"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
         "required": [
           "league_id",
           "model_version",
-          "n",
-          "mae",
-          "bias",
-          "coverage_80",
-          "by_position",
-          "weeks"
+          "week",
+          "games_left",
+          "season_over",
+          "filling_in",
+          "rebuilt_weeks",
+          "calls",
+          "in_range",
+          "guess"
         ],
         "title": "AccuracyOut"
-      },
-      "AccuracyWeek": {
-        "properties": {
-          "week": {
-            "type": "integer",
-            "title": "Week"
-          },
-          "n": {
-            "type": "integer",
-            "title": "N"
-          },
-          "mae": {
-            "type": "number",
-            "title": "Mae"
-          },
-          "coverage_80": {
-            "type": "number",
-            "title": "Coverage 80"
-          },
-          "source": {
-            "type": "string",
-            "title": "Source",
-            "default": "live"
-          }
-        },
-        "type": "object",
-        "required": [
-          "week",
-          "n",
-          "mae",
-          "coverage_80"
-        ],
-        "title": "AccuracyWeek"
       },
       "ErrorOut": {
         "properties": {

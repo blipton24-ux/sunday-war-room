@@ -180,6 +180,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 - **Home gauges:** three half-circle dials (Lineup, Strength, Playoffs) on one surface card under a league label; number in score type, name in display 0.82rem, one muted caption; the Lineup arc is `warning` while swaps are due and `success` when set, the others `text`; the Playoffs dial has a `text` tick at the playoff cut ([ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)).
 - **Range bar:** `raised` track, Volt band from bust to boom, a `text`-colored tick at the projection, with the three numbers labelled.
 - **Inputs:** `surface` fill, `line` border, `text` color for typed text, placeholder and autofill set explicitly in both themes (U-14).
+- **Accuracy posters (the one exception):** on the Accuracy screen only, four posters filled with the position colors (RB green, WR blue, Volt, K purple), `#12140F` ink text in both themes, a faint oversized logo arrow behind the words, huge proportional numbers in Schibsted Grotesk 900, 10 px corners ([ADR-160](docs/Decisions/ADR-160-P6-Accuracy-Poster-Wall.md)).
 - **States:** loading as content-shaped grey blocks, empty as one sentence and one action, error as what failed with Retry while keeping the last data, stale as "as of 10:42" ([ADR-099](docs/Decisions/ADR-099-P6-Shared-Screen-States.md)).
 
 ## Do's and Don'ts
@@ -200,6 +201,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 - **Easing:** ease-out `cubic-bezier(0.16, 1, 0.3, 1)` to enter and exit, ease-in-out `cubic-bezier(0.65, 0, 0.35, 1)` to move, `linear` if constant; never ease-in on UI.
 - **Duration:** press and hover 100-150 ms; controls and menus 150-250 ms; the player sheet 300 ms.
 - **The one authored moment:** when lineup advice loads, the verdict words settle in (opacity and 2 px rise, 150 ms, staggered 30 ms).
+- **The Accuracy entrance (ADR-160):** on that screen only, the big numbers pop (500 ms), the call stamps land one by one (280 ms, 70 ms apart), the position bars grow (600 ms) and the background arrows drive in (900 ms), all ease-out.
 - Everything is off under `prefers-reduced-motion` ([ADR-105](docs/Decisions/ADR-105-P6-Accessibility-Basics.md)). No pulsing dots: LIVE is a static tag.
 
 ## Decisions Log
@@ -218,3 +220,4 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-20 | Rankings: Volt edge on your players (olive line beside it in light), position tag with his position rank, tier headers that pin | Owner decision after four mockup rounds (ADR-151) |
 | 2026-12-20 | Player sheet: team-color card, season grid, Easy/Fair/Tough tiles | Owner decision after two mockup rounds (ADR-150) |
 | 2026-12-17 | Active-tab line and Volt text on light use `brand-ink` | Volt itself is 2.6:1 on the light ground, below the 3:1 non-text minimum |
+| 2026-12-21 | Accuracy: a wall of colored posters with its own entrance motion, the one exception to the calm rules | Owner decision after three mockup rounds: a season in review should look like one (ADR-160) |

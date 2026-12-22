@@ -26,12 +26,10 @@ from pathlib import Path
 
 import pandas as pd
 from sqlalchemy import select
-from sqlalchemy.dialects.postgresql import insert
 
-from app.db.models import League, Player, Projection
+from app.db.models import League, Projection
 from app.db.session import get_engine, get_sessionmaker
 from app.model import compare
-from app.model.distribution import apply_range, load_ranges
 from app.model.ml.data import ModelData, load_model_data
 from app.model.ml.team import TEAM_POSITIONS, team_training_table
 from app.model.ml.train import METHOD_VERSION, training_table
@@ -41,6 +39,7 @@ from app.scripts import backtest
 from app.scripts.evaluate_ml import FORMATS, paired_frames
 from app.scripts.report_shape import shape_report
 from app.services.grading import grade_finished
+from app.services.past_weeks import store_rows
 
 # The report's Question and "What we did about it" (ADR-094 report template).
 QUESTION = (
@@ -145,14 +144,8 @@ def render(v: dict[str, tuple[compare.ShipEvidence, compare.Verdict]], weeks: li
 
 async def backfill(ml: dict[str, pd.DataFrame], leagues: dict[str, dict[str, float]]) -> int:
     """Frozen 2.0.0 backtest rows for each league scoring and week with no frozen 2.0.0 rows."""
-    now = datetime.now(UTC)
     stored = 0
     async with get_sessionmaker()() as db:
-        ids = dict(
-            (await db.execute(select(Player.gsis_id, Player.id).where(Player.gsis_id.is_not(None))))
-            .tuples()
-            .all()
-        )
         for key, rules in leagues.items():
             have = set(
                 await db.scalars(
@@ -162,22 +155,10 @@ async def backfill(ml: dict[str, pd.DataFrame], leagues: dict[str, dict[str, flo
                     ).distinct()
                 )
             )  # fmt: skip
-            frame = ml[key][~ml[key]["week"].isin(have) & ml[key]["gsis_id"].isin(ids.keys())]
-            ranges = load_ranges(METHOD_VERSION).for_rules(rules)
-            rows = []
-            for r in frame.to_dict("records"):
-                p10, p50, p90 = apply_range(float(r["proj"]), str(r["position"]), ranges)
-                rows.append({"player_id": ids[r["gsis_id"]], "season": SEASON,
-                             "week": int(r["week"]), "scoring_key": key,
-                             "points": float(r["proj"]), "p10": p10, "p50": p50, "p90": p90,
-                             "factors": [], "model_version": METHOD_VERSION, "computed_at": now,
-                             "frozen": True, "p_play": float(r["p_play"]),
-                             "expected": float(r["expected"]), "source": "backtest"})  # fmt: skip
-            for i in range(0, len(rows), 1000):
-                await db.execute(insert(Projection).values(rows[i : i + 1000])
-                                 .on_conflict_do_nothing())  # fmt: skip
-            stored += len(rows)
-            print(f"{key[:12]}: {len(rows):,} rows, weeks {sorted(set(frame['week']))}",
+            frame = ml[key][~ml[key]["week"].isin(have)]
+            rows = await store_rows(db, frame, SEASON, key, rules)
+            stored += rows
+            print(f"{key[:12]}: {rows:,} rows, weeks {sorted(set(frame['week']))}",
                   file=sys.stderr)  # fmt: skip
         await db.commit()
         graded = await grade_finished(db, SEASON)

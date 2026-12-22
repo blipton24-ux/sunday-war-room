@@ -47,6 +47,20 @@ def test_player_stats_keep_regular_season_fantasy_players(monkeypatch: pytest.Mo
     assert out["receiving_yards"].to_list() == [88.0]
 
 
+def test_fullbacks_and_two_way_players_keep_their_offense(monkeypatch: pytest.MonkeyPatch) -> None:
+    """M-44: nflverse lists Travis Hunter at cornerback; in fantasy he is a receiver."""
+    df = fake.player_stats(
+        [
+            {"gsis_id": "00-FB", "position": "FB", "season": 2026, "week": 1, "team": "SF"},
+            {"gsis_id": "00-2W", "position": "CB", "season": 2026, "week": 1, "team": "JAX",
+             "targets": 4.0},
+            {"gsis_id": "00-CB", "position": "CB", "season": 2026, "week": 1, "team": "KC"},
+        ]
+    )  # fmt: skip
+    monkeypatch.setattr(nflreadpy, "load_player_stats", lambda seasons: df)
+    assert nflverse.load_player_stats([2026])["gsis_id"].to_list() == ["00-FB", "00-2W"]
+
+
 def test_schedule_kickoff_is_utc(monkeypatch: pytest.MonkeyPatch) -> None:
     df = fake.schedules(
         [{"game_id": "2026_01_KC_LAR", "season": 2026, "week": 1, "home_team": "LAR",

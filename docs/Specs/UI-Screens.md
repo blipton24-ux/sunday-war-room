@@ -29,7 +29,7 @@ A fantasy manager on a phone first: Sunday morning, during games, and midweek. D
 | Waivers | Who should I pick up, and who do I let go? | [Waivers](Waivers-Screen.md) | Merged |
 | Rankings | How good is he compared with everyone in my league? | [Rankings](Rankings-Screen.md) | Merged |
 | Player sheet | What do I need to know about this player? | [Player sheet](Player-Sheet.md) | Merged |
-| Accuracy | Can I trust these numbers? | [Accuracy](Accuracy-Screen.md) | Decided, not designed; the old screen is live |
+| Accuracy | Can I trust these numbers? | [Accuracy](Accuracy-Screen.md) | Built on `p6-accuracy`: four posters, lineup calls first (ADR-160) |
 | Trades | Is this trade good for me? | None yet; below | Old layout, deferred |
 | Settings | My leagues, platforms, theme and account | None yet; below | Old layout |
 | Sign in, Onboarding | Get in and connect a league | None yet; below | Old layout |
@@ -39,7 +39,7 @@ They already have the new colors, fonts and shell from step 1; their layouts dat
 
 **Trades (P2):** the league's trade rules in the title (this-season value only for dynasty and keeper leagues, trade deadline). "Ideas for you" with a slider for how much the other team may lose (0-3 points a week, default 1), each idea showing what I give and get and both teams' change a week, with "Open in the analyzer". The analyzer: pick any two teams and the players each gives; the result shows each team's change a week, best lineup before and after, and who has to be dropped ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)).
 
-**Accuracy (P1):** how projections are frozen and graded, then three numbers (typical miss, share inside the 80% range, lean high or low), then tables by position and by week, with backtest weeks labelled.
+**Accuracy (P6):** four posters: the lineup-call record, the best call, the projections against a simple guess (each player's average), and by position; past-season results before week 1 ([Accuracy screen](Accuracy-Screen.md)).
 
 **Settings:** connected platforms, leagues, theme (match my phone, light, dark), install, sign out, delete account; for the app's owner, a model preview switch that shows only while a model runs in shadow ([ADR-081](../Decisions/ADR-081-P4-Going-Live-In-Shadow-Mode.md)).
 
