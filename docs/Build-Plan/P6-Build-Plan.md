@@ -20,9 +20,10 @@ Rework the theme, the layout and every screen of No Huddle, phone-first, so the 
 | 5 | Waivers | Merged 2026-12-19 (PR #8, polish PR #9) |
 | 6 | Trades | Deferred by the owner until its features are clearer (2026-12-20) |
 | 7 | Rankings | Merged 2026-12-21 (PR #11) |
-| 8 | **Accuracy** | **Now:** built 2026-12-21 (ADR-155 to ADR-160), in review |
+| 8 | Accuracy | Merged 2026-12-22 (PR #15) |
 | 9 | Player sheet | Merged 2026-12-21 (PR #11) |
-| 10-12 | Settings, Sign in and Onboarding, Chat ready | Not started |
+| 10 | **Settings** | **Now:** built, reviewed and tested 2026-12-24 (ADR-161 to ADR-167); not shipped or merged |
+| 11-12 | Sign in and Onboarding, Chat ready | Not started |
 
 Built but not yet seen on a real phone or a live Sunday: V-50 to V-71 in [Verification Gaps](Verification-Gaps.md).
 
@@ -41,10 +42,10 @@ Each step is one loop run. A screen's step includes every button, its phone and 
   - **Polish after the first screens** (ADR-145, 2026-12-19, branch `p6-polish`): rank and value in the player sheet and on waiver rows, the chart's dashed line at his average, missed past weeks filled in on sync, a padded Matchup tap box, finished scores in Volt, Waivers opening on This Week with 3 rows per list and an Add button on every row, no league name under page titles, no middle dots anywhere (U-31), a one-line "You're set". Shipped 2026-12-19 as PR #9 (CI green, merged to `main`). Open: V-65, V-66
 - [ ] 6. **Trades** (ideas and the analyzer): deferred by the owner on 2026-12-20 until its features are clearer ([Open Questions](../Specs/Open-Questions.md) #14)
 - [x] 7. **Rankings**: shaped and decided 2026-12-20 on branch `p6-rankings` ([Rankings screen spec](../Specs/Rankings-Screen.md), ADR-146 to ADR-148): a reference list with no call card, opening on rest of season; owner filter (All, My team, Free agents); name search; rows open the player sheet. Designed (ADR-151, `mockups/p6-rankings-final.html`), built, reviewed and tested 2026-12-20 (137 E2E, 243 web unit). Tiers became 10-point value bands (ADR-152). Shipped 2026-12-21 as PR #11 (merged to `main`)
-- [ ] 8. **Accuracy**: shaped and decided 2026-12-21 on branch `p6-accuracy` ([Accuracy screen spec](../Specs/Accuracy-Screen.md), ADR-155 to ADR-159), designed as a wall of posters with the lineup calls first (ADR-160) and built the same day: the screen, the counting rules, past weeks filled in after a league connects, and the stats fix for fullbacks and two-way players (M-44). Saving the lineup calls shipped first (PR #12, merged). Next: review, test, ship. Backlog: U-02 and U-17 closed.
+- [x] 8. **Accuracy**: shaped and decided 2026-12-21 on branch `p6-accuracy` ([Accuracy screen spec](../Specs/Accuracy-Screen.md), ADR-155 to ADR-159), designed as a wall of posters with the lineup calls first (ADR-160) and built the same day: the screen, the counting rules, past weeks filled in after a league connects, and the stats fix for fullbacks and two-way players (M-44). Saving the lineup calls shipped first (PR #12, merged). Merged 2026-12-22 (PR #15). Backlog: U-02 and U-17 closed.
 - [x] 9. **Player sheet** (new): one sheet opened by tapping any player, over the current screen; built in step 3 with Lineup (ADR-127), added to the other screens here. Redesigned 2026-12-20, taken before Rankings (owner): [Player sheet spec](../Specs/Player-Sheet.md), ADR-150 (team-color card, season grid, Easy/Fair/Tough tiles, how much he plays; `mockups/p6-player-sheet-final.html`). Built 2026-12-20 (API `season` on the player endpoint; sheet redrawn; 805 API, 237 web unit, 131 E2E tests). Reviewed 2026-12-20 (his games found by id; unloaded weeks left out). Then one 18-week Season grid (ADR-152) and a live square (ADR-154). Shipped 2026-12-21 as PR #11 (merged to `main`). Open: V-67, V-68. Backlog: U-20
-- [ ] 10. **Settings** and the league menu. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
-- [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state)
+- [ ] 10. **Settings** and the league menu: shaped and decided 2026-12-24 ([Settings screen spec](../Specs/Settings-Screen.md), ADR-161 to ADR-164); designed the same day (ADR-165, amended by ADR-167; the phone's More sheet, ADR-166); built, reviewed and tested 2026-12-24 on branch `p6-settings` (870 API, 295 web unit and 156 browser tests passed, 1 skipped); not shipped or merged. Backlog: U-12 (the install card only; the prompt itself waits for push alerts in P8)
+- [ ] 11. **Sign in and Onboarding** (Sleeper, ESPN, the private-league cookie steps, the Reconnect ESPN state), and reaching Sign out and Delete account with no followed leagues (U-37)
 - [ ] 12. **Chat ready for P5**: Chat is hidden in P6 (four tabs); the tab bar is built so Chat joins as the fourth tab in P5
 
 The owner sets the order as each step ends; so far: 1 to 5, then the player sheet (9), Rankings (7), Accuracy (8).

@@ -23,7 +23,7 @@ All work follows [the loop](Process.md) ([ADR-094](Decisions/ADR-094-One-Loop-Pr
 - [The loop](Process.md): how every piece of work is planned, decided, built, reviewed, tested, shipped and learned, and which tool each step uses
 
 ## Sections
-- [Decisions](Decisions/INDEX.md): 148 ADRs (ADR-001 to ADR-159), one per choice, with options and trade-offs
+- [Decisions](Decisions/INDEX.md): 156 ADRs (ADR-001 to ADR-167), one per choice, with options and trade-offs
 - [Concepts](Concepts/INDEX.md): plain-language explainers for every technology used
 - [Specs](Specs/INDEX.md): vision, features, architecture, data model, API, projection model, design system, one spec per P6 screen, non-goals, open questions
 - [Build Plan](Build-Plan/INDEX.md): build plans P1-P4 and P6, [CI](Build-Plan/CI.md), [Verification Gaps](Build-Plan/Verification-Gaps.md), model reports; [phases outline](Build-Plan/P2-P8-Outline.md) (P2-P8); [Improvement Backlog](Build-Plan/Improvement-Backlog.md) of things to improve later

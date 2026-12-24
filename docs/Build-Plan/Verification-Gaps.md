@@ -89,6 +89,19 @@ The checks that need the least and prove the most, as of 2026-12-21:
 | V-72 | **Accuracy with saved calls**: "you made it" and "you skipped it" on calls saved before kickoff, and a week's strip while its calls are still to play. Seen only with made-up data in the browser and in tests. | Week 16 is the first week with saved calls | After week 16's games (2026-12-24 to 12-29) | The real app, by hand | Open |
 | V-73 | **Past weeks filled in for a league connected mid-season**, end to end through the worker. Checked by calling the fill-in directly on a copy of the real database (105 s, rows within 0.3 points of the old backfill). | Needs a new league connected to the running app | At release | Connect a second league, watch the "still filling in" line clear | Open |
 
+## Not yet seen working: Settings and the More sheet (ADR-165 to ADR-167, 2026-12-24)
+Built, reviewed and tested 2026-12-24 on branch `p6-settings`; not merged. These need a real device or real service.
+
+| ID | What isn't verified | Why not | How to test | Where | Status |
+|---|---|---|---|---|---|
+| V-74 | **The iPhone install steps on a real iPhone.** The sheet says tap Share in Safari, then Add to Home Screen; newer Safari may hide Share inside a menu. | Written for the mockup, not tried on a device | Follow the three steps on a current iPhone and an older one | By hand | Open |
+| V-75 | **The More sheet on a real phone:** swiping it closed, and the keyboard over the league search (the results and the box stay visible). | Mockup only, mouse and emulated sizes | On an iPhone and an Android phone, with more than 8 leagues | By hand | Open |
+| V-76 | **Settings and More on a real iPhone and Android phone:** safe areas, screen reader, the native team picker (swipe and keyboard are V-75). | Emulated sizes only | Use both screens with VoiceOver and TalkBack and pick a team | By hand, real phones | Open |
+| V-77 | **The real install prompt and installed state** in Chrome, Edge and on Android, from the redone app card. | No real install done | Click Install, finish it, reopen Settings and check for "App installed" | By hand | Open |
+| V-78 | **Disconnect, expiry and reconnect against real ESPN.** | Only a stand-in so far | On a real ESPN league: disconnect, reconnect, and let a sign-in expire | By hand | Open |
+| V-79 | **Model preview in the new layout with a real unshipped model.** | Seen with a made-up one | Open Settings while a model is in preview and switch it | By hand, owner | Open |
+| V-80 | **Refreshing and switching leagues during live games.** | No live games during Test | Refresh and switch leagues from More and Settings during games | By hand | Open |
+
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
