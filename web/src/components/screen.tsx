@@ -60,7 +60,10 @@ export function Gate<T>({
   const { league, week, setWeek, isLoading: leaguesLoading } = useLeague();
   if (leaguesLoading || (query.isLoading && !query.data))
     return <ScreenSkeleton />;
-  if (league && league.last_synced_at == null) {
+  // A paused league says so first: one paused before its first sync would otherwise read as
+  // syncing for good.
+  const paused = isApiError(query.error, "credentials_expired") || isApiError(query.error, "espn_disconnected");
+  if (!paused && league && league.last_synced_at == null) {
     return (
       <EmptyState icon={RefreshCw} title="Syncing your league">
         We&apos;re pulling {league.name} from {platformName(league.platform)}.
@@ -70,7 +73,7 @@ export function Gate<T>({
   }
   // A failed refresh with data already on screen keeps the data under a banner (ADR-099).
   const staleBanner =
-    query.error && query.data !== undefined && !isApiError(query.error, "credentials_expired") ? (
+    query.error && query.data !== undefined && !paused ? (
       <StaleBanner
         asOf={query.dataUpdatedAt ? new Date(query.dataUpdatedAt) : null}
         onRetry={() => void query.refetch()}
@@ -94,6 +97,22 @@ export function Gate<T>({
           Your ESPN sign-in for {league?.name ?? "this league"} expired. ESPN
           signs you out when you log out or change your password. Copy your two
           cookies again to pick up where you left off.
+        </EmptyState>
+      );
+    }
+    if (isApiError(query.error, "espn_disconnected")) {
+      return (
+        <EmptyState
+          icon={KeyRound}
+          title="ESPN is disconnected"
+          action={
+            <Link href={espnConnectPath()} className="rounded-md bg-brand px-4 py-3 font-extrabold text-on-brand">
+              Connect ESPN
+            </Link>
+          }
+        >
+          {league?.name ?? "This league"} is paused because you disconnected ESPN. Connect it again to pick up
+          where you left off.
         </EmptyState>
       );
     }

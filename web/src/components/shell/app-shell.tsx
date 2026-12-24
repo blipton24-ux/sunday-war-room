@@ -9,6 +9,7 @@ import { OfflineBanner } from "./offline-banner";
 import { PreviewBanner } from "./preview-banner";
 import { PullToRefresh } from "./pull-to-refresh";
 import { ReconnectBanner } from "./reconnect-banner";
+import { RefreshProvider } from "./refresh";
 
 /**
  * The app shell (ADR-112): on a phone, the score strip on top, the page, and four tabs at the
@@ -17,6 +18,7 @@ import { ReconnectBanner } from "./reconnect-banner";
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <LeagueProvider>
+      <RefreshProvider>
       <MatchupFocusProvider>
         <div className="lg:flex">
           <Sidebar />
@@ -35,6 +37,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <BottomNav />
         <PullToRefresh />
       </MatchupFocusProvider>
+      </RefreshProvider>
     </LeagueProvider>
   );
 }

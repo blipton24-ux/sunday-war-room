@@ -94,15 +94,45 @@ test.describe("phone layout", () => {
     await expect(page).toHaveURL(/\/matchup$/);
   });
 
-  test("More opens the other screens, the league switcher, refresh and sign out", async ({ page }) => {
+  test("a league row in Settings opens its sheet, and Close puts it away (ADR-162)", async ({ page }) => {
+    await page.goto("/settings");
+    await page.getByRole("main").getByRole("button", { name: /Fixture League/ }).tap();
+    const sheet = page.getByRole("dialog");
+    await expect(sheet.getByLabel("My team")).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Refresh league" })).toBeVisible();
+    await sheet.getByRole("button", { name: "Close" }).tap();
+    await expect(sheet).toHaveCount(0);
+  });
+
+  // ADR-166. One followed league here, so the card names it and there is no picker.
+  test("More opens a sheet with the league, refresh and the other screens, not sign out", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("button", { name: "More" }).tap();
-    await expect(page.getByRole("menuitem", { name: /Fixture League\s*synced/ })).toBeVisible(); // ADR-115
-    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy", "Settings", "Refresh league", "Sign out"]) {
-      await expect(page.getByRole("menuitem", { name })).toBeVisible();
+    const more = page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "More" });
+    await more.tap();
+    const sheet = page.getByRole("dialog", { name: "More" });
+    await expect(sheet.getByText("Fixture League")).toBeVisible();
+    await expect(sheet.getByText(/^Synced /)).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Refresh" })).toBeVisible();
+    for (const name of ["Rankings", "Waivers", "Trades", "Accuracy", "Settings", "Connect a league"]) {
+      const box = await size(page, name, "link", sheet);
+      expect(box.height, `${name} height`).toBeGreaterThanOrEqual(MIN_TOUCH);
     }
-    await page.getByRole("menuitem", { name: "Accuracy" }).tap();
+    await expect(sheet.getByRole("button", { name: "Sign out" })).toHaveCount(0); // ADR-163
+    // While More is open it is the only tab marked (the approved mockup).
+    const pill = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).locator(".pill");
+    await expect(pill).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    // The grab handle is also a Close button, for anyone without Escape or a swipe.
+    await sheet.getByRole("button", { name: "Close" }).tap();
+    await expect(sheet).toHaveCount(0);
+    await more.tap();
+    await shot(page, "phone-more");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(more).toBeFocused();
+    await more.tap();
+    await sheet.getByRole("link", { name: "Accuracy" }).tap();
     await expect(page).toHaveURL(/\/accuracy$/);
+    await expect(sheet).toHaveCount(0);
   });
 
   test("the top of the screen fits and every control is big enough to tap", async ({ page }) => {
@@ -141,6 +171,19 @@ test.describe("phone layout", () => {
     await expect(sheet).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(sheet).toHaveCount(0);
+  });
+
+  test("Tab stays inside the player sheet", async ({ page }) => {
+    await page.goto("/lineup");
+    await page.getByRole("button", { name: /Zay Flowers/ }).tap();
+    const sheet = page.getByRole("dialog", { name: /Zay Flowers/ });
+    await expect(sheet.getByRole("heading", { name: "Why" })).toBeVisible();
+    for (const key of ["Tab", "Shift+Tab"]) {
+      for (let i = 0; i < 6; i++) {
+        await page.keyboard.press(key);
+        expect(await sheet.evaluate((el) => el.contains(document.activeElement)), `${key} ${i + 1}`).toBe(true);
+      }
+    }
   });
 
   // Regression: ISSUE-001 — found by /qa on 2026-12-18. Only a 13px strip at the top of the sheet

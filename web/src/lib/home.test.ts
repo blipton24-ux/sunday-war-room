@@ -109,6 +109,9 @@ describe("otherLeagueLine", () => {
     expect(otherLeagueLine({ ...base, problem: "credentials_expired" })).toEqual({
       text: "reconnect ESPN", tone: "bad",
     });
+    expect(otherLeagueLine({ ...base, problem: "espn_disconnected" })).toEqual({
+      text: "ESPN disconnected", tone: "bad",
+    });
     expect(otherLeagueLine({ ...base, swaps: [{}, {}] as never })).toEqual({
       text: "2 swaps to make", tone: "warn",
     });

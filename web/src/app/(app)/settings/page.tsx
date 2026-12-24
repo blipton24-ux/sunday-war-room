@@ -1,314 +1,216 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+/**
+ * Settings (ADR-161, ADR-162): leagues and platform logins first, then appearance, the app and
+ * the account. A league or ESPN opens a panel: a sheet on a phone, the top of the right column on
+ * desktop.
+ */
+import { useCallback, useId, useState } from "react";
 
 import { InstallCard } from "@/components/install-card";
+import { useIsDesktop } from "@/components/player/player-sheet";
 import { TitleRow } from "@/components/screen";
-import { ConfirmDialog } from "@/components/ui/menu";
-import { Card, ScreenSkeleton, Section, SecondaryButton } from "@/components/ui/primitives";
+import { AccountCard } from "@/components/settings/account-card";
+import { ConnectionsCard, espnOpens } from "@/components/settings/connections-card";
+import { EspnPanel } from "@/components/settings/espn-panel";
+import { LeaguePanel } from "@/components/settings/league-panel";
+import { LeaguesCard } from "@/components/settings/leagues-card";
+import { DOCK, type PanelVariant } from "@/components/settings/panel";
+import { ListCard, LoadError, LoadingRows, Section } from "@/components/settings/parts";
+import { PreviewCard } from "@/components/settings/preview-card";
+import { ThemePicker } from "@/components/settings/theme-picker";
+import { useRefreshAction } from "@/components/shell/refresh";
+import { Skeleton } from "@/components/ui/primitives";
+import { BottomSheet } from "@/components/ui/sheet";
 import { useToast } from "@/components/ui/toast";
 import type { Schemas } from "@/lib/api/client";
-import {
-  useDeleteAccount,
-  useDisconnectEspn,
-  useLeagues,
-  useMe,
-  useSetMyTeam,
-  useSetPreview,
-  useTeams,
-  useUnfollowLeague,
-} from "@/lib/api/queries";
-import { authClient } from "@/lib/auth-client";
-import { cn } from "@/lib/cn";
-import { espnConnectPath } from "@/lib/espn";
-import { platformName, timeAgo } from "@/lib/format";
+import { useLeagues, useMe, useSetMyTeam } from "@/lib/api/queries";
+import { espnState, type EspnState, loadState, type Selection, shownSelection } from "@/lib/settings";
+import { useOnline } from "@/lib/use-online";
 
 export default function SettingsPage() {
   const me = useMe();
   const leagues = useLeagues();
-  const router = useRouter();
-  const deleteAccount = useDeleteAccount();
+  const online = useOnline();
+  const desktop = useIsDesktop();
   const toast = useToast();
+  const refresh = useRefreshAction();
+  const setTeam = useSetMyTeam();
+  const [selected, setSelected] = useState<Selection | null>(null);
+  const titleId = useId();
 
-  if (me.isLoading || leagues.isLoading) return <ScreenSkeleton />;
+  const meLoad = loadState(me);
+  const leaguesLoad = loadState(leagues);
+  const list = leagues.data ?? [];
+  const espn = espnState(me.data?.platforms ?? []);
+  const shown = shownSelection(
+    selected,
+    list.map((l) => l.id),
+    espnOpens(espn),
+  );
+  // A phone shows a panel only once a row is tapped; desktop always shows one.
+  const open = desktop ? shown : selected != null && selected === shown ? shown : null;
 
-  async function signOut() {
-    await authClient.signOut();
-    router.replace("/sign-in");
-    router.refresh();
+  const close = useCallback(() => setSelected(null), []);
+  function show(next: Selection) {
+    // An old "couldn't save" doesn't follow you to another panel; a save still under way stays.
+    if (!setTeam.isPending) setTeam.reset();
+    setSelected(next);
   }
+
+  async function saveTeam(leagueId: number, teamId: number) {
+    try {
+      await setTeam.mutateAsync({ leagueId, teamId });
+      toast("Team saved");
+    } catch {
+      // Always said here too: the panel, or this whole screen, may be gone by now.
+      toast("Couldn't save the team. Try again.");
+    }
+  }
+
+  const panel = (variant: PanelVariant, fallback?: React.ReactNode) => (
+    <SelectedPanel
+      variant={variant}
+      open={open}
+      leagues={list}
+      espn={espn}
+      online={online}
+      titleId={titleId}
+      setTeam={setTeam}
+      onSaveTeam={saveTeam}
+      refresh={refresh}
+      onClose={variant === "sheet" ? close : undefined}
+      fallback={fallback}
+    />
+  );
 
   return (
     <>
       <TitleRow title="Settings" />
-
-      <Section title="Account">
-        <Card className="flex flex-col gap-1">
-          <span className="font-semibold">{me.data?.name || me.data?.email}</span>
-          {me.data?.name && <span className="text-sm text-ink-lo">{me.data.email}</span>}
-        </Card>
-      </Section>
-
-      <Section title="Connected platforms">
-        <div className="flex flex-col gap-2">
-          <Card className="flex items-center justify-between gap-3">
-            <div>
-              <div className="font-semibold">Sleeper</div>
-              <div className="text-sm text-ink-lo">
-                {me.data?.sleeper_username ? `@${me.data.sleeper_username}` : "Not connected"}
-              </div>
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(380px,420px)] lg:items-start lg:gap-6 xl:gap-8">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Section title="Leagues">
+            {leaguesLoad === "ready" ? (
+              <LeaguesCard leagues={list} selected={shown} desktop={desktop} online={online} onOpen={show} />
+            ) : leaguesLoad === "loading" ? (
+              <LoadingRows label="Loading leagues" rows={3} />
+            ) : (
+              <ListCard>
+                <LoadError what="leagues" onRetry={() => void leagues.refetch()} />
+              </ListCard>
+            )}
+          </Section>
+          <Section title="Connections">
+            {meLoad === "ready" ? (
+              <ConnectionsCard
+                sleeper={me.data!.sleeper_username}
+                espn={espn}
+                selected={shown === "espn"}
+                desktop={desktop}
+                online={online}
+                onOpenEspn={() => show("espn")}
+              />
+            ) : meLoad === "loading" ? (
+              <LoadingRows label="Loading connections" rows={2} />
+            ) : (
+              <ListCard>
+                <LoadError what="connections" onRetry={() => void me.refetch()} />
+              </ListCard>
+            )}
+          </Section>
+          <Section title="Appearance">
+            <div className="flex flex-col gap-3">
+              <ThemePicker />
+              <InstallCard quiet={espn === "expired"} />
             </div>
-            <Link href="/onboarding?platform=sleeper" className="text-sm font-semibold text-accent">
-              {me.data?.sleeper_username ? "Add leagues" : "Connect"}
-            </Link>
-          </Card>
-          <EspnCard status={me.data?.platforms.find((p) => p.platform === "espn")?.status} />
+          </Section>
         </div>
-      </Section>
 
-      <Section title="Leagues">
-        <div className="flex flex-col gap-2">
-          {(leagues.data ?? []).map((l) => (
-            <LeagueSettings key={l.id} league={l} />
-          ))}
-        </div>
-      </Section>
-
-      {me.data?.is_owner && (
-        <Section title="Model preview">
-          {me.data.preview_version ? (
-            <PreviewSwitch on={me.data.preview_model} version={me.data.preview_version} />
-          ) : (
-            <Card className="text-sm text-ink-lo">
-              No model is in preview right now. The next one appears here while it runs in
-              shadow.
-            </Card>
+        {/* Stays in view beside a long list of leagues, and scrolls on its own (ADR-104). */}
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-[calc(var(--header-h,64px)+14px)] lg:max-h-[calc(100dvh-var(--header-h,64px)-28px)] lg:overflow-y-auto lg:p-px">
+          {desktop && (
+            <Section title={shown === "espn" ? "Connection" : "League"}>
+              <div role="region" aria-label="Selected" className={DOCK}>
+                {panel(
+                  "dock",
+                  leaguesLoad === "loading" ? (
+                    <Skeleton className="m-auto h-24 w-full bg-high" />
+                  ) : (
+                    <p className="m-auto text-sm text-ink-lo">
+                      {leaguesLoad === "failed" ? "Nothing to show yet." : "No leagues yet."}
+                    </p>
+                  ),
+                )}
+              </div>
+            </Section>
           )}
-        </Section>
-      )}
-
-      <Section title="App">
-        <InstallCard />
-      </Section>
-
-      <Section title="Theme">
-        <ThemePicker />
-      </Section>
-
-      <Section title="Session">
-        <div className="flex flex-col gap-2">
-          <SecondaryButton className="w-full" onClick={signOut}>
-            Sign out
-          </SecondaryButton>
-          <ConfirmDialog
-            title="Delete your account?"
-            description="This removes your account, your connected platforms (including any saved ESPN sign-in) and the leagues you follow from No Huddle. Your leagues on Sleeper and ESPN are not touched. This can't be undone."
-            confirmLabel="Delete account"
-            busy={deleteAccount.isPending}
-            onConfirm={() =>
-              deleteAccount.mutate(undefined, {
-                onSuccess: async () => {
-                  await authClient.signOut().catch(() => {});
-                  router.replace("/sign-in");
-                  router.refresh();
-                },
-                onError: () => toast("Couldn't delete the account. Try again."),
-              })
-            }
-            trigger={
-              <button className="min-h-11 rounded-md px-4 text-sm font-semibold text-bad hover:bg-bad/10">
-                Delete account
-              </button>
-            }
-          />
+          {me.data?.is_owner && me.data.preview_version && (
+            <Section title="Model preview">
+              <PreviewCard on={me.data.preview_model ?? false} version={me.data.preview_version} online={online} />
+            </Section>
+          )}
+          <Section title="Account">
+            <AccountCard me={me} online={online} />
+          </Section>
         </div>
-      </Section>
+      </div>
+
+      {!desktop && open != null && (
+        <BottomSheet
+          onClose={close}
+          labelledBy={titleId}
+          className="max-h-[88%] pb-[max(2rem,env(safe-area-inset-bottom))]"
+          trapFocus
+        >
+          {panel("sheet")}
+        </BottomSheet>
+      )}
     </>
   );
 }
 
-/** ESPN: connected (signed in with two cookies, kept encrypted), expired, or not connected. */
-function EspnCard({ status }: { status: string | undefined }) {
-  const disconnect = useDisconnectEspn();
-  const toast = useToast();
-  const connected = status != null;
-  const expired = status === "needs_reconnect";
+/** The league or ESPN panel for what's selected; `fallback` when there is nothing to show. */
+function SelectedPanel({
+  variant,
+  open,
+  leagues,
+  espn,
+  online,
+  titleId,
+  setTeam,
+  onSaveTeam,
+  refresh,
+  onClose,
+  fallback = null,
+}: {
+  variant: PanelVariant;
+  open: Selection | null;
+  leagues: readonly Schemas["LeagueOut"][];
+  espn: EspnState;
+  online: boolean;
+  titleId: string;
+  setTeam: ReturnType<typeof useSetMyTeam>;
+  onSaveTeam: (leagueId: number, teamId: number) => Promise<void>;
+  refresh: ReturnType<typeof useRefreshAction>;
+  onClose?: () => void;
+  fallback?: React.ReactNode;
+}) {
+  const shared = { variant, online, titleId, onClose };
+  if (open === "espn") return <EspnPanel state={espn} {...shared} />;
+  const league = leagues.find((l) => l.id === open);
+  if (!league) return fallback;
+  const saving = setTeam.variables?.leagueId === league.id;
   return (
-    <Card className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <div className="font-semibold">ESPN</div>
-          <div className={cn("text-sm", expired ? "text-warn" : "text-ink-lo")}>
-            {!connected
-              ? "Not connected"
-              : expired
-                ? "Sign-in expired: reconnect to resume your private leagues"
-                : "Connected"}
-          </div>
-        </div>
-        <Link
-          href={connected ? espnConnectPath() : "/onboarding?platform=espn"}
-          className="text-sm font-semibold text-accent"
-        >
-          {!connected ? "Connect" : expired ? "Reconnect" : "Update cookies"}
-        </Link>
-      </div>
-      {connected && (
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <Link href="/onboarding?platform=espn" className="font-semibold text-accent">
-            Add leagues
-          </Link>
-          <ConfirmDialog
-            title="Disconnect ESPN?"
-            description="This deletes the ESPN sign-in values we saved. Public leagues keep updating. Private leagues you follow pause until you reconnect. Nothing on ESPN is changed."
-            confirmLabel="Disconnect"
-            busy={disconnect.isPending}
-            onConfirm={() =>
-              disconnect.mutate(undefined, {
-                onSuccess: () => toast("ESPN disconnected"),
-                onError: () => toast("Couldn't disconnect. Try again."),
-              })
-            }
-            trigger={
-              <button className="shrink-0 text-xs font-semibold text-ink-lo hover:text-bad">
-                Disconnect
-              </button>
-            }
-          />
-        </div>
-      )}
-    </Card>
-  );
-}
-
-function LeagueSettings({ league }: { league: Schemas["LeagueOut"] }) {
-  const teams = useTeams(league.id);
-  const setTeam = useSetMyTeam();
-  const unfollow = useUnfollowLeague();
-  const toast = useToast();
-  const router = useRouter();
-
-  async function confirmUnfollow() {
-    // Awaited here, not passed to mutate(): this row disappears when the list refreshes, and a
-    // callback attached to a component that has gone is never called.
-    try {
-      await unfollow.mutateAsync(league.id);
-      toast("League removed");
-      router.refresh(); // the signed-in layout sends you to connect a league if none are left
-    } catch {
-      toast("Couldn't remove the league. Try again.");
-    }
-  }
-  return (
-    <Card>
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="truncate font-semibold">{league.name}</div>
-          <div className="text-xs text-ink-lo">
-            {platformName(league.platform)}, {league.season}, synced {timeAgo(league.last_synced_at)}
-          </div>
-          {league.needs_reconnect && (
-            <Link href={espnConnectPath()} className="text-xs font-semibold text-warn underline">
-              Sign-in expired: reconnect ESPN
-            </Link>
-          )}
-        </div>
-        <ConfirmDialog
-          title={`Unfollow ${league.name}?`}
-          description="It disappears from your war room. You can follow it again from Add leagues."
-          confirmLabel="Unfollow"
-          busy={unfollow.isPending}
-          onConfirm={confirmUnfollow}
-          trigger={<button className="shrink-0 text-xs font-semibold text-ink-lo hover:text-bad">Unfollow</button>}
-        />
-      </div>
-      <label className="mt-3 block text-xs font-semibold text-sea" htmlFor={`team-${league.id}`}>
-        My team
-      </label>
-      <select
-        id={`team-${league.id}`}
-        value={league.my_team_id ?? ""}
-        disabled={!teams.data || setTeam.isPending}
-        onChange={(e) =>
-          setTeam.mutate(
-            { leagueId: league.id, teamId: Number(e.target.value) },
-            { onSuccess: () => toast("Team saved") },
-          )
-        }
-        className="mt-1 min-h-11 w-full rounded-md border border-line bg-raised px-3 text-sm"
-      >
-        <option value="" disabled>
-          {teams.data ? "Choose your team" : "Loading teams…"}
-        </option>
-        {teams.data?.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.name}
-            {t.owner_name ? ` (${t.owner_name})` : ""}
-          </option>
-        ))}
-      </select>
-    </Card>
-  );
-}
-
-function ThemePicker() {
-  const { theme, setTheme } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
-  const options = [
-    ["system", "Match my phone"],
-    ["light", "Light"],
-    ["dark", "Dark"],
-  ] as const;
-  return (
-    <div className="inline-flex gap-1 rounded-full bg-raised p-1" role="radiogroup" aria-label="Theme">
-      {options.map(([value, label]) => (
-        <button
-          key={value}
-          role="radio"
-          aria-checked={mounted && theme === value}
-          onClick={() => setTheme(value)}
-          className={cn(
-            "min-h-10 rounded-full px-3.5 text-sm font-semibold text-ink-lo",
-            mounted && theme === value && "bg-brand text-on-brand",
-          )}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-
-/** Owner only (ADR-081): his Matchup, Lineup and player screens show the unshipped model. */
-function PreviewSwitch({ on, version }: { on: boolean; version: string }) {
-  const setPreview = useSetPreview();
-  return (
-    <Card className="flex items-center gap-3">
-      <span className="min-w-0 flex-1 text-sm">
-        <span className="block font-semibold">Show model {version} on my screens</span>
-        <span className="text-ink-lo">
-          Only you see it. Matchup, Lineup and player details; Waivers and Trades stay on the
-          shipped model.
-        </span>
-      </span>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        aria-label="Model preview"
-        disabled={setPreview.isPending}
-        onClick={() => setPreview.mutate(!on)}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-sea" : "bg-high"}`}
-      >
-        <span
-          className={`absolute top-1 size-5 rounded-full bg-raised transition-all ${on ? "left-6" : "left-1"}`}
-        />
-      </button>
-    </Card>
+    <LeaguePanel
+      key={league.id}
+      league={league}
+      {...shared}
+      savingTeamId={saving && setTeam.isPending ? setTeam.variables!.teamId : null}
+      saveFailed={saving && setTeam.isError}
+      onSaveTeam={(teamId) => void onSaveTeam(league.id, teamId)}
+      refreshing={refresh.refreshingId === league.id}
+      refreshBusy={refresh.busy}
+      onRefresh={() => refresh.refreshLeague(league.id)}
+    />
   );
 }

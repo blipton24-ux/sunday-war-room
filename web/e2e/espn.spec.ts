@@ -135,8 +135,8 @@ test("when ESPN refuses a user's cookies the app asks them to reconnect, and rec
   await expect(page.getByRole("heading", { name: "Reconnect ESPN" })).toBeVisible(); // not someone else's data
 
   await page.goto("/settings");
-  await expect(page.getByText(/Sign-in expired: reconnect to resume/)).toBeVisible();
-  await expect(page.getByText(/Sign-in expired: reconnect ESPN/)).toBeVisible(); // on the league itself
+  await expect(page.getByRole("button", { name: /^ESPN\s*Sign-in expired/ })).toBeVisible();
+  await expect(page.getByRole("main").getByText("ESPN sign-in expired", { exact: true })).toBeVisible(); // on the league
 
   await page.getByRole("link", { name: "Reconnect", exact: true }).first().click();
   await expect(page).toHaveURL(/onboarding\?platform=espn&cookies=1/);
@@ -154,16 +154,24 @@ test("disconnecting ESPN deletes the saved cookies and keeps your leagues", asyn
   await connectPrivateLeague(page);
 
   await page.goto("/settings");
-  await expect(page.getByText("Connected", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: /^ESPN\s*Connected/ }).click();
   await page.getByRole("button", { name: "Disconnect" }).click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog.getByText("Disconnect ESPN?")).toBeVisible();
   await dialog.getByRole("button", { name: "Disconnect" }).click();
   await expect(page.getByRole("status").filter({ hasText: "ESPN disconnected" })).toBeVisible();
+  // ADR-164: on purpose, so it says Disconnected and offers Connect, with no expired banner.
+  await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Connect ESPN" }).first()).toBeVisible();
+  await expect(page.getByText(/sign-in expired/i)).toHaveCount(0);
 
   const account = await espnAccount(email);
   expect(account?.credentials_encrypted).toBeNull(); // the saved values are gone
   const leagues = await (await page.request.get("/api/v1/leagues")).json();
   expect(leagues).toHaveLength(1); // still followed; it asks to reconnect
   expect(leagues[0].needs_reconnect).toBe(true);
+  expect(leagues[0].disconnected).toBe(true);
+
+  await page.goto("/lineup");
+  await expect(page.getByRole("heading", { name: "ESPN is disconnected" })).toBeVisible();
 });
