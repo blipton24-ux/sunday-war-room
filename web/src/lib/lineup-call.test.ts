@@ -133,7 +133,7 @@ describe("rowTags", () => {
 describe("platformLink", () => {
   const league = (platform: string): Schemas["LeagueOut"] => ({
     id: 1, platform, external_id: "998877", season: 2026, name: "Fixture League", avatar_url: null,
-    current_week: 14, my_team_id: 7, last_synced_at: null, sync_status: null, needs_reconnect: false,
+    current_week: 14, my_team_id: 7, last_synced_at: null, sync_status: null, needs_reconnect: false, disconnected: false,
   }); // prettier-ignore
 
   it("opens the user's team on Sleeper", () => {

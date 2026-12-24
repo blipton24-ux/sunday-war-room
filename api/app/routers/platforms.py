@@ -10,7 +10,7 @@ from app.errors import ApiError, error_responses
 from app.jobs.tracking import create_run
 from app.queue import Queue, get_queue
 from app.schemas import EspnCredentialsIn, EspnProbeIn, JobAccepted, SleeperConnectIn
-from app.services.credentials import NEEDS_RECONNECT, save_espn_credentials
+from app.services.credentials import DISCONNECTED, save_espn_credentials
 
 router = APIRouter(prefix="/api/v1/platforms", tags=["platforms"], responses=error_responses())
 QueueDep = Annotated[Queue, Depends(get_queue)]
@@ -81,13 +81,14 @@ async def connect_espn(
 async def disconnect_espn(user: CurrentUser, db: DB) -> Response:
     """Forget the user's stored ESPN cookies.
 
-    Leagues followed with those cookies stay followed but ask to reconnect; an account no league
-    uses is removed outright.
+    Leagues followed with those cookies stay followed but pause as disconnected (ADR-164); an
+    account no league uses is removed outright.
     """
+    # Locked so a follow under way commits its membership before the leagues are counted.
     account = await db.scalar(
-        select(PlatformAccount).where(
-            PlatformAccount.user_id == user.id, PlatformAccount.platform == "espn"
-        )
+        select(PlatformAccount)
+        .where(PlatformAccount.user_id == user.id, PlatformAccount.platform == "espn")
+        .with_for_update()
     )
     if account is not None:
         in_use = await db.scalar(
@@ -97,7 +98,7 @@ async def disconnect_espn(user: CurrentUser, db: DB) -> Response:
         )
         if in_use:
             account.credentials_encrypted = None
-            account.status = NEEDS_RECONNECT
+            account.status = DISCONNECTED
         else:
             await db.delete(account)
         await db.commit()

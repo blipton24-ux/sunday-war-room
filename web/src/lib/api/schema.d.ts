@@ -137,8 +137,8 @@ export interface paths {
          * Disconnect Espn
          * @description Forget the user's stored ESPN cookies.
          *
-         *     Leagues followed with those cookies stay followed but ask to reconnect; an account no league
-         *     uses is removed outright.
+         *     Leagues followed with those cookies stay followed but pause as disconnected (ADR-164); an
+         *     account no league uses is removed outright.
          */
         delete: operations["disconnect_espn"];
         options?: never;
@@ -818,6 +818,11 @@ export interface components {
              * @default false
              */
             needs_reconnect: boolean;
+            /**
+             * Disconnected
+             * @default false
+             */
+            disconnected: boolean;
         };
         /** LineupOut */
         LineupOut: {

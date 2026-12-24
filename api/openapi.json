@@ -475,7 +475,7 @@
           "platforms"
         ],
         "summary": "Disconnect Espn",
-        "description": "Forget the user's stored ESPN cookies.\n\nLeagues followed with those cookies stay followed but ask to reconnect; an account no league\nuses is removed outright.",
+        "description": "Forget the user's stored ESPN cookies.\n\nLeagues followed with those cookies stay followed but pause as disconnected (ADR-164); an\naccount no league uses is removed outright.",
         "operationId": "disconnect_espn",
         "responses": {
           "204": {
@@ -3119,6 +3119,11 @@
           "needs_reconnect": {
             "type": "boolean",
             "title": "Needs Reconnect",
+            "default": false
+          },
+          "disconnected": {
+            "type": "boolean",
+            "title": "Disconnected",
             "default": false
           }
         },

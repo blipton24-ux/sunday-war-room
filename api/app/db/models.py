@@ -122,7 +122,8 @@ class PlatformAccount(Base):
     # ESPN cookies / Yahoo tokens, encrypted by app/crypto.py (ADR-052). Never returned by the
     # API, logged, or passed as a job argument; Sleeper needs none.
     credentials_encrypted: Mapped[str | None] = mapped_column(Text)
-    # ok / pending (just saved, not yet checked) / needs_reconnect (the platform refused them).
+    # ok / pending (just saved, not yet checked) / needs_reconnect (the platform refused them) /
+    # disconnected (the user removed them, ADR-164).
     status: Mapped[str] = mapped_column(String(20), server_default="ok", default="ok")
     credentials_checked_at: Mapped[datetime | None] = mapped_column(TZ)
     created_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())

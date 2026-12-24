@@ -31,7 +31,8 @@ class PlatformOut(Schema):
 
     platform: str  # sleeper / espn / yahoo
     display_name: str | None
-    # ok / pending (just saved, not yet checked) / needs_reconnect (the platform refused them)
+    # ok / pending (just saved, not yet checked) / needs_reconnect (the platform refused them) /
+    # disconnected (the user removed them)
     status: str
 
 
@@ -104,8 +105,10 @@ class LeagueOut(Schema):
     my_team_id: int | None
     last_synced_at: datetime | None
     sync_status: str | None  # status of the newest sync run
-    # True when this user's own platform cookies were refused: reconnect to see the league.
+    # True when this user's own platform login can't be used: reconnect to see the league.
     needs_reconnect: bool = False
+    # True when that is because the user disconnected on purpose, not an expiry (ADR-164).
+    disconnected: bool = False
 
 
 class FollowLeagueOut(Schema):
@@ -575,7 +578,8 @@ class HomeLeague(Schema):
     league_id: int
     name: str
     week: int | None
-    # Why the league shows nothing: credentials_expired, not_synced or team_not_chosen.
+    # Why the league shows nothing: credentials_expired, espn_disconnected, not_synced or
+    # team_not_chosen.
     problem: str | None = None
     problem_detail: str | None = None  # the readable message for `problem`
     gauges: HomeGauges | None = None

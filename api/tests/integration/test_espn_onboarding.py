@@ -9,19 +9,20 @@ test_league_endpoints.py.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
 import pytest
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.base import AuthRequired, CredentialsInvalid, NotFoundOnPlatform
 from app.adapters.espn import EspnCredentials, EspnHttp, adapter_factory
 from app.crypto import get_cipher
-from app.db.models import League, LeagueMembership, NflGame, PlatformAccount, SyncRun, Team
+from app.db.models import League, LeagueMembership, NflGame, PlatformAccount, SyncRun, Team, User
 from app.jobs.league_jobs import (
     connect_espn,
     probe_espn,
@@ -30,6 +31,7 @@ from app.jobs.league_jobs import (
 )
 from app.main import app
 from app.queue import get_queue
+from app.services.credentials import espn_candidates
 from app.services.live import live_update
 from tests import espn_fixtures as fx
 from tests.conftest import auth_headers, make_user
@@ -344,6 +346,7 @@ async def test_one_members_expired_cookies_pause_only_their_own_view(
     ana_leagues = (await client.get("/api/v1/leagues", headers=ana_h)).json()
     bob_leagues = (await client.get("/api/v1/leagues", headers=bob_h)).json()
     assert ana_leagues[0]["needs_reconnect"] is True and bob_leagues[0]["needs_reconnect"] is False
+    assert ana_leagues[0]["disconnected"] is False  # refused, not disconnected on purpose
 
     # Ana is asked to reconnect; she is never served data fetched with Bob's login.
     resp = await client.get(f"/api/v1/leagues/{league_id}/lineup", headers=ana_h)
@@ -425,9 +428,132 @@ async def test_disconnect_keeps_followed_leagues_but_wipes_the_cookies(
     db.expire_all()
     account = await db.scalar(select(PlatformAccount))
     assert account is not None
-    assert account.credentials_encrypted is None and account.status == "needs_reconnect"
+    assert account.credentials_encrypted is None and account.status == "disconnected"
     league = (await client.get("/api/v1/leagues", headers=h)).json()[0]
-    assert league["needs_reconnect"] is True
+    assert league["needs_reconnect"] is True and league["disconnected"] is True
+    me = (await client.get("/api/v1/me", headers=h)).json()
+    assert me["platforms"][0]["status"] == "disconnected"
+
+
+async def disconnect(client: httpx.AsyncClient, user_id: int) -> None:
+    resp = await client.delete("/api/v1/platforms/espn", headers=auth_headers(user_id))
+    assert resp.status_code == 204
+
+
+async def statuses(db: AsyncSession) -> dict[int, str]:
+    db.expire_all()
+    return {a.user_id: a.status for a in await db.scalars(select(PlatformAccount))}
+
+
+async def test_a_disconnected_league_says_so_until_espn_is_connected_again(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    ana, bob, league = await two_followers(client, db, queue, espn_ctx)
+    ana_id, bob_id, league_id = ana.id, bob.id, league.id
+    ana_h, bob_h = auth_headers(ana_id), auth_headers(bob_id)
+    await disconnect(client, ana_id)
+
+    message = "ESPN is disconnected. Connect it to see this league."
+    resp = await client.get(f"/api/v1/leagues/{league_id}/lineup", headers=ana_h)
+    assert resp.status_code == 409
+    assert resp.json() == {"code": "espn_disconnected", "detail": message}
+    home = (await client.get("/api/v1/home", headers=ana_h)).json()["leagues"][0]
+    assert (home["problem"], home["problem_detail"]) == ("espn_disconnected", message)
+
+    # Bob follows the same league with his own login: nothing changes for him
+    resp = await client.get(f"/api/v1/leagues/{league_id}/lineup", headers=bob_h)
+    assert resp.json().get("code") not in ("espn_disconnected", "credentials_expired")
+    bob_league = (await client.get("/api/v1/leagues", headers=bob_h)).json()[0]
+    assert bob_league["needs_reconnect"] is False and bob_league["disconnected"] is False
+
+    await connect_with_cookies(client, queue, espn_ctx, ana_h)
+    ana_league = (await client.get("/api/v1/leagues", headers=ana_h)).json()[0]
+    assert ana_league["needs_reconnect"] is False and ana_league["disconnected"] is False
+    assert await statuses(db) == {ana_id: "ok", bob_id: "ok"}
+
+
+async def test_jobs_leave_a_disconnected_account_alone(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    queue: FakeQueue,
+    espn_ctx: dict[str, Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.jobs import league_jobs
+    from app.jobs.league_jobs import live_update_job
+    from app.jobs.tracking import create_run
+
+    ana, bob, league = await two_followers(client, db, queue, espn_ctx)
+    ana_id, bob_id, league_id = ana.id, bob.id, league.id
+    await disconnect(client, ana_id)
+    await disconnect(client, bob_id)
+    kickoff = datetime.now(UTC) - timedelta(hours=1)
+    db.add(NflGame(game_id="g9", season=2026, week=9, home="KC", away="DEN", kickoff_at=kickoff))
+    await db.commit()
+
+    async def no_scoreboard(season: int, week: int) -> list[Any]:
+        return []
+
+    monkeypatch.setattr(league_jobs, "fetch_week", no_scoreboard)
+
+    espn_ctx["redis"] = FakeQueue()
+    assert await sync_all_leagues(espn_ctx) == 0
+    assert (await live_update_job(espn_ctx))["leagues"] == 0
+    run = await create_run(db, "sync_league", league_id=league_id)
+    with pytest.raises(CredentialsInvalid):
+        await sync_league_job(espn_ctx, run.id, league_id)
+    assert await statuses(db) == {ana_id: "disconnected", bob_id: "disconnected"}
+
+
+async def test_a_queued_connect_job_does_nothing_after_a_disconnect(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    user = await make_user(db, "ana@example.com")
+    user_id = user.id
+    h = auth_headers(user_id)
+    await connect_with_cookies(client, queue, espn_ctx, h)
+    await follow(client, h, fx.PRIVATE_LEAGUE)
+    resp = await client.post("/api/v1/platforms/espn/credentials", json=COOKIES, headers=h)
+    await disconnect(client, user_id)
+
+    with pytest.raises(LookupError, match="disconnected"):
+        await run_last(queue, espn_ctx)
+    assert (await job(client, h, resp.json()["job_id"]))["status"] == "failed"
+    assert await statuses(db) == {user_id: "disconnected"}
+
+
+@pytest.mark.parametrize("refused", [False, True])
+async def test_a_read_already_under_way_does_not_undo_a_disconnect(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    queue: FakeQueue,
+    espn_ctx: dict[str, Any],
+    refused: bool,
+) -> None:
+    from app.jobs.league_jobs import read_league
+
+    user = await make_user(db, "ana@example.com")
+    user_id = user.id
+    h = auth_headers(user_id)
+    await connect_with_cookies(client, queue, espn_ctx, h)
+    await follow(client, h, fx.PRIVATE_LEAGUE)
+    await db.execute(update(PlatformAccount).values(status="pending"))  # success would mark "ok"
+    await db.commit()
+
+    async def disconnect_midway(_: Any) -> None:
+        await disconnect(client, user_id)
+        if refused:
+            raise CredentialsInvalid("refused")
+
+    async with espn_ctx["sessionmaker"]() as job_db:
+        league = await job_db.scalar(select(League))
+        assert league is not None
+        if refused:
+            with pytest.raises(CredentialsInvalid):
+                await read_league(espn_ctx, job_db, league, disconnect_midway)
+        else:
+            await read_league(espn_ctx, job_db, league, disconnect_midway)
+    assert await statuses(db) == {user_id: "disconnected"}
 
 
 async def test_a_job_for_someone_elses_account_is_refused(
@@ -539,3 +665,153 @@ async def test_the_live_tick_reports_refused_credentials_and_carries_on(
     )
     assert told == [league_id] and result["leagues"] == 0
     assert await db.scalar(select(Team.id)) is None  # nothing half-written
+
+
+# --------------------------------------------------- a follow needs the login it was offered with
+async def memberships(db: AsyncSession) -> list[int | None]:
+    """Each membership's platform account (None reads the league as public)."""
+    db.expire_all()
+    return [m.platform_account_id for m in await db.scalars(select(LeagueMembership))]
+
+
+@pytest.mark.parametrize("in_use", [False, True])
+async def test_a_cookie_offer_cannot_be_followed_once_espn_is_disconnected(
+    client: httpx.AsyncClient,
+    db: AsyncSession,
+    queue: FakeQueue,
+    espn_ctx: dict[str, Any],
+    in_use: bool,
+) -> None:
+    """Without its login the follow would read as public, on a league-mate's cookies (ADR-051)."""
+    user = await make_user(db, "ana@example.com")
+    user_id = user.id
+    h = auth_headers(user_id)
+    await connect_with_cookies(client, queue, espn_ctx, h)
+    if in_use:  # the account is kept, marked disconnected; otherwise it is deleted
+        assert (await follow(client, h, fx.PRIVATE_LEAGUE)).status_code == 202
+    await disconnect(client, user_id)
+    before = await memberships(db)
+
+    resp = await follow(client, h, fx.PRIVATE_LEAGUE)
+
+    assert resp.status_code == 409
+    assert resp.json() == {
+        "code": "espn_disconnected",
+        "detail": "ESPN is disconnected. Connect it again to follow this league.",
+    }
+    assert await memberships(db) == before
+
+
+async def test_a_follow_waits_for_a_disconnect_under_way_and_is_refused(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    user = await make_user(db, "ana@example.com")
+    h = auth_headers(user.id)
+    await connect_with_cookies(client, queue, espn_ctx, h)
+
+    async with espn_ctx["sessionmaker"]() as other:  # a disconnect that has not committed yet
+        account = await other.scalar(select(PlatformAccount).with_for_update())
+        await other.delete(account)
+        await other.flush()
+        request = asyncio.create_task(follow(client, h, fx.PRIVATE_LEAGUE))
+        await asyncio.sleep(0.5)
+        assert not request.done()
+        await other.commit()
+    resp = await request
+
+    assert resp.status_code == 409
+    assert await memberships(db) == []
+
+
+async def test_a_disconnect_waits_for_a_follow_under_way_and_keeps_its_account(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    user = await make_user(db, "ana@example.com")
+    user_id = user.id
+    await connect_with_cookies(client, queue, espn_ctx, auth_headers(user_id))
+    league = League(platform="espn", external_id=fx.PRIVATE_LEAGUE, season=2026, name="Private")
+    db.add(league)
+    await db.commit()
+    league_id = league.id
+
+    async with espn_ctx["sessionmaker"]() as other:  # a follow that has not committed yet
+        account = await other.scalar(select(PlatformAccount).with_for_update())
+        account_id = account.id
+        other.add(
+            LeagueMembership(user_id=user_id, league_id=league_id, platform_account_id=account_id)
+        )
+        await other.flush()
+        request = asyncio.create_task(disconnect(client, user_id))
+        await asyncio.sleep(0.5)
+        assert not request.done()
+        await other.commit()
+    await request
+
+    assert await memberships(db) == [account_id]
+    assert await statuses(db) == {user_id: "disconnected"}
+
+
+async def test_a_disconnected_account_is_never_a_candidate_even_with_cookies_stored(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    ana, bob, _league = await two_followers(client, db, queue, espn_ctx)
+    bob_id = bob.id
+    await db.execute(
+        update(PlatformAccount)
+        .where(PlatformAccount.user_id == ana.id)
+        .values(status="disconnected")
+    )
+    await db.commit()
+    db.expire_all()
+
+    fresh = await db.scalar(select(League))
+    assert fresh is not None
+    candidates = await espn_candidates(db, fresh)
+
+    assert [c.account.user_id for c in candidates if c.account] == [bob_id]
+
+
+async def test_deleting_the_account_while_a_follow_is_saving_does_not_deadlock(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    user = await make_user(db, "ana@example.com")
+    user_id = user.id
+    h = auth_headers(user_id)
+    await connect_with_cookies(client, queue, espn_ctx, h)
+
+    async with espn_ctx["sessionmaker"]() as other:  # a delete: the user row first, then cascades
+        await other.scalar(select(User.id).where(User.id == user_id).with_for_update())
+        request = asyncio.create_task(follow(client, h, fx.PRIVATE_LEAGUE))
+        await asyncio.sleep(0.5)
+        assert not request.done()
+        await other.execute(delete(User).where(User.id == user_id))
+        await other.commit()
+    resp = await request
+
+    assert resp.status_code == 409
+    assert await memberships(db) == []
+
+
+async def test_reconnecting_during_a_disconnect_does_not_leave_it_disconnected_with_cookies(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    user = await make_user(db, "ana@example.com")
+    user_id = user.id
+    h = auth_headers(user_id)
+    await connect_with_cookies(client, queue, espn_ctx, h)
+    await db.execute(update(PlatformAccount).values(status="pending"))  # what a save also sets
+    await db.commit()
+
+    async with espn_ctx["sessionmaker"]() as other:  # a disconnect that has not committed yet
+        await other.execute(
+            update(PlatformAccount).values(credentials_encrypted=None, status="disconnected")
+        )
+        request = asyncio.create_task(
+            client.post("/api/v1/platforms/espn/credentials", json=COOKIES, headers=h)
+        )
+        await asyncio.sleep(0.5)
+        assert not request.done()
+        await other.commit()
+
+    assert (await request).status_code == 202
+    assert await statuses(db) == {user_id: "pending"}

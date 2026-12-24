@@ -157,6 +157,8 @@ async def connect_espn(ctx: Ctx, run_id: int, user_id: int, account_id: int) -> 
         account = await db.get(PlatformAccount, account_id)
         if account is None or account.user_id != user_id or account.platform != "espn":
             raise LookupError(f"ESPN account {account_id} not found")
+        if account.credentials_encrypted is None:  # disconnected while this job waited
+            raise LookupError(f"ESPN account {account_id} is disconnected")
         season, _ = season_week(await source.fetch_state())
         adapter = espn_for(ctx, EspnAccess(season, decrypt_espn(account)))
         try:
