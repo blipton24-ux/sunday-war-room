@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle Settings, three looks (P6 step 10)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ---------- tokens (DESIGN.md) ---------- */
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#A15C00;--press:#E7EAE2;--on-bad:#FFFFFF;color-scheme:light}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--press:#2E332B;--on-bad:#12140F;color-scheme:dark}
+:root{--out:cubic-bezier(0.16,1,0.3,1);--pop:0 8px 24px rgba(0,0,0,.18);
+  --t-title:800 1.5rem/1.15 "Schibsted Grotesk",sans-serif;--t-h:800 1.1rem/1.2 "Schibsted Grotesk",sans-serif;
+  --t-name:700 1rem/1.25 "Source Sans 3",sans-serif;--t-body:400 1rem/1.45 "Source Sans 3",sans-serif;
+  --t-sec:400 .84rem/1.35 "Source Sans 3",sans-serif;--t-label:700 .84rem/1.2 "Source Sans 3",sans-serif;--t-btn:700 .92rem/1.2 "Source Sans 3",sans-serif;--t-tag:800 .7rem/1 "Schibsted Grotesk",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+button,select{font-family:inherit;color:inherit}
+body{font-family:"Source Sans 3",sans-serif;background:#d4d7cf;color:var(--text);padding-bottom:80px;overflow-x:hidden}
+html[data-theme=dark] body{background:#050605}
+:is(button,select,[tabindex]):focus-visible{outline:2px solid var(--text);outline-offset:2px}
+/* ---------- mockup page chrome ---------- */
+.top{position:sticky;top:0;z-index:60;background:#0b0c0a;color:#EEF1EA;padding:10px 24px;display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+.top h1{font:800 1.05rem "Schibsted Grotesk";margin-right:auto}
+.top label{display:flex;align-items:center;gap:8px;font:700 .84rem "Source Sans 3";color:#c9cdc4}
+.top select{height:44px;border-radius:6px;background:#1d201b;color:#EEF1EA;border:1px solid #444a3f;padding:0 10px;font:600 .9rem "Source Sans 3";max-width:240px}
+.mseg{display:flex;background:#1d201b;border-radius:8px;padding:2px}
+.mseg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:0 14px;border-radius:6px;cursor:pointer;min-height:44px}
+.mseg button[aria-pressed=true]{background:#C8F031;color:#12140F}
+.top :focus-visible{outline-color:#C8F031}
+.intro{padding:20px 24px 0;max-width:980px;font:var(--t-body);color:#2f342c}
+html[data-theme=dark] .intro,html[data-theme=dark] .cap p,html[data-theme=dark] .cap h3,html[data-theme=dark] h2.grp{color:#c9cec4}
+h2.grp{font:800 1.25rem "Schibsted Grotesk";padding:28px 24px 14px;color:#12140F}
+.row{display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start;justify-content:center;padding:0 24px}
+.ver{width:390px;max-width:100%}
+.cap h3{font:800 1rem "Schibsted Grotesk";color:#12140F;margin-bottom:4px}
+.cap p{font:var(--t-sec);color:#3a3f36;margin-bottom:18px}
+.ver .cap{min-height:96px}
+.desks{display:flex;flex-direction:column;gap:32px;padding:0 24px;align-items:center}
+.desks .cap{width:100%;max-width:1280px}
+.dfit{width:100%;max-width:1280px}
+.hide{display:none!important}
+/* ---------- phone shell ---------- */
+.phone{width:390px;max-width:100%;height:844px;background:var(--bg);color:var(--text);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 8px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;margin:0 auto;isolation:isolate}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font:700 .95rem "Source Sans 3";background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:4px 16px 0}
+.strip .r{display:flex;align-items:center;gap:12px;height:44px}
+.tile{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;gap:2px;line-height:1}
+.sc small{font:600 .7rem "Source Sans 3";color:var(--muted)}
+.sc b{font:900 1.15rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.tag{font:var(--t-tag);letter-spacing:.02em;border:1.5px solid var(--line);color:var(--muted);border-radius:4px;padding:2px 5px;white-space:nowrap}
+.tag.warn{color:var(--close);border-color:currentColor}
+.pct{font:900 1rem "Schibsted Grotesk";font-variant-numeric:tabular-nums}
+.bar{height:5px;border-radius:3px;background:var(--press);margin:4px 0 8px;overflow:hidden}
+.bar i{display:block;height:100%;width:58%;background:var(--brand)}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;position:relative}
+.scroll::-webkit-scrollbar{width:0}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-top:6px}
+.tabs>*{display:flex;flex-direction:column;align-items:center;gap:4px;font:700 .72rem "Source Sans 3";color:var(--muted);background:none;border:0;height:52px}
+.tabs i{width:44px;height:26px;border-radius:13px;display:grid;place-items:center;font-style:normal}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand);color:var(--on-brand)}
+.tabs svg{width:18px;height:18px}
+.tabs button{cursor:pointer;border-radius:6px}
+/* ---------- desktop shell ---------- */
+.desk{width:1280px;height:800px;background:var(--bg);color:var(--text);display:flex;box-shadow:0 18px 40px rgba(0,0,0,.25);border-radius:10px;overflow:hidden;position:relative;isolation:isolate}
+.side{width:240px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px;flex:none}
+.side .wm{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font:800 1.05rem "Schibsted Grotesk"}
+.side .nv{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:6px;font:600 .9rem "Source Sans 3";color:var(--muted)}
+.lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:52px;background:var(--raised);text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%}
+.lgb svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+.dstrip{background:var(--surface);border-bottom:1px solid var(--line);padding:6px 32px 0;flex:none}
+.dstrip .r{display:flex;align-items:center;gap:20px;height:44px}
+.dbody{flex:1;min-height:0;display:flex}
+/* ---------- shared parts ---------- */
+.pg{padding:14px 16px 32px}
+.desk .pg{padding:20px 32px 40px}
+.title{font:var(--t-title);letter-spacing:-.01em;margin-bottom:6px}
+.h2{font:var(--t-h);margin:22px 0 8px}
+.h3{font:var(--t-label);color:var(--muted);margin:14px 0 6px}
+.tr1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.name{font:var(--t-name)}
+.sec{font:var(--t-sec);color:var(--muted)}
+.warn{font:var(--t-sec);color:var(--close);font-weight:700}
+.err{font:var(--t-sec);color:var(--bad);font-weight:700}
+.chev{width:18px;height:18px;flex:none;color:var(--muted)}
+.btn{min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);font:var(--t-btn);padding:0 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;transition:background-color .12s var(--out)}
+.btn:hover{background:var(--raised)} .btn:active{background:var(--press)}
+.btn.volt{background:var(--brand);border-color:var(--brand);color:var(--on-brand);min-height:46px;font-weight:800}
+.btn.volt:hover{filter:brightness(.96)}
+.btn.red{color:var(--bad)}
+.btn.fill{width:100%}
+.lnk{min-height:44px;min-width:44px;border:0;background:none;font:var(--t-btn);color:var(--brand-ink);cursor:pointer;padding:0 4px;border-radius:6px;display:inline-flex;align-items:center}
+.lnk.quiet{color:var(--muted)} .lnk.red{color:var(--bad)}
+button:disabled,select:disabled{cursor:not-allowed;color:var(--muted)!important;background-color:var(--raised)!important;border-style:dashed}
+.lnk:disabled{background:none!important;text-decoration:line-through}
+.banner{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--close);border-radius:6px;padding:4px 8px 4px 12px;font:var(--t-sec);margin-top:10px;min-height:52px}
+.banner.bad{border-left-color:var(--bad)}
+.banner span{flex:1;min-width:0}
+.sk{background:var(--press);border-radius:4px;height:14px;display:block}
+/* rows */
+.rw{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px;background:none;border:0;text-align:left}
+button.rw{cursor:pointer;transition:background-color .12s var(--out)}
+button.rw:hover{background:var(--raised)} button.rw:active{background:var(--press)}
+button.rw:focus-visible,.cell:focus-visible,.mi:focus-visible,.rad:focus-visible{outline-offset:-2px;border-radius:4px}
+.rw .gr,.gr{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.rows>*+*{border-top:1px solid var(--line)}
+/* segmented theme control: 6px corners, never a pill */
+.seg{display:flex;background:var(--raised);border:1px solid var(--line);border-radius:6px;padding:2px;width:100%;max-width:420px}
+.seg button{flex:1 1 auto;min-height:44px;border:0;background:none;border-radius:4px;font:var(--t-label);color:var(--muted);cursor:pointer;padding:0 8px}
+.seg button[aria-checked=true]{background:var(--text);color:var(--surface)}
+.rad{cursor:pointer}
+.tick{width:20px;text-align:center;font:800 1.1rem "Source Sans 3";color:var(--brand-ink);flex:none}
+/* square-cornered switch (owner preview) */
+.sw{width:56px;height:44px;border:0;background:none;cursor:pointer;flex:none;display:grid;place-items:center;border-radius:6px}
+.sw i{width:48px;height:28px;border-radius:6px;background:var(--press);border:1.5px solid var(--muted);position:relative}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:3px;background:var(--muted);transition:left .15s var(--out)}
+.sw[aria-checked=true] i{background:var(--text);border-color:var(--text)}
+.sw[aria-checked=true] i::after{left:23px;background:var(--surface)}
+/* ---------- LOOK A: stacked lists ---------- */
+.A .box{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.desk.A .pg{max-width:704px;margin:0 auto;width:100%}
+.A .sub .rw,.A .rw.ind{padding-left:28px;min-height:48px}
+.A .rw.phead{min-height:56px;background:var(--raised)}
+/* ---------- LOOK B: open page ---------- */
+.B .h2{border-top:2px solid var(--text);padding-top:10px;margin-top:28px;font-size:1.3rem}
+.B .rows{border-bottom:1px solid var(--line)}
+.B .rw{padding:12px 0;min-height:60px}
+.B button.rw:hover{background:var(--surface)}
+.B .plat{padding:10px 0 14px}
+.B .plat .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.B .plat .btn.volt{background:var(--brand)}
+.B .manage{font:var(--t-btn);color:var(--brand-ink);flex:none}
+.B .block{padding:10px 0}
+.desk.B .cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:48px;align-items:start}
+.desk.B .cols>div>.h2:first-child{margin-top:12px}
+/* ---------- LOOK C: full-width bands, docked panel on desktop ---------- */
+.C .pg{padding-left:0;padding-right:0}
+.C .title,.C .h2,.C .pad{padding-left:16px;padding-right:16px}
+.C .banner{margin-left:16px;margin-right:16px}
+.C .h2{margin:20px 0 6px;font-size:.95rem;color:var(--muted)}
+.C .box{background:var(--surface);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.C .rw{padding:10px 16px}
+.C .side-t{flex:none;text-align:right;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.C .bar3{display:flex}
+.C .cell{flex:1 1 auto;min-height:48px;border:0;background:none;font:var(--t-btn);color:var(--brand-ink);cursor:pointer;padding:0 8px}
+.C .cell+.cell{border-left:1px solid var(--line)}
+.C .cell:hover{background:var(--raised)}
+.C .cell.quiet{color:var(--muted)}
+.desk.C .col{flex:1;min-width:0;overflow-y:auto;border-right:1px solid var(--line);position:relative}
+.desk.C .pg{padding:20px 0 40px}
+.desk.C .title,.desk.C .h2,.desk.C .pad{padding-left:24px;padding-right:24px}
+.desk.C .rw{padding-left:24px;padding-right:24px}
+.desk.C .banner{margin:10px 24px 0}
+.desk.C .rw.sel{background:var(--raised);box-shadow:inset 3px 0 0 var(--text)}
+.dock{width:400px;flex:none;background:var(--surface);overflow-y:auto;padding:16px 24px 32px}
+/* ---------- overlays ---------- */
+.layer{position:absolute;inset:0;z-index:30}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 64px);overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:var(--pop);padding:8px 16px 32px}
+.sheet .grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 6px}
+.drawer{position:absolute;top:0;bottom:0;right:0;width:400px;overflow-y:auto;background:var(--surface);box-shadow:var(--pop);padding:16px 24px 32px;border-left:1px solid var(--line)}
+.enter .sheet{animation:up .3s var(--out)} .enter .drawer{animation:left .3s var(--out)}
+@keyframes up{from{transform:translateY(100%)}} @keyframes left{from{transform:translateX(100%)}}
+.phd{display:flex;align-items:flex-start;gap:8px}
+.phd h2{font:800 1.3rem/1.2 "Schibsted Grotesk";flex:1;min-width:0;overflow-wrap:anywhere;padding-top:9px}
+.x{width:44px;height:44px;border:0;background:none;border-radius:6px;font-size:1.5rem;line-height:1;cursor:pointer;flex:none;color:var(--muted)}
+.fld{display:block;font:var(--t-label);margin:18px 0 6px}
+.pick{width:100%;height:48px;border-radius:6px;border:1px solid var(--line);background:var(--surface);padding:0 10px;font:var(--t-body);text-overflow:ellipsis}
+.gap{margin-top:12px}
+.rule{border-top:1px solid var(--line);margin-top:24px;padding-top:12px}
+.dlgwrap{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.5)}
+.dlg{width:100%;max-width:360px;background:var(--surface);border-radius:10px;box-shadow:var(--pop);padding:20px}
+.dlg h2{font:800 1.15rem/1.25 "Schibsted Grotesk";overflow-wrap:anywhere}
+.dlg p{font:var(--t-body);font-size:.92rem;color:var(--muted);margin-top:8px}
+.dlg .dacts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px;flex-wrap:wrap}
+.btn.danger{background:var(--bad);border-color:var(--bad);color:var(--on-bad)}
+.btn.danger:hover{filter:brightness(.94);background:var(--bad)}
+.menu{position:absolute;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--pop);padding:6px;overflow-y:auto;width:268px}
+.phone .menu{right:8px;bottom:86px;max-height:600px}
+.desk .menu{left:12px;bottom:76px;max-height:700px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;border-radius:6px;padding:4px 10px;text-align:left;cursor:pointer;font:600 .9rem "Source Sans 3"}
+.mi:hover{background:var(--raised)}
+.mi.cur{background:var(--raised);box-shadow:inset 3px 0 0 var(--brand-ink)}
+.mh{font:var(--t-label);color:var(--muted);padding:6px 10px 2px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:96px;z-index:50;background:var(--text);color:var(--surface);border-radius:6px;padding:10px 16px;font:var(--t-label);width:max-content;max-width:calc(100% - 32px);box-shadow:var(--pop)}
+.desk .toast{bottom:24px}
+@media (max-width:460px){.row,.desks{padding:0}.cap,.intro,h2.grp{padding-left:14px;padding-right:14px}.ver{width:100%}.phone{width:100%;border-radius:0;box-shadow:none}.top{position:static;padding:10px 14px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Settings, three looks</h1>
+  <label>State <select id="state"></select></label>
+  <div class="mseg" id="mtheme" role="group" aria-label="Theme of the mockup"><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  <div class="mseg" id="view" role="group" aria-label="View"><button data-v="both" aria-pressed="true">Both</button><button data-v="phone" aria-pressed="false">Phone</button><button data-v="desk" aria-pressed="false">Desktop</button></div>
+</header>
+<p class="intro">Same page, same order and same words in all three: Leagues, Connections, Appearance and app, Account. What changes is how sections are separated, where actions sit and how the desktop uses its width. Everything is clickable. All names are made up. One choice is shared by all three: the only Volt button that can appear on the page is <b>Reconnect ESPN</b>, when a sign-in has expired.</p>
+<section id="sPhone"><h2 class="grp">Phone, 390 by 844</h2><div class="row" id="phones"></div></section>
+<section id="sDesk"><h2 class="grp">Desktop, 1280 by 800</h2><div class="desks" id="desks"></div></section>
+
+<script>
+const LOOKS = [
+ {k:"A",name:"A. Stacked lists",ph:"Headings over white lists. Every action is its own full-width row, and theme is a tick list.",dk:"Desktop: one readable column in the middle; a league slides in from the right. Exception to DESIGN.md: the main column does not fill the window."},
+ {k:"B",name:"B. Open page",ph:"No boxes. Heavy rules split the sections, and actions are visible buttons under the thing they act on.",dk:"Desktop: two columns, leagues and connections on the left, the rest on the right; a league slides in from the right."},
+ {k:"C",name:"C. Docked panel",ph:"Edge-to-edge bands. Sync time sits in its own column, and connection actions form one divided bar.",dk:"Desktop: the list stays put and the selected league is docked beside it, like Lineup. No slide-in, no scrim."}
+];
+const STATES = [["normal","Normal, 3 leagues"],["one","One league"],["expired","ESPN sign-in expired"],["disc","ESPN disconnected on purpose"],["noteam","No team chosen"],["syncing","Syncing"],["loading","Loading"],["failed","Failed to load"],["offline","Offline"],["savefail","Save failed"],["panel","League panel open"],["unfollow","Unfollow confirm"],["disconnect","Disconnect confirm"],["delete","Delete account confirm"],["deleting","Deleting account"],["installed","App installed"],["preview","Model preview (owner)"],["menu","League menu open"]];
+const L1={id:1,name:"Sunday League",plat:"Sleeper",team:"Waiver Wizards",sync:"4 min ago",teams:["Waiver Wizards","Northgate","Cedar Park"]};
+const L2={id:2,name:"Riverside Dynasty Keepers and Commissioners Club",plat:"ESPN",team:"The Fourth and Long Optimists of Maple Street",sync:"12 min ago",teams:["The Fourth and Long Optimists of Maple Street","Harbor City","Pine Hollow"]};
+const L3={id:3,name:"Office League",plat:"ESPN",team:"Desk Jockeys",sync:"2 h ago",teams:["Desk Jockeys","Lakeside","Old Mill"]};
+let STATE="normal", THEME="system", VIEW="both";
+const mq = matchMedia("(prefers-color-scheme: dark)");
+const applied = () => THEME==="system" ? (mq.matches?"dark":"light") : THEME;
+
+const I={
+ chev:'<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>',
+ logo:'<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#C8F031"/><path fill="#12140F" d="M13.5 14h15l12.4 18-21.4 18h-15l21.4-18zM31.6 14h15L59 32 37.6 50h-15L44 32z"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>'
+};
+
+function base(){
+  const u={leagues:[{...L1},{...L2},{...L3}],espn:"ok",cur:1,open:null,dlg:null,menu:false,installed:false,preview:false,pv:false,toast:"",saveErr:false,deleting:false,disc:false};
+  if(STATE==="one"){u.leagues=[{...L1}];u.espn="none"}
+  if(STATE==="expired") u.espn="expired";
+  if(STATE==="disc") u.espn="disc";
+  if(STATE==="noteam"){u.leagues[0].team=null}
+  if(STATE==="syncing"){u.leagues[0].syncing=true}
+  if(STATE==="savefail"){u.open=1;u.saveErr=true}
+  if(STATE==="panel") u.open=2;
+  if(STATE==="unfollow"){u.open=2;u.dlg="unfollow"}
+  if(STATE==="disconnect") u.dlg="disconnect";
+  if(STATE==="delete") u.dlg="delete";
+  if(STATE==="deleting"){u.dlg="delete";u.deleting=true}
+  if(STATE==="installed") u.installed=true;
+  if(STATE==="preview") u.preview=true;
+  if(STATE==="menu") u.menu=true;
+  return u;
+}
+
+/* ---------- league facts ---------- */
+const paused = (l,u) => l.plat==="ESPN" && (u.espn==="expired"||u.espn==="disc");
+const syncLine = (l,u) => l.syncing ? `${l.plat}, syncing now` : paused(l,u) ? `${l.plat}, last synced Tuesday` : `${l.plat}, synced ${l.sync}`;
+const why = (l,u) => !paused(l,u) ? "" : u.espn==="expired" ? `<span class="warn">Paused. ESPN sign-in expired.</span>` : `<span class="warn">Paused. ESPN is disconnected.</span>`;
+const teamLine = l => l.team ? `<span class="sec tr1">${l.team}</span>` : `<span class="warn tr1">No team chosen. Tap to pick yours.</span>`;
+const eStatus = u => ({ok:["Connected",""],expired:["Sign-in expired","warn"],disc:["Disconnected",""],none:["Not connected",""]})[u.espn];
+const off = () => STATE==="offline";
+const dis = () => off()?" disabled":"";
+
+/* ---------- league rows ---------- */
+function leagueRow(look,l,u,desk){
+  const k=`data-k="lg${l.id}" data-a="open" data-id="${l.id}"`, pop = look==="C"&&desk ? `aria-pressed="${(u.open??u.leagues[0].id)===l.id}"` : `aria-haspopup="dialog"`;
+  if(look==="C") return `<button class="rw${desk&&(u.open??u.leagues[0].id)===l.id?" sel":""}" ${k} ${pop}><span class="gr"><span class="name tr1">${l.name}</span>${teamLine(l)}${why(l,u)}</span><span class="side-t"><span class="sec">${l.plat}</span><span class="sec">${l.syncing?"Syncing":paused(l,u)?"Tuesday":l.sync}</span></span>${desk?"":I.chev}</button>`;
+  if(look==="B") return `<button class="rw" ${k} ${pop}><span class="gr"><span class="name tr1">${l.name}</span>${teamLine(l)}<span class="sec tr1">${syncLine(l,u)}</span>${why(l,u)}</span><span class="manage">Manage</span></button>`;
+  return `<button class="rw" ${k} ${pop}><span class="gr"><span class="name tr1">${l.name}</span>${teamLine(l)}<span class="sec tr1">${syncLine(l,u)}</span>${why(l,u)}</span>${I.chev}</button>`;
+}
+
+/* ---------- connections ---------- */
+function platforms(u){
+  const [es,cls]=eStatus(u);
+  const conn = u.espn==="ok"||u.espn==="expired";
+  const acts = [];
+  if(u.espn==="expired") acts.push(["reconnect","Reconnect ESPN","volt"]);
+  if(conn){acts.push(["add-espn","Add leagues",""],["cookies","Update cookies",""],["disconnect","Disconnect","quiet"])}
+  else acts.push(["connect","Connect ESPN",""]);
+  return [{n:"Sleeper",s:"@sam_example",c:"",a:[["add-sleeper","Add leagues",""]]},{n:"ESPN",s:es,c:cls,a:acts}];
+}
+const attr = (p,a) => `data-a="${a}" data-k="${p}-${a}"${a.startsWith("add")?"":""}${dis()}`;
+function connections(look,u){
+  const P=platforms(u);
+  if(look==="A") return P.map(p=>{
+    const volt=p.a.find(x=>x[2]==="volt");
+    return `<div class="box rows gap"><div class="rw phead"><span class="gr"><span class="name">${p.n}</span><span class="${p.c||"sec"}">${p.s}</span></span></div>${volt?`<div class="rw"><button class="btn volt fill" ${attr(p.n,volt[0])}>${volt[1]}</button></div>`:""}${p.a.filter(x=>x!==volt).map(([a,t,c])=>`<button class="rw ind" ${attr(p.n,a)}><span class="gr name" style="font-weight:600">${t}</span>${a==="disconnect"?"":I.chev}</button>`).join("")}</div>`}).join("");
+  if(look==="B") return `<div class="rows">${P.map(p=>`<div class="plat"><div class="name">${p.n}</div><div class="${p.c||"sec"}">${p.s}</div><div class="acts">${p.a.map(([a,t,c])=>c==="quiet"?`<button class="lnk quiet" ${attr(p.n,a)}>${t}</button>`:`<button class="btn ${c}" ${attr(p.n,a)}>${t}</button>`).join("")}</div></div>`).join("")}</div>`;
+  return P.map(p=>{
+    const volt=p.a.find(x=>x[2]==="volt");
+    return `<div class="box rows gap"><div class="rw"><span class="gr"><span class="name">${p.n}</span></span><span class="${p.c||"sec"}">${p.s}</span></div>${volt?`<div class="rw"><button class="btn volt fill" ${attr(p.n,volt[0])}>${volt[1]}</button></div>`:""}<div class="bar3">${p.a.filter(x=>x!==volt).map(([a,t,c])=>`<button class="cell ${c}" ${attr(p.n,a)}>${t}</button>`).join("")}</div></div>`}).join("");
+}
+
+/* ---------- appearance, app, preview, account ---------- */
+const OPTS=[["system","Match my device"],["light","Light"],["dark","Dark"]];
+function theme(look){
+  if(look==="A") return `<div class="box rows" role="radiogroup" aria-label="Theme">${OPTS.map(([v,t])=>`<button class="rw rad" role="radio" aria-checked="${THEME===v}" tabindex="${THEME===v?0:-1}" data-a="theme" data-v="${v}" data-k="th-${v}"><span class="gr name" style="font-weight:600">${t}</span><span class="tick" aria-hidden="true">${THEME===v?"✓":""}</span></button>`).join("")}</div>`;
+  return `<div class="seg" role="radiogroup" aria-label="Theme">${OPTS.map(([v,t])=>`<button role="radio" aria-checked="${THEME===v}" tabindex="${THEME===v?0:-1}" data-a="theme" data-v="${v}" data-k="th-${v}">${t}</button>`).join("")}</div>`;
+}
+function install(u,desk){
+  if(u.installed) return `<span class="gr"><span class="name">Installed</span><span class="sec">You're using No Huddle as an app.</span></span>`;
+  if(desk) return `<span class="gr"><span class="name">Install No Huddle</span><span class="sec">Opens in its own window, with its own icon.</span></span><button class="btn" data-a="install" data-k="inst">Install app</button>`;
+  return `<span class="gr"><span class="name">Add No Huddle to your home screen</span><span class="sec">In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</span></span>`;
+}
+function previewRow(u){return `<span class="gr"><span class="name">Show model v9 on my screens</span><span class="sec">Only you see it. Matchup, Lineup and player details.</span></span><button class="sw" role="switch" aria-checked="${u.pv}" aria-label="Model preview" data-a="pv" data-k="pv"${dis()}><i></i></button>`}
+function account(look,u){
+  const who=`<span class="gr"><span class="name tr1">Sam</span><span class="sec tr1">sam@example.com</span></span>`;
+  if(look==="A") return `<div class="box rows"><div class="rw">${who}</div><button class="rw" data-a="signout" data-k="so"${dis()}><span class="gr name" style="font-weight:600">Sign out</span></button><button class="rw" data-a="del" data-k="del" aria-haspopup="dialog"${dis()}><span class="gr name" style="font-weight:600;color:var(--bad)">Delete account</span></button></div>`;
+  if(look==="B") return `<div class="block">${who}<button class="btn fill gap" data-a="signout" data-k="so"${dis()}>Sign out</button><div style="margin-top:12px"><button class="lnk red" data-a="del" data-k="del" aria-haspopup="dialog"${dis()}>Delete account</button></div></div>`;
+  return `<div class="box rows"><div class="rw">${who}<button class="btn" data-a="signout" data-k="so"${dis()}>Sign out</button></div><div class="bar3"><button class="cell" style="color:var(--bad)" data-a="del" data-k="del" aria-haspopup="dialog"${dis()}>Delete account</button></div></div>`;
+}
+
+/* ---------- page ---------- */
+function page(look,u,desk){
+  const boxed = x => look==="B" ? `<div class="rows">${x}</div>` : `<div class="box rows">${x}</div>`;
+  let banner="";
+  if(u.espn==="expired") banner=`<div class="banner" role="status"><span>Your ESPN sign-in expired, so your ESPN leagues have paused.</span><button class="lnk" data-a="reconnect" data-k="bn">Reconnect</button></div>`;
+  if(off()) banner=`<div class="banner" role="status"><span>You're offline. Showing what was saved at 9:32 am. Changes need a connection.</span><button class="lnk" data-a="retry" data-k="bn">Retry</button></div>`;
+  const h = (t) => `<h2 class="h2">${t}</h2>`;
+  const appSec = h("Appearance and app") + (look==="A"?"":`<div class="pad">`) + theme(look) + (look==="A"?"":`</div>`) + `<div class="gap">${boxed(`<div class="rw">${install(u,desk)}</div>`)}</div>`;
+  const pvSec = u.preview ? h("Model preview") + boxed(`<div class="rw">${previewRow(u)}</div>`) : "";
+  let lg, cn;
+  if(STATE==="loading"){
+    const sk=n=>boxed(Array.from({length:n},()=>`<div class="rw" style="min-height:76px"><span class="gr" style="gap:8px"><span class="sk" style="width:58%"></span><span class="sk" style="width:80%"></span><span class="sk" style="width:36%"></span></span></div>`).join(""));
+    lg=h("Leagues")+sk(3); cn=h("Connections")+sk(2);
+    return wrap(`<div role="status" aria-busy="true" aria-label="Loading settings">${lg}${cn}</div>`,"");
+  }
+  if(STATE==="failed"){
+    const fail=(what,k)=>boxed(`<div class="rw"><span class="gr"><span class="err">Couldn't load your ${what}.</span><span class="sec">Nothing was changed.</span></span><button class="btn" data-a="retry" data-k="${k}">Try again</button></div>`);
+    lg=h("Leagues")+fail("leagues","r1"); cn=h("Connections")+fail("connections","r2");
+  } else {
+    lg=h("Leagues")+boxed(u.leagues.length?u.leagues.map(l=>leagueRow(look,l,u,desk)).join(""):`<div class="rw"><span class="sec">You aren't following a league. Add one below.</span></div>`);
+    cn=h("Connections")+connections(look,u);
+  }
+  const ac=h("Account")+account(look,u);
+  function wrap(a,b){
+    const head=`<h1 class="title">Settings</h1>${banner}`;
+    if(look==="B"&&desk) return `<div class="pg">${head}<div class="cols"><div>${a}</div><div>${b}</div></div></div>`;
+    return `<div class="pg">${head}${a}${b}</div>`;
+  }
+  return wrap(lg+cn, appSec+pvSec+ac);
+}
+
+/* ---------- panel, dialog, menu ---------- */
+function panelBody(u,l,docked){
+  const p=paused(l,u), busy=l.syncing;
+  return `<div class="phd"><h2 id="ph">${l.name}</h2>${docked?"":`<button class="x" data-a="close" data-k="close" aria-label="Close">×</button>`}</div>
+  <p class="sec">${syncLine(l,u)}</p>
+  ${p?`<div class="banner"><span>${u.espn==="expired"?"ESPN sign-in expired, so this league is paused.":"ESPN is disconnected, so this league is paused."}</span><button class="lnk" data-a="reconnect" data-k="p-re">${u.espn==="expired"?"Reconnect":"Connect"}</button></div>`:""}
+  ${off()?`<div class="banner"><span>You're offline. Changes need a connection.</span></div>`:""}
+  <label class="fld" for="tm-${l.id}-${docked?"d":"s"}">My team</label>
+  <select class="pick" id="tm-${l.id}-${docked?"d":"s"}" data-a="team" data-id="${l.id}" data-k="team"${dis()}>${l.team?"":`<option value="" selected disabled>Choose your team</option>`}${l.teams.map(t=>`<option${t===l.team?" selected":""}>${t}</option>`).join("")}</select>
+  ${u.saveErr?`<p class="err gap" role="alert">Couldn't save your team, so it's still ${l.team}. Pick it again to retry.</p>`:""}
+  <button class="btn fill gap" data-a="refresh" data-id="${l.id}" data-k="ref"${busy||off()||p?" disabled":""}>${busy?"Syncing…":"Refresh league"}</button>
+  <div class="rule"><button class="lnk red" data-a="unf" data-k="unf" aria-haspopup="dialog"${dis()}>Unfollow league</button></div>`;
+}
+function dialog(u){
+  const l=u.leagues.find(x=>x.id===u.open);
+  const D={unfollow:[`Unfollow ${l?l.name:"league"}?`,"It disappears from No Huddle. You can follow it again from Add leagues. Nothing on Sleeper or ESPN is changed.","Unfollow"],
+   disconnect:["Disconnect ESPN?","This deletes the ESPN sign-in values we saved. Public leagues keep updating. Private leagues you follow pause until you reconnect. Nothing on ESPN is changed.","Disconnect"],
+   delete:["Delete your account?","This removes your account, your connected platforms (including any saved ESPN sign-in) and the leagues you follow from No Huddle. Your leagues on Sleeper and ESPN are not touched. This can't be undone.","Delete account"]}[u.dlg];
+  return `<div class="dlgwrap"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt" aria-describedby="dd"><h2 id="dt">${D[0]}</h2><p id="dd">${D[1]}</p><div class="dacts"><button class="btn" data-a="cancel" data-k="cancel"${u.deleting?" disabled":""}>Cancel</button><button class="btn danger" data-a="confirm" data-k="confirm"${u.deleting?" disabled aria-busy=\"true\"":""}>${u.deleting?"Deleting account…":D[2]}</button></div></div></div>`;
+}
+function menu(u,desk){
+  const items=u.leagues.map(l=>`<button class="mi${l.id===u.cur?" cur":""}" role="menuitemradio" aria-checked="${l.id===u.cur}" data-a="cur" data-id="${l.id}" data-k="m${l.id}"><span class="gr"><span class="tr1">${l.name}</span><span class="sec tr1">${l.syncing?"syncing…":paused(l,u)?"paused":"synced "+l.sync}</span></span>${paused(l,u)&&u.espn==="expired"?`<span class="tag warn">SIGN IN</span>`:l.id===u.cur?`<span aria-hidden="true">✓</span>`:""}</button>`).join("");
+  const mi=(a,t)=>`<button class="mi" role="menuitem" data-a="${a}" data-k="m-${a}">${t}</button>`;
+  const lg=items+mi("add","+ Connect a league");
+  return `<div class="layer" data-a="menuclose"><div class="menu" role="menu" aria-label="${desk?"League":"More"}">${desk?`${lg}<hr>${mi("tosettings","Settings")}${mi("refresh","Refresh league")}`:`${["Rankings","Waivers","Trades","Accuracy"].map(t=>mi("nav",t)).join("")}<button class="mi cur" role="menuitem" data-a="tosettings" data-k="m-set" aria-current="page">Settings</button><hr><div class="mh">League</div>${lg}<hr>${mi("refresh","Refresh league")}`}</div></div>`;
+}
+
+/* ---------- shells ---------- */
+const scores = `<div class="sc"><small>You</small><b>0.0</b></div><div class="sc"><small>Northgate</small><b>0.0</b></div>`;
+function shell(f){
+  const {look,desk,u}=f;
+  const l=u.leagues.find(x=>x.id===u.open), cur=u.leagues.find(x=>x.id===u.cur)||u.leagues[0];
+  const docked = desk&&look==="C";
+  const nostrip = STATE==="loading"||STATE==="noteam"||STATE==="failed";
+  const modalPanel = l&&!docked;
+  let over="";
+  if(modalPanel) over+=`<div class="layer${f.enter?" enter":""}"><div class="scrim" data-a="close"></div><div class="${desk?"drawer":"sheet"}" role="dialog" aria-modal="true" aria-labelledby="ph">${desk?"":`<div class="grab" aria-hidden="true"></div>`}${panelBody(u,l,false)}</div></div>`;
+  if(u.dlg) over+=dialog(u);
+  if(u.menu) over+=menu(u,desk);
+  if(u.toast) over+=`<div class="toast" role="status">${u.toast}</div>`;
+  const behind = (modalPanel||u.dlg||u.menu) ? " inert" : "";
+  const strip = nostrip ? `<span style="flex:1;height:32px"></span>` : `${scores}<span style="flex:1"></span><span class="tag">PROJ</span><span class="pct">58%</span>`;
+  const bar = `<div class="bar" style="${nostrip?"visibility:hidden":""}"><i></i></div>`;
+  if(!desk) return `<div class="bg" style="display:contents"${behind}><div class="sb"><span>9:41</span><span aria-hidden="true">●●● ▮</span></div>
+    <div class="strip"><div class="r">${I.logo}${strip}</div>${bar}</div>
+    <main class="scroll">${page(look,u,false)}</main></div>
+    <div class="tabs"${modalPanel||u.dlg?" inert":""}>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11 12 4l8 7v9H4z"/></svg></i>Home</div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 9h6M9 13h6"/></svg></i>Lineup</div>
+      <div><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m5 5 14 14M19 5 5 19"/></svg></i>Matchup</div>
+      <button class="on" data-a="menu" data-k="more" aria-haspopup="menu" aria-expanded="${u.menu}"><i><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18" cy="12" r="1.8"/></svg></i>More</button>
+    </div>${over}`;
+  const sel = docked ? (u.leagues.find(x=>x.id===u.open)||u.leagues[0]) : null;
+  const body = docked
+    ? `<main class="col scroll">${page(look,u,true)}</main><aside class="dock" aria-label="Selected league">${STATE==="loading"?`<span class="sk" style="width:60%;height:24px"></span><span class="sk gap" style="height:48px"></span><span class="sk gap" style="height:44px"></span>`:STATE==="failed"?`<p class="sec">League details appear here once your leagues load.</p>`:sel?panelBody(u,sel,true):`<p class="sec">No league to show.</p>`}</aside>`
+    : `<main class="scroll">${page(look,u,true)}</main>`;
+  return `<div style="display:contents"${behind}><aside class="side"><div class="wm">${I.logo}No Huddle</div>${["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map(t=>`<div class="nv">${t}</div>`).join("")}
+    <button class="lgb" data-a="menu" data-k="lgb" aria-haspopup="menu" aria-expanded="${u.menu}">${cur?`<span class="gr"><span class="name tr1" style="font-size:.9rem">${cur.name}</span><span class="sec tr1">${cur.syncing?"syncing…":paused(cur,u)?"paused":"synced "+cur.sync}</span></span>`:`<b class="gr">No league</b>`}${cur&&paused(cur,u)&&u.espn==="expired"?`<span class="tag warn">SIGN IN</span>`:""}${I.gear}</button></aside>
+    <div class="dmain"><div class="dstrip"><div class="r">${strip}</div>${bar}</div><div class="dbody">${body}</div></div></div>${over}`;
+}
+
+/* ---------- frames ---------- */
+const frames=[];
+function draw(f,focusKey){
+  const sc=[...f.el.querySelectorAll(".scroll,.sheet,.drawer,.dock")].map(e=>[e.className.split(" ")[0],e.scrollTop]);
+  const had = f.el.contains(document.activeElement) ? document.activeElement.dataset.k : null;
+  f.el.innerHTML=shell(f); f.enter=false;
+  sc.forEach(([c,t])=>{const e=f.el.querySelector("."+c); if(e) e.scrollTop=t});
+  const k=focusKey||had;
+  if(k){
+    const scope=f.el.querySelector(".dlg,.menu,.sheet,.drawer");
+    const t=(scope&&scope.querySelector(`[data-k="${k}"]`))||f.el.querySelector(`[data-k="${k}"]`)||(scope&&scope.querySelector("button:not(:disabled)"));
+    if(t) t.focus({preventScroll:true, focusVisible:!f.mouse});
+  }
+}
+const drawAll=()=>frames.forEach(f=>draw(f));
+function toast(f,msg){f.u.toast=msg;draw(f);clearTimeout(f.tt);f.tt=setTimeout(()=>{f.u.toast="";draw(f)},2600)}
+function setTheme(v){THEME=v;document.documentElement.dataset.theme=applied();document.querySelectorAll("#mtheme button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===applied()));drawAll()}
+function sync(f,id){const l=f.u.leagues.find(x=>x.id===id)||f.u.leagues[0];if(!l)return;l.syncing=true;draw(f);setTimeout(()=>{l.syncing=false;l.sync="just now";toast(f,"League refreshed")},1600)}
+function act(f,el){
+  const u=f.u, a=el.dataset.a, id=+el.dataset.id, k=el.dataset.k;
+  const docked=f.desk&&f.look==="C";
+  const go=(fk)=>draw(f,fk);
+  switch(a){
+    case "open": u.open=id;u.saveErr=false;f.enter=!docked;f.back=k;go(docked?k:"close");break;
+    case "close": u.open=null;go(f.back||"lg1");break;
+    case "theme": setTheme(el.dataset.v);break;
+    case "menu": u.menu=!u.menu;f.back=k;go(u.menu?"m-set":k);if(u.menu)f.el.querySelector(".menu button").focus({preventScroll:true,focusVisible:!f.mouse});break;
+    case "menuclose": u.menu=false;go(f.desk?"lgb":"more");break;
+    case "cur": u.cur=id;u.menu=false;go(f.desk?"lgb":"more");break;
+    case "tosettings": u.menu=false;go(f.desk?"lgb":"more");break;
+    case "nav": case "add": u.menu=false;toast(f,"Leaves Settings (not part of this mockup)");break;
+    case "refresh": u.menu=false;sync(f,el.dataset.id?id:u.cur);break;
+    case "unf": u.dlg="unfollow";if(docked&&u.open===null)u.open=u.leagues[0].id;f.back2=k;go("cancel");break;
+    case "disconnect": u.dlg="disconnect";f.back2=k;go("cancel");break;
+    case "del": u.dlg="delete";f.back2=k;go("cancel");break;
+    case "cancel": u.dlg=null;go(f.back2||(f.back2="del"));break;
+    case "confirm":
+      if(u.dlg==="delete"){u.deleting=true;go("confirm");setTimeout(()=>{u.deleting=false;u.dlg=null;toast(f,"Account deleted. You'd now be on the sign-in screen.")},1800)}
+      else if(u.dlg==="disconnect"){u.dlg=null;u.espn="disc";toast(f,"ESPN disconnected")}
+      else {u.leagues=u.leagues.filter(x=>x.id!==u.open);u.open=null;u.dlg=null;u.cur=u.leagues[0]?.id;toast(f,"League removed")}
+      break;
+    case "reconnect": case "connect": u.espn="ok";toast(f,a==="connect"?"ESPN connected":"ESPN reconnected");break;
+    case "add-espn": case "add-sleeper": toast(f,"Opens Add leagues");break;
+    case "cookies": toast(f,"Opens the ESPN cookie steps");break;
+    case "install": u.installed=true;toast(f,"Installed");break;
+    case "pv": u.pv=!u.pv;go(k);break;
+    case "signout": toast(f,"Signed out. You'd now be on the sign-in screen.");break;
+    case "retry": STATE="loading";document.getElementById("state").value="loading";drawAll();setTimeout(()=>setState("normal"),900);break;
+  }
+}
+function wire(f){
+  f.el.addEventListener("pointerdown",()=>f.mouse=true,true);
+  f.el.addEventListener("click",e=>{
+    const t=e.target.closest("[data-a]"); if(!t||t.tagName==="SELECT") return;
+    if(t.dataset.a==="menuclose"&&e.target!==t) return;
+    act(f,t);
+  });
+  f.el.addEventListener("change",e=>{
+    const t=e.target; if(t.dataset.a!=="team") return;
+    const l=f.u.leagues.find(x=>x.id===+t.dataset.id); l.team=t.value; f.u.saveErr=false; toast(f,"Team saved");
+  });
+  f.el.addEventListener("keydown",e=>{
+    f.mouse=false;
+    const u=f.u;
+    if(e.key==="Escape"){
+      if(u.menu){u.menu=false;draw(f,f.desk?"lgb":"more")}
+      else if(u.dlg&&!u.deleting){u.dlg=null;draw(f,f.back2||"del")}
+      else if(u.open&&!(f.desk&&f.look==="C")){u.open=null;draw(f,f.back||"lg1")}
+      return;
+    }
+    if(e.target.matches("[role=radio]")&&/^Arrow/.test(e.key)){
+      e.preventDefault();
+      const i=OPTS.findIndex(o=>o[0]===THEME), n=OPTS[(i+(/Down|Right/.test(e.key)?1:2))%3][0];
+      setTheme(n); f.el.querySelector(`[data-k="th-${n}"]`).focus({focusVisible:true}); return;
+    }
+    const menuEl=f.el.querySelector(".menu");
+    if(menuEl&&(e.key==="ArrowDown"||e.key==="ArrowUp")){
+      e.preventDefault();const it=[...menuEl.querySelectorAll("button")];
+      it[(it.indexOf(document.activeElement)+(e.key==="ArrowDown"?1:it.length-1))%it.length].focus({focusVisible:true});return;
+    }
+    if(e.key==="Tab"){
+      const m=f.el.querySelector(".dlg")||menuEl||f.el.querySelector(".sheet,.drawer"); if(!m) return;
+      const it=[...m.querySelectorAll("button:not(:disabled),select:not(:disabled)")]; if(!it.length){e.preventDefault();return}
+      const first=it[0],last=it[it.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}
+    }
+  });
+}
+LOOKS.forEach(L=>{
+  const v=document.createElement("div");v.className="ver";v.innerHTML=`<div class="cap"><h3>${L.name}</h3><p>${L.ph}</p></div><div class="phone ${L.k}" data-look="${L.k}"></div>`;
+  document.getElementById("phones").append(v);
+  const d=document.createElement("div");d.style.width="100%";d.style.display="flex";d.style.flexDirection="column";d.style.alignItems="center";
+  d.innerHTML=`<div class="cap"><h3>${L.name}</h3><p>${L.dk}</p></div><div class="dfit"><div class="desk ${L.k}" data-look="${L.k}"></div></div>`;
+  document.getElementById("desks").append(d);
+  for(const [el,desk] of [[v.querySelector(".phone"),false],[d.querySelector(".desk"),true]]){const f={el,look:L.k,desk,u:null};frames.push(f);wire(f)}
+});
+function fit(){document.querySelectorAll(".dfit").forEach(w=>{const d=w.firstElementChild;if(!w.clientWidth)return;d.style.zoom=Math.min(1,w.clientWidth/1280)})}
+function setState(s){STATE=s;document.getElementById("state").value=s;frames.forEach(f=>{clearTimeout(f.tt);f.u=base();if(s==="panel"||s==="unfollow")f.back="lg2";draw(f)})}
+const sel=document.getElementById("state");sel.innerHTML=STATES.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+sel.onchange=()=>setState(sel.value);
+document.getElementById("mtheme").onclick=e=>{const b=e.target.closest("button");if(b)setTheme(b.dataset.t)};
+document.getElementById("view").onclick=e=>{const b=e.target.closest("button");if(!b)return;VIEW=b.dataset.v;document.querySelectorAll("#view button").forEach(x=>x.setAttribute("aria-pressed",x===b));document.getElementById("sPhone").classList.toggle("hide",VIEW==="desk");document.getElementById("sDesk").classList.toggle("hide",VIEW==="phone");fit()};
+mq.addEventListener("change",()=>setTheme(THEME));
+addEventListener("resize",fit);
+const q=new URLSearchParams(location.search);
+THEME=q.get("theme")||"system";
+setState(STATES.some(s=>s[0]===q.get("state"))?q.get("state"):"normal");setTheme(THEME);fit();
+</script>
+</body>
+</html>

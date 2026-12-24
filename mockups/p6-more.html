@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle: ways to fix the phone's More menu</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--high:#E7EAE2;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#965700;--page:#D4D7CF;color-scheme:light}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--high:#2E332B;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--page:#050605;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 1rem/1.45 "Source Sans 3",system-ui,sans-serif;background:var(--page);color:var(--text);padding-bottom:40px}
+h1,h2,h3{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header.page{padding:20px 16px 4px;max-width:1720px;margin:0 auto}
+header.page h1{font-size:1.5rem}
+header.page p{max-width:70ch;margin-top:4px}
+.controls{position:sticky;top:0;z-index:20;background:var(--page);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:flex-start;max-width:1720px;margin:0 auto}
+@media(max-width:700px){.controls{position:static}}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px;gap:2px}
+.seg button,.tog{min-height:44px;min-width:44px;padding:0 14px;border-radius:4px;font-weight:700;font-size:.9rem;text-align:center}
+.tog{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:var(--text);color:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:12px 16px;justify-content:center;align-items:flex-start}
+.col{width:min(390px,100%)}
+.col h2{font-size:1.1rem}
+.col>p{font-size:.9rem;min-height:4.4em;margin:2px 0 10px}
+.phone{position:relative;width:100%;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;isolation:isolate}
+.status{height:47px;flex:none;background:var(--surface);display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;font-weight:700;font-size:.95rem}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:0 10px 0 8px}
+.strip .r{display:flex;align-items:center;gap:6px;height:56px}
+.logo{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.scores{flex:1;min-width:0;height:56px;display:flex;align-items:center;gap:12px}
+.side{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.side small{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side b,.pct{font-family:"Schibsted Grotesk";font-weight:900;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.state{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.live{background:var(--brand);color:var(--on-brand);border-radius:4px;padding:0 6px;font:800 .68rem/1.6 "Schibsted Grotesk"}
+.pct{font-size:1rem}
+.bar{height:5px;border-radius:3px;background:var(--high);margin:0 6px 8px 8px;overflow:hidden}
+.bar i{display:block;width:61%;height:100%;background:var(--brand);box-shadow:inset 0 0 0 1px var(--brand-ink)}
+.acct{position:relative;flex:none;min-width:48px;height:44px;display:flex;align-items:center;justify-content:center;gap:2px;border-left:1px solid var(--line);padding-left:6px}
+.mark{width:30px;height:30px;border-radius:6px;border:1.5px solid var(--text);display:grid;place-items:center;font:800 .68rem "Schibsted Grotesk";flex:none}
+.acct .mark+.i{width:14px;height:14px}
+.bang{position:absolute;top:0;right:0;min-width:17px;height:17px;border-radius:4px;background:var(--surface);border:1.5px solid var(--close);color:var(--close);font:900 .7rem/14px "Schibsted Grotesk";text-align:center}
+.view{flex:1;overflow-y:auto;padding:14px 16px 24px;scrollbar-width:none}
+.title{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.title h3{font-size:1.5rem}
+.wk{display:flex;align-items:center;gap:8px;font:800 1rem "Schibsted Grotesk";color:var(--text)}
+.wk .i{color:var(--muted)}
+.sub{color:var(--muted);font-size:.84rem;margin-bottom:12px}
+.label{font-weight:700;font-size:.84rem;color:var(--muted);margin:16px 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.line{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;width:100%}
+.line+.line{border-top:1px solid var(--line)}
+.grow{flex:1;min-width:0;line-height:1.25}
+.grow b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow small{display:block;font-size:.8rem;color:var(--muted)}
+.ph{display:block;height:10px;border-radius:4px;background:var(--high)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--high);flex:none}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:6px;background:var(--brand);color:var(--on-brand);font-weight:800;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;padding:0 12px}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:16px 0 12px}
+.gauges b{display:block;font:900 1.6rem "Schibsted Grotesk"}
+.gauges small{font-size:.8rem;color:var(--muted)}
+.banner{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:6px;padding:4px 4px 4px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;font-size:.9rem}
+.banner span{flex:1}
+.banner button{min-height:44px;padding:0 12px;font-weight:800;color:var(--brand-ink)}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px 2px 0;align-items:start}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;padding-top:4px;font-size:.72rem;font-weight:700;color:var(--muted)}
+.tab span.pill{width:48px;height:28px;border-radius:14px;display:grid;place-items:center}
+.tab.on{color:var(--text)}
+.tab.on span.pill{background:var(--brand);color:var(--on-brand)}
+.tab .bang{top:2px;right:calc(50% - 26px)}
+.switch{display:grid;grid-template-columns:repeat(3,1fr);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:2px;margin:4px 0 14px}
+.switch button{min-height:44px;border-radius:6px;text-align:center;font-weight:700;color:var(--muted)}
+.switch button[aria-selected=true]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+/* overlays */
+.scrim{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.45);border-radius:0;width:100%;cursor:default}
+.scrim.clear{background:transparent}
+.menu{position:absolute;z-index:6;right:8px;bottom:80px;width:232px;max-height:590px;overflow-y:auto;background:var(--high);border-radius:10px;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.18);scrollbar-width:thin}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:6px 12px;border-radius:6px;font-weight:600;font-size:.9rem}
+.mi.on{background:var(--surface);color:var(--brand-ink)}
+.mi .grow b{font-weight:600}
+.mi .grow small{font-size:.72rem}
+.sep{height:1px;background:var(--muted);opacity:.35;margin:4px 0}
+.grp{font-size:.72rem;font-weight:700;color:var(--muted);padding:6px 12px 2px}
+.tagw{font:800 .62rem/1.7 "Schibsted Grotesk";border:1.5px solid var(--close);color:var(--close);border-radius:4px;padding:0 4px;white-space:nowrap;flex:none}
+.sheet{position:absolute;z-index:6;left:0;right:0;bottom:0;max-height:84%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;padding:6px 16px 28px;box-shadow:0 8px 24px rgba(0,0,0,.18);animation:up .25s cubic-bezier(.16,1,.3,1)}
+.still .sheet{animation:none}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+.shead{display:flex;align-items:center;gap:8px;min-height:48px}
+.shead h3{flex:1;font-size:1.15rem}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:6px;flex:none;color:var(--muted)}
+.sheet .card{background:var(--raised)}
+.lg{text-align:left}
+.lg.on{box-shadow:inset 3px 0 0 var(--brand-ink)}
+.lg .i.ck{color:var(--brand-ink)}
+.current{display:flex;gap:8px;align-items:stretch}
+.current .pick{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--raised)}
+.current .rf{width:72px;flex:none;border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.78rem;font-weight:700}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 8px}
+.tile{display:flex;flex-direction:column;justify-content:center;gap:6px;min-height:84px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-weight:800;font-size:1.05rem;background:var(--raised)}
+.tile .i{width:24px;height:24px}
+.tile.on{border:1.5px solid var(--text)}
+.wide{width:100%;justify-content:flex-start;min-height:52px}
+.toast{position:absolute;z-index:8;left:16px;right:16px;bottom:92px;background:var(--text);color:var(--surface);border-radius:6px;padding:10px 14px;font-weight:700;font-size:.9rem}
+/* matchup board */
+.board .r{height:52px}
+.board .lname{flex:1;min-width:0;font-weight:700;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:4px;min-height:44px}
+.board .lname span{overflow:hidden;text-overflow:ellipsis}
+.team{display:flex;justify-content:space-between;align-items:center;padding:2px 8px 6px;font:800 .95rem "Schibsted Grotesk"}
+.team small{font:600 .8rem "Source Sans 3";color:var(--muted);margin-left:6px}
+.lname .bang{position:static}
+.team b{font:900 2rem "Schibsted Grotesk"}
+.team.behind b{color:var(--muted)}
+/* results */
+dl.m{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+dl.m div{display:flex;justify-content:space-between;gap:12px;padding:6px 12px;font-size:.9rem}
+dl.m div+div{border-top:1px solid var(--line)}
+dl.m dd{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+.pc{font-size:.86rem;margin-top:8px}
+.pc b{font-weight:800}
+#bench{position:absolute;left:-9999px;top:0;width:390px}
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Ways to fix the phone's More menu</h1>
+  <p>Today's menu, then three options. Every phone works: open the menus, switch league, refresh, visit a screen. The numbers under each phone are measured by the page itself from the mockup you see, so they change with the switches.</p>
+</header>
+<div class="controls">
+  <div class="seg" role="group" aria-label="Theme"><button data-set="theme:light">Light</button><button data-set="theme:dark">Dark</button></div>
+  <div class="seg" role="group" aria-label="Leagues followed"><button data-set="count:1">1 league</button><button data-set="count:3">3 leagues</button><button data-set="count:6">6 leagues</button></div>
+  <button class="tog" data-set="expired">ESPN sign-in expired</button>
+  <button class="tog" data-set="chat">With Chat (P5)</button>
+</div>
+<main class="row" id="row"></main>
+<div id="bench" aria-hidden="true" inert></div>
+<script>
+const ICONS = {"home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","lineup":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","matchup":"<path d=\"m13 19 6-6\"/><path d=\"M14.5 17.5 3.586 6.586A2 2 0 013 5.172V3h2.172a2 2 0 011.414.586L17.5 14.5\"/><path d=\"m14.828 6.172 2.586-2.586A2 2 0 0118.828 3H21v2.172a2 2 0 01-.586 1.414l-2.586 2.586\"/><path d=\"m16 16 4 4\"/><path d=\"m19 21 2-2\"/><path d=\"m5 14 4 4\"/><path d=\"m5 21-2-2\"/><path d=\"M7.5 16.5 4 20\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","rankings":"<path d=\"M11 5h10\"/><path d=\"M11 12h10\"/><path d=\"M11 19h10\"/><path d=\"M4 4h1v5\"/><path d=\"M4 9h2\"/><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\"/>","waivers":"<path d=\"M16 7h6v6\"/><path d=\"m22 7-8.5 8.5-5-5L2 17\"/>","trades":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","accuracy":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","refresh":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","chat":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","players":"<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>","you":"<path d=\"M17.925 20.056a6 6 0 0 0-11.851.001\"/><circle cx=\"12\" cy=\"11\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>","down":"<path d=\"m6 9 6 6 6-6\"/>","right":"<path d=\"m9 18 6-6-6-6\"/>","left":"<path d=\"m15 18-6-6 6-6\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","close":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const LEAGUES = [
+  ["Sunday League","SL","2m","Team Cobalt","106.3","88.0"],
+  ["Riverside","RS","18m","Harbor Cats","71.4","80.2"],
+  ["Office League","OL","3h","The Interns","93.8","90.1"],
+  ["Thursday Nighters","TN","5m","Night Owls","64.0","58.5"],
+  ["Cousins Cup","CC","1h","Aunt's Army","55.2","70.9"],
+  ["Dynasty Dozen","DD","26m","Old Guard","101.7","99.0"]
+];
+const G = {theme:"light", count:3, expired:false, chat:false};
+/* Which league is on ESPN: the second one, or the only one. */
+const espn = () => G.count === 1 ? 0 : 1;
+const lost = i => G.expired && i === espn();
+const NAMES = {home:"Home",lineup:"Lineup",matchup:"Matchup",more:"More",rankings:"Rankings",waivers:"Waivers",trades:"Trades",accuracy:"Accuracy",settings:"Settings",chat:"Chat",players:"Players",you:"You"};
+const OPTS = [
+  {id:0, name:"Today", blurb:"One menu holds screens, every league and Refresh. It grows with each league you follow.",
+   pro:"Everything is in one place.", con:"Three kinds of thing in one list, and it scrolls with six leagues."},
+  {id:1, name:"1. Leagues move to the top", blurb:"A league button sits at the right end of the score strip. More keeps only the five screens.",
+   pro:"Switching league is one button from every screen, and More never grows.", con:"One more thing in a strip that is already busy."},
+  {id:2, name:"2. A tidy sheet", blurb:"More opens a sheet: your current league and Refresh, four big screens, then Settings.",
+   pro:"Same place as today, clearly grouped, with big targets.", con:"Switching league is still hidden under More and takes three taps."},
+  {id:3, name:"3. No More button", blurb:"Players holds Rankings, Waivers and Trades. You holds leagues, Accuracy and Settings.",
+   pro:"No junk drawer at all.", con:"The biggest rebuild, and Chat leaves no room for the You tab."}
+];
+const fresh = o => ({o, screen:"home", open:null, league:0, seg:"rankings", refreshed:0, synced:{}, toast:""});
+
+function act(s, a){
+  const [k,v] = a.split(":"); s = {...s, synced:{...s.synced}, toast:""};
+  if(k==="go"){ s.screen=v; s.open=null; }
+  else if(k==="open"){ s.open = s.open===v ? null : v; }
+  else if(k==="close"){ s.open=null; }
+  else if(k==="league"){ s.league=+v; s.open=null; }
+  else if(k==="seg"){ s.screen="players"; s.seg=v; }
+  else if(k==="refresh"){ s.refreshed++; s.synced[s.league]=1; s.toast="League updated"; }
+  else if(k==="note"){ s.toast=v; s.open=null; }
+  return s;
+}
+
+/* shared bits */
+const when = (s,i) => s.synced[i] ? "Synced just now" : `Synced ${LEAGUES[i][2]} ago`;
+const btn = (a,cls,inner,attrs="") => `<button type="button" class="${cls}" data-act="${a}" ${attrs}>${inner}</button>`;
+const tagFor = (s,i,check) => lost(i) ? `<span class="tagw">SIGN IN</span>` : (i===s.league && check ? ic("check") : "");
+const bang = () => G.expired ? `<span class="bang" aria-hidden="true">!</span>` : "";
+const expiredWords = () => G.expired ? ", an ESPN sign-in expired" : "";
+const leagueRows = s => LEAGUES.slice(0,G.count).map((l,i)=>btn(`league:${i}`,`line lg${i===s.league?" on":""}`,
+  `<span class="mark">${l[1]}</span><span class="grow"><b>${l[0]}</b><small>${when(s,i)}</small></span>${tagFor(s,i,true)}`, i===s.league?'aria-current="true"':"")).join("");
+const connect = () => btn("note:Connect a league opens","line",`${ic("plus")}<span class="grow"><b>Connect a league</b></span>`);
+const logoSvg = `<svg width="28" height="28" viewBox="0 0 64 64" role="img" aria-label="No Huddle"><rect width="64" height="64" rx="14" fill="#C8F031"/><path fill="#12140F" d="M13.5 14h15l12.4 18-21.4 18h-15l21.4-18zM31.6 14h15L59 32 37.6 50h-15L44 32z"/></svg>`;
+
+function topButton(s){
+  const l = LEAGUES[s.league];
+  if(s.o===1) return btn("open:leagues","acct",`<span class="mark">${l[1]}</span>${ic("down")}${bang()}`,`data-ret="leagues" aria-haspopup="dialog" aria-label="Leagues. Current league ${l[0]}${expiredWords()}"`);
+  if(s.o===3 && G.chat) return btn("go:you","acct",`${ic("you")}${bang()}`,`aria-label="You: leagues and settings${expiredWords()}"`);
+  return "";
+}
+function strip(s){
+  const l = LEAGUES[s.league], home = btn("go:home","logo",logoSvg,'aria-label="No Huddle, home"');
+  if(s.screen==="matchup"){
+    const name = s.o===1
+      ? btn("open:leagues","lname",`<span>${l[0]}</span>${ic("down")}${bang()}`,`data-ret="leagues" aria-label="Leagues. Current league ${l[0]}${expiredWords()}"`)
+      : `<div class="lname"><span>${l[0]}</span></div>`;
+    const ahead = +l[4] >= +l[5];
+    return `<div class="strip board"><div class="r">${home}${name}<span class="live">LIVE</span><span class="wk">Week 9</span>${s.o===3&&G.chat?topButton(s):""}</div>
+      <div class="team${ahead?"":" behind"}"><span>${l[3]}<small>you</small></span><b>${l[4]}</b></div><div class="team${ahead?" behind":""}"><span>Gridiron Gurus</span><b>${l[5]}</b></div>
+      <div class="bar"><i></i></div></div>`;
+  }
+  return `<div class="strip"><div class="r">${home}${btn("go:matchup","scores",
+    `<span class="side"><small>You</small><b>${l[4]}</b></span><span class="side"><small>Gurus</small><b>${l[5]}</b></span><span class="state"><span class="live">LIVE</span><span class="pct">61%</span></span>`,
+    `aria-label="Matchup: You ${l[4]}, Gurus ${l[5]}, live, 61% to win"`)}${topButton(s)}</div><div class="bar"><i></i></div></div>`;
+}
+const title = (s,name,week) => `<div class="title"><h3>${name}</h3>${week?`<span class="wk">${ic("left")}Week 9${ic("right")}</span>`:""}</div>${name==="Home"?"":`<p class="sub">${LEAGUES[s.league][0]}</p>`}`;
+const rows = n => `<div class="card">${Array.from({length:n},(_,i)=>`<div class="line"><span class="av"></span><span class="grow"><span class="ph" style="width:${[62,48,70,55,66,44,58][i%7]}%"></span><span class="ph" style="width:34%;margin-top:8px;height:8px"></span></span><span class="ph" style="width:34px"></span></div>`).join("")}</div>`;
+function body(s){
+  const banner = lost(s.league) && s.screen!=="settings" ? `<div class="banner"><span>Your ESPN sign-in expired.</span>${btn("note:ESPN sign-in opens","",`Reconnect`)}</div>` : "";
+  let h;
+  if(s.screen==="home") h = `${title(s,"Home")}<p class="label">${LEAGUES[s.league][0]}</p><div class="card gauges"><div><b>7/9</b><small>Lineup</small></div><div><b>1st</b><small>Strength</small></div><div><b>4-4</b><small>Playoffs</small></div></div>
+    <p class="label">Before kickoff</p><div class="card" style="padding:12px"><p style="font:800 1.1rem 'Schibsted Grotesk';margin-bottom:10px">2 swaps to make</p>${btn("go:lineup","btn","Fix my lineup")}</div><p class="label">Last week</p>${rows(2)}`;
+  else if(s.screen==="players") h = `<div class="title"><h3>Players</h3></div><p class="sub">${LEAGUES[s.league][0]}</p><div class="switch" role="tablist">${["rankings","waivers","trades"].map(k=>btn(`seg:${k}`,"",NAMES[k],`role="tab" aria-selected="${s.seg===k}"`)).join("")}</div>${rows(6)}`;
+  else if(s.screen==="you") h = `<div class="title"><h3>You</h3></div><p class="label">Leagues</p><div class="card">${leagueRows(s)}${connect()}</div>
+    <div style="margin-top:8px">${btn("refresh","btn2 wide",`${ic("refresh")}Refresh ${LEAGUES[s.league][0]}`)}</div>
+    <p class="label">More about your account</p><div class="card">${["accuracy","settings"].map(k=>btn(`go:${k}`,"line",`${ic(k)}<span class="grow"><b>${NAMES[k]}</b></span>${ic("right")}`)).join("")}</div>`;
+  else if(s.screen==="settings") h = `<div class="title"><h3>Settings</h3></div><p class="label">Leagues</p><div class="card">${LEAGUES.slice(0,G.count).map((l,i)=>`<div class="line"><span class="mark">${l[1]}</span><span class="grow"><b>${l[0]}</b><small>${when(s,i)}</small></span>${tagFor(s,i,false)}</div>`).join("")}</div>
+    <p class="label">Appearance and app</p><div class="card"><div class="line"><span class="grow"><b>Theme</b><small>Match my phone</small></span></div></div><p class="label">Account</p><div class="card"><div class="line"><span class="grow"><b>Sign out</b></span></div></div>`;
+  else if(s.screen==="matchup") h = `<div class="card">${rows(8).slice(18,-6)}</div>`;
+  else if(s.screen==="chat") h = `${title(s,"Chat")}<div class="card" style="padding:16px">The assistant arrives in P5.</div>`;
+  else h = `${title(s,NAMES[s.screen],s.screen==="lineup")}${rows(7)}`;
+  return banner + h;
+}
+function tabs(s){
+  let list = s.o===3 ? ["home","lineup","matchup","players", G.chat?"chat":"you"] : ["home","lineup","matchup",...(G.chat?["chat"]:[]),"more"];
+  const inMore = ["rankings","waivers","trades","accuracy","settings"].includes(s.screen);
+  return `<nav class="tabs" aria-label="Main">${list.map(k=>{
+    const on = k==="more" ? inMore || s.open==="more" : k==="you" ? ["you","accuracy","settings"].includes(s.screen) : s.screen===k;
+    const badge = (k==="you" || (k==="more" && (s.o===2||s.o===0))) && s.o!==0 ? bang() : "";
+    const a = k==="more" ? "open:more" : `go:${k}`;
+    return btn(a,`tab${on?" on":""}`,`<span class="pill">${ic(k)}</span>${NAMES[k]}${badge}`,(k==="more"?'data-ret="more" aria-haspopup="true" ':"")+(on?'aria-current="page"':""));
+  }).join("")}</nav>`;
+}
+const screens = ["rankings","waivers","trades","accuracy","settings"];
+function overlay(s){
+  if(!s.open) return "";
+  const scrim = `<button type="button" class="scrim${s.o<2 && s.open==="more"?" clear":""}" data-act="close" data-nav aria-label="Close" tabindex="-1"></button>`;
+  const x = btn("close","ib",ic("close"),'data-nav aria-label="Close"');
+  if(s.o===0) return scrim + `<div class="menu" data-overlay role="menu" aria-label="More">
+    ${screens.map(k=>btn(`go:${k}`,`mi${s.screen===k?" on":""}`,`${ic(k)}${NAMES[k]}`,'role="menuitem"')).join("")}<div class="sep"></div><p class="grp">League</p>
+    ${LEAGUES.slice(0,G.count).map((l,i)=>btn(`league:${i}`,`mi${i===s.league?" on":""}`,`<span class="grow"><b>${l[0]}</b><small>${when(s,i)}</small></span>${tagFor(s,i,true)}`,'role="menuitem"')).join("")}
+    ${btn("note:Connect a league opens","mi","+ Connect a league",'role="menuitem"')}<div class="sep"></div>${btn("refresh","mi",`${ic("refresh")}Refresh league`,'role="menuitem"')}</div>`;
+  if(s.o===1 && s.open==="more") return scrim + `<div class="menu" data-overlay role="menu" aria-label="More">${screens.map(k=>btn(`go:${k}`,`mi${s.screen===k?" on":""}`,`${ic(k)}${NAMES[k]}`,'role="menuitem" style="min-height:48px;font-size:1rem"')).join("")}</div>`;
+  if(s.o===1) return scrim + `<div class="sheet" data-overlay role="dialog" aria-modal="true" aria-label="Leagues"><div class="shead"><h3>Leagues</h3>${x}</div>
+    <div class="card">${leagueRows(s)}</div><div style="display:grid;gap:8px;margin-top:12px">${btn("refresh","btn2",`${ic("refresh")}Refresh ${LEAGUES[s.league][0]}`)}${btn("note:Connect a league opens","btn2",`${ic("plus")}Connect a league`)}</div></div>`;
+  if(s.open==="switch") return scrim + `<div class="sheet" data-overlay role="dialog" aria-modal="true" aria-label="Switch league"><div class="shead">${btn("open:more","ib",ic("left"),'data-nav aria-label="Back"')}<h3>Switch league</h3>${x}</div><div class="card">${leagueRows(s)}${connect()}</div></div>`;
+  const l = LEAGUES[s.league];
+  return scrim + `<div class="sheet" data-overlay role="dialog" aria-modal="true" aria-label="More"><div class="shead"><h3>More</h3>${x}</div>
+    <div class="current">${btn("open:switch","pick",`<span class="mark">${l[1]}</span><span class="grow"><b>${l[0]}</b><small>${when(s,s.league)}</small></span>${lost(s.league)?tagFor(s,s.league):G.expired?'<span class="tagw">1 SIGN IN</span>':""}${ic("down")}`,`aria-label="Switch league. Current league ${l[0]}${expiredWords()}"`)}${btn("refresh","rf",`${ic("refresh")}Refresh`)}</div>
+    <div class="tiles">${screens.slice(0,4).map(k=>btn(`go:${k}`,`tile${s.screen===k?" on":""}`,`${ic(k)}${NAMES[k]}`)).join("")}</div>
+    ${btn("go:settings","btn2 wide",`${ic("settings")}Settings`)}</div>`;
+}
+const phone = s => `<div class="status"><span>9:41</span><span>5G</span></div>${strip(s)}<div class="view">${body(s)}</div>${tabs(s)}${overlay(s)}${s.toast?`<div class="toast" role="status">${s.toast}</div>`:""}`;
+
+/* Measuring: render each state off screen at 390 x 844 and search for the fewest taps. */
+const bench = document.getElementById("bench");
+function mount(s){ bench.innerHTML = `<div class="phone still">${phone(s)}</div>`; return bench.firstChild; }
+function inView(el){
+  const box = el.closest(".menu,.sheet,.view") || el.closest(".phone");
+  const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+  return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
+}
+const key = s => [s.screen,s.open,s.league,s.seg,s.refreshed].join("|");
+function measure(o, goal){
+  let queue = [{s:fresh(o), taps:0, scroll:0}], seen = new Set([key(queue[0].s)]), best = null;
+  while(queue.length){
+    queue.sort((a,b)=>a.taps-b.taps || a.scroll-b.scroll);
+    const n = queue.shift();
+    if(goal(n.s)) return n;
+    const moves = [...mount(n.s).querySelectorAll("[data-act]:not([data-nav])")].map(el=>({a:el.dataset.act, hidden:!inView(el)}));
+    for(const m of moves){
+      const s = act(n.s, m.a), k = key(s);
+      if(seen.has(k) || n.taps>3) continue;
+      seen.add(k); queue.push({s, taps:n.taps+1, scroll:n.scroll+(m.hidden?1:0)});
+    }
+  }
+  return null;
+}
+function choices(o){
+  let s = fresh(o);
+  s = o===3 ? act(s,"go:"+(G.chat?"you":"you")) : act(s,"open:more");
+  if(o===3 && G.chat) s = {...s, screen:"you"};
+  const p = mount(s), box = p.querySelector("[data-overlay]") || p.querySelector(".view");
+  const all = [...box.querySelectorAll("[data-act]:not([data-nav])")];
+  return {seen: all.filter(inView).length, all: all.length};
+}
+const say = r => !r ? "not reachable" : r.taps + (r.scroll ? " and a scroll" : "");
+function results(o){
+  const c = choices(o);
+  const list = [
+    ["Open Waivers", say(measure(o, s=>s.screen==="waivers" || (s.screen==="players"&&s.seg==="waivers")))],
+    ["Switch league", G.count===1 ? "only one" : say(measure(o, s=>s.league===1))],
+    ...(G.count>2 ? [["Switch to the last league", say(measure(o, s=>s.league===G.count-1))]] : []),
+    ["Refresh league", say(measure(o, s=>s.refreshed>0))],
+    ["Open Settings", say(measure(o, s=>s.screen==="settings"))],
+    [o===3 ? "Choices on the You screen" : "Choices seen when More opens", c.seen===c.all ? String(c.seen) : `${c.seen} of ${c.all}`]
+  ];
+  if(o===1){
+    const p = mount(act(fresh(1),"open:leagues"));
+    list.push(["Choices seen in the league sheet", String([...p.querySelectorAll("[data-overlay] [data-act]:not([data-nav])")].filter(inView).length)]);
+  }
+  bench.innerHTML = "";
+  return list;
+}
+const chatNote = o => !G.chat ? "" : [
+  "<b>Chat:</b> joins as the fourth tab, so More is fifth.",
+  "<b>Chat:</b> joins as the fourth tab. The league button is not affected.",
+  "<b>Chat:</b> joins as the fourth tab. The sheet is not affected.",
+  "<b>Chat:</b> six tabs is too many, so Chat takes the You slot and You moves to a button in the score strip. That brings a top button back, much like option 1."][o];
+
+const state = OPTS.map(o=>fresh(o.id));
+const row = document.getElementById("row");
+row.innerHTML = OPTS.map(o=>`<section class="col" aria-labelledby="h${o.id}"><h2 id="h${o.id}">${o.name}</h2><p>${o.blurb}</p><div class="phone" id="p${o.id}" data-o="${o.id}"></div><dl class="m" id="m${o.id}"></dl><p class="pc"><b>Strength:</b> ${o.pro}<br><b>Weakness:</b> ${o.con}</p><p class="pc" id="c${o.id}"></p></section>`).join("");
+
+function draw(i, focus){
+  const el = document.getElementById("p"+i), s = state[i];
+  const top = el.querySelector(".view")?.scrollTop || 0, old = el.dataset.screen;
+  const was = el.dataset.open;
+  el.innerHTML = phone(s);
+  el.classList.toggle("still", was===String(s.open));
+  if(old===s.screen) el.querySelector(".view").scrollTop = top;
+  el.dataset.screen = s.screen; el.dataset.open = String(s.open);
+  if(focus){
+    if(s.open) el.querySelector("[data-overlay] button")?.focus({preventScroll:true});
+    else if(was && was!=="null") el.querySelector(`[data-ret="${was==="leagues"?"leagues":"more"}"]`)?.focus({preventScroll:true});
+  }
+  if(s.toast){ clearTimeout(el.t); el.t=setTimeout(()=>{ state[i]={...state[i],toast:""}; el.querySelector(".toast")?.remove(); },1800); }
+}
+function all(){
+  document.documentElement.dataset.theme = G.theme;
+  document.querySelectorAll("[data-set]").forEach(b=>{ const [k,v]=b.dataset.set.split(":"); b.setAttribute("aria-pressed", String(v===undefined ? G[k] : String(G[k])===v)); });
+  OPTS.forEach(o=>{
+    const s = state[o.id];
+    if(s.league>=G.count) s.league=0;
+    if(!G.chat && s.screen==="chat") s.screen="home";
+    draw(o.id);
+    document.getElementById("m"+o.id).innerHTML = results(o.id).map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+    document.getElementById("c"+o.id).innerHTML = chatNote(o.id);
+  });
+}
+document.addEventListener("click", e=>{
+  const set = e.target.closest("[data-set]");
+  if(set){ const [k,v]=set.dataset.set.split(":"); G[k] = v===undefined ? !G[k] : k==="count" ? +v : v; all(); return; }
+  const b = e.target.closest(".phone [data-act]");
+  if(!b) return;
+  const i = +b.closest(".phone").dataset.o;
+  state[i] = act(state[i], b.dataset.act); draw(i, true);
+});
+document.addEventListener("keydown", e=>{
+  if(e.key!=="Escape") return;
+  state.forEach((s,i)=>{ if(s.open){ state[i]=act(s,"close"); draw(i,true); } });
+});
+const q = new URLSearchParams(location.search);
+if(matchMedia("(prefers-color-scheme: dark)").matches) G.theme="dark";
+if(q.get("theme")) G.theme=q.get("theme");
+document.fonts.ready.then(all);
+all();
+window.mock = {G, state, all, draw, act};
+</script>
+</body>
+</html>

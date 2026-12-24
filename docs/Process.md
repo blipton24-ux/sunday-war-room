@@ -27,6 +27,8 @@ When something breaks along the way: `diagnosing-bugs` (Matt Pocock).
 
 To start: say **"loop: \<the work\>"**, for example "loop: redo the Lineup page". Claude then says which step it is on at each step, and stops at step 2 for every decision. For the first few runs Claude also reminds you of the next step and what you will be asked.
 
+For Design, start a clickable mockup from `mockups/_starter.html` (the app's colors, a phone and a desktop frame). `mockups/tools/check-mockup.mjs` then measures it: tap sizes, contrast, sideways scroll, console errors, reduced motion and color tokens (how to run it: `mockups/tools/README.md`).
+
 A step can be short. A one-line fix skips Design and may have no decision, but it still gets Review and Test, and its notes are still updated.
 
 ## Done means

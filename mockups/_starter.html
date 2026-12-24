@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle mockup starter</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* tokens: same names and values as web/src/app/globals.css (the checker compares them) */
+:root,[data-theme=dark]{--base:#101210;--raised:#1b1e1a;--overlay:#252923;--high:#2e332b;--ink-hi:#eef1ea;--ink-mid:#c9cec4;--ink-lo:#9aa196;--line:#33382f;--line-strong:#444a3f;--brand:#c8f031;--on-brand:#12140f;--accent:#c8f031;--good:#4cd486;--bad:#ff7a6b;--warn:#f2b445;--scrim:rgb(0 0 0 / 0.45);--pop:0 8px 24px rgb(0 0 0 / 0.18);color-scheme:dark}
+[data-theme=light]{--base:#eef0ea;--raised:#ffffff;--overlay:#f6f7f3;--high:#e7eae2;--ink-hi:#12140f;--ink-mid:#3a3f36;--ink-lo:#5b6157;--line:#d8dcd3;--line-strong:#c3c8bd;--brand:#c8f031;--on-brand:#12140f;--accent:#4f6a00;--good:#0b7a3e;--bad:#c2261b;--warn:#a15c00;--scrim:rgb(0 0 0 / 0.45);--pop:0 8px 24px rgb(0 0 0 / 0.18);color-scheme:light}
+:root{--out:cubic-bezier(.16,1,.3,1);--move:cubic-bezier(.65,0,.35,1);--m:1;--disp:"Schibsted Grotesk","Source Sans 3",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 1rem/1.45 "Source Sans 3",system-ui,sans-serif;background:#d4d7cf;color:#12140f;padding-bottom:40px}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left}
+:is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* mockup toolbar (not part of the app) */
+.bar{position:sticky;top:0;z-index:20;background:#12140f;color:#eef1ea;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px}
+.bar h1{font:800 1rem var(--disp);margin-right:auto}
+.bar label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.84rem}
+.bar :is(select,button){height:44px;min-width:44px;border:1px solid #444a3f;border-radius:6px;background:#1b1e1a;color:#eef1ea;padding:0 12px;font-weight:700}
+.bar [aria-pressed=true]{background:#c8f031;color:#12140f}
+.stage{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:24px 0}
+/* phone */
+.phone{width:390px;max-width:100%;height:844px;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;background:var(--base);color:var(--ink-hi);border-radius:40px;box-shadow:0 0 0 8px #111}
+.status{height:47px;flex:none;background:var(--raised);display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;font-weight:700}
+.strip{flex:none;background:var(--raised);border-bottom:1px solid var(--line);padding:0 16px 8px}
+.strip .r{display:flex;align-items:center;gap:16px;height:56px}
+.strip small{display:block;font-size:.7rem;line-height:1.2;color:var(--ink-lo)}
+.strip b{font:900 1.15rem/1.1 var(--disp)}
+.pct{margin-left:auto;font:900 1rem var(--disp)}
+.win{height:5px;border-radius:3px;background:var(--high)}
+.win i{display:block;width:58%;height:100%;border-radius:3px;background:var(--brand);box-shadow:inset 0 0 0 1px var(--accent)}
+.view{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:14px 16px 24px}
+.title{font:800 1.5rem/1.1 var(--disp);letter-spacing:-.01em;min-height:44px;display:flex;align-items:center}
+.eyebrow{font-size:.84rem;font-weight:700;color:var(--ink-lo);margin:16px 0 6px}
+.tabs{flex:none;background:var(--raised);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:6px 4px 20px}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;font-size:.7rem;font-weight:600;color:var(--ink-lo)}
+.tabs i{width:48px;height:28px;border-radius:14px;display:grid;place-items:center;font-style:normal}
+.tabs .on{color:var(--ink-hi)} .tabs .on i{background:var(--brand);color:var(--on-brand)}
+/* card of rows and buttons */
+.card{background:var(--raised);border-radius:10px;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin:0 1px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 12px}
+.row+.row{border-top:1px solid var(--line)}
+button.row:active{background:var(--high)}
+.row .gr{flex:1;min-width:0;line-height:1.3}
+.row b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row small{display:block;font-size:.8rem;color:var(--ink-lo)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:6px;border:1.5px solid var(--line);background:var(--raised);font-weight:700}
+.btn.volt{border-color:transparent;background:var(--brand);color:var(--on-brand);font-weight:800}
+.btn.danger{border-color:transparent;background:var(--bad);color:var(--base)}
+.btn:disabled{background:var(--overlay);color:var(--ink-lo);cursor:not-allowed}
+.stack{display:grid;gap:8px;margin-top:12px}
+.sk{display:block;height:12px;border-radius:4px;background:var(--high)}
+/* sheet and dialog: in and out along the same path */
+.layer{position:absolute;inset:0;z-index:5}
+.scrim{position:absolute;inset:0;background:var(--scrim);animation:fade calc(200ms*var(--m)) ease-out both}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 47px);overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--pop);border-top:1px solid var(--line);padding:0 16px 24px}
+.grab{display:block;width:96px;height:44px;margin:0 auto;border-radius:6px;touch-action:none}
+.grab::after{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--ink-lo);opacity:.55;margin:0 auto}
+.dlgwrap{position:absolute;inset:0;display:grid;place-items:center;padding:16px}
+.dlg{position:relative;width:100%;max-width:384px;background:var(--raised);border-radius:10px;box-shadow:var(--pop);padding:20px}
+.dlg h2{font:800 1.125rem var(--disp)}
+.dlg p{font-size:.875rem;color:var(--ink-lo);margin-top:8px}
+.acts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+@keyframes fade{from{opacity:0}}
+/* desktop */
+.deskwrap{width:100%;padding:0 24px}
+.desk{width:1280px;height:800px;margin:0 auto;display:flex;position:relative;isolation:isolate;overflow:hidden;background:var(--base);color:var(--ink-hi);border-radius:10px;box-shadow:0 18px 40px rgb(0 0 0 / .25)}
+.side{width:240px;flex:none;background:var(--raised);border-right:1px solid var(--line);padding:12px}
+.side strong{display:block;font:800 1.05rem var(--disp);padding:6px 8px 16px}
+.side button{display:block;width:100%;min-height:44px;padding:0 12px;border-radius:6px;font-weight:600;color:var(--ink-mid)}
+.side .on{background:var(--overlay);color:var(--ink-hi)}
+.main{flex:1;min-width:0}
+.main .strip{padding:0 32px 8px}
+.main .pg{padding:14px 32px;display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:32px}
+.main .title{grid-column:1/-1}
+@media(max-width:700px){.bar{position:static}.deskwrap{display:none}.stage{padding:0;gap:16px}.phone{width:100%;border-radius:0;box-shadow:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Starter</h1>
+  <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>State <select id="state"><option value="normal">Normal</option><option value="empty">Empty</option><option value="loading">Loading</option><option value="error">Error</option><option value="offline">Offline</option><option value="saving">Saving</option></select></label>
+  <button id="slow" aria-pressed="false">Slow motion</button>
+</header>
+<main class="stage">
+  <div class="phone" data-theme="light" aria-label="Phone"></div>
+  <div class="deskwrap"><div class="desk" data-theme="light" aria-label="Desktop"></div></div>
+</main>
+<script>
+const q = new URLSearchParams(location.search);
+const G = { theme: q.get("theme") || "light", state: q.get("state") || "normal", slow: q.has("slow") };
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const dur = (ms) => (still.matches ? 0 : ms * (G.slow ? 5 : 1)); // every scripted animation goes through this
+const OUT = "cubic-bezier(.16,1,.3,1)";
+const open = new Map(); // frame -> "sheet" | "dialog"
+
+const strip = `<div class="strip"><div class="r"><div><small>You</small><b>106.3</b></div><div><small>Northgate</small><b>88.0</b></div><span class="pct">61%</span></div><div class="win"><i></i></div></div>`;
+function content() {
+  if (G.state === "loading") return `<div class="card" aria-busy="true">${'<div class="row"><span class="gr"><span class="sk" style="width:55%"></span></span></div>'.repeat(3)}</div>`;
+  if (G.state === "empty") return `<div class="card"><div class="row">Nothing here yet.</div></div>`;
+  if (G.state === "error") return `<div class="card"><div class="row"><span class="gr">Couldn't load.</span><button class="btn">Retry</button></div></div>`;
+  return `${G.state === "offline" ? '<p class="eyebrow" role="status">You\'re offline. Showing saved data.</p>' : ""}
+    <div class="card"><button class="row"><span class="gr"><b>Sunday League</b><small>Synced 4 min ago</small></span></button><button class="row"><span class="gr"><b>Riverside Dynasty Keepers and Commissioners Club</b><small>Synced 2 h ago</small></span></button></div>
+    <div class="stack"><button class="btn volt" data-open="sheet" ${G.state === "saving" ? "disabled" : ""}>${G.state === "saving" ? "Saving…" : "Open sheet"}</button><button class="btn" data-open="dialog">Open dialog</button></div>`;
+}
+function overlay(kind) {
+  if (!kind) return "";
+  if (kind === "sheet") return `<div class="layer"><div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true" aria-label="Sheet"><button class="grab" data-close aria-label="Close"></button><h2 class="title">Sheet</h2><div class="card"><button class="row" data-close>Rankings</button><button class="row" data-close>Waivers</button></div></div></div>`;
+  return `<div class="layer"><div class="scrim" data-close></div><div class="dlgwrap"><div class="dlg" role="alertdialog" aria-modal="true" aria-label="Unfollow league?"><h2>Unfollow league?</h2><p>You can add it back anytime.</p><div class="acts"><button class="btn" data-close>Cancel</button><button class="btn danger" data-close>Unfollow</button></div></div></div></div>`;
+}
+function draw(frame) {
+  const kind = open.get(frame), inert = kind ? "inert" : "";
+  frame.dataset.theme = G.theme;
+  frame.innerHTML = frame.classList.contains("desk")
+    ? `<div ${inert} style="display:contents"><aside class="side"><strong>No Huddle</strong><button>Home</button><button>Lineup</button><button class="on" aria-current="page">Settings</button></aside><div class="main">${strip}<div class="pg"><h2 class="title">Screen</h2><div>${content()}</div></div></div></div>${overlay(kind)}`
+    : `<div ${inert} style="display:contents"><div class="status"><span>9:41</span><span>5G</span></div>${strip}<div class="view"><h2 class="title">Screen</h2>${content()}</div><nav class="tabs"><button class="on"><i>●</i>Home</button><button><i>○</i>Lineup</button><button><i>○</i>Matchup</button><button><i>○</i>More</button></nav></div>${overlay(kind)}`;
+}
+const move = (el, from, to, ms) => el.animate([{ transform: from }, { transform: to }], { duration: dur(ms), easing: OUT, fill: "both" });
+function show(frame, kind, opener) {
+  open.set(frame, kind);
+  frame.opener = opener;
+  draw(frame);
+  const panel = frame.querySelector(".sheet, .dlg");
+  if (kind === "sheet") move(panel, "translateY(100%)", "none", 300);
+  else panel.animate([{ opacity: 0, transform: "scale(.96)" }, { opacity: 1, transform: "none" }], { duration: dur(180), easing: OUT });
+  panel.querySelector("button").focus({ preventScroll: true });
+}
+async function close(frame, from = "none") {
+  const panel = frame.querySelector(".sheet, .dlg");
+  if (!panel) return;
+  frame.querySelector(".scrim").animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(200), fill: "both" });
+  await (open.get(frame) === "sheet" ? move(panel, from, "translateY(100%)", 220)
+    : panel.animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(150), fill: "both" })).finished;
+  open.delete(frame);
+  draw(frame);
+  frame.querySelector(`[data-open="${frame.opener}"]`)?.focus({ preventScroll: true });
+}
+const frames = [...document.querySelectorAll(".phone, .desk")];
+for (const frame of frames) {
+  frame.addEventListener("click", (e) => {
+    const opener = e.target.closest("[data-open]");
+    if (opener) show(frame, opener.dataset.open, opener.dataset.open);
+    else if (e.target.closest("[data-close]")) close(frame);
+  });
+  // the sheet follows the finger on its handle, then closes on distance or speed
+  frame.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".grab")) return;
+    const sheet = frame.querySelector(".sheet"), y0 = e.clientY, t0 = e.timeStamp;
+    let dy = 0;
+    const drag = (ev) => { dy = Math.max(0, ev.clientY - y0); sheet.getAnimations().forEach((a) => a.cancel()); sheet.style.transform = `translateY(${dy}px)`; };
+    const end = (ev) => {
+      removeEventListener("pointermove", drag);
+      if (dy > 80 || dy / (ev.timeStamp - t0) > 0.5) close(frame, `translateY(${dy}px)`);
+      else if (dy) { sheet.style.transform = ""; move(sheet, `translateY(${dy}px)`, "none", 200); }
+    };
+    addEventListener("pointermove", drag);
+    addEventListener("pointerup", end, { once: true });
+  });
+}
+addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  const own = document.activeElement.closest(".phone, .desk");
+  frames.filter((f) => open.has(f) && (!own || own === f)).forEach((f) => close(f));
+});
+function all() {
+  document.documentElement.dataset.theme = G.theme;
+  document.documentElement.style.setProperty("--m", G.slow ? 5 : 1);
+  frames.forEach(draw);
+  fit();
+}
+// resizing only rescales: redrawing here would restart every animation
+function fit() {
+  const desk = document.querySelector(".desk");
+  desk.style.zoom = Math.min(1, desk.parentElement.clientWidth / 1328);
+}
+for (const id of ["theme", "state"]) {
+  const s = document.getElementById(id);
+  s.value = G[id];
+  s.onchange = () => { G[id] = s.value; all(); };
+}
+const slow = document.getElementById("slow");
+slow.setAttribute("aria-pressed", G.slow);
+slow.onclick = () => { G.slow = !G.slow; slow.setAttribute("aria-pressed", G.slow); all(); };
+addEventListener("resize", fit);
+all();
+</script>
+</body>
+</html>
