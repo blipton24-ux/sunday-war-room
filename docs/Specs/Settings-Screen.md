@@ -104,6 +104,6 @@ The More menu drawn inside the round 3 mockup is older than the approved one in 
 - **Following a private ESPN league after disconnecting in another tab** is refused, so it is never saved without its login ([ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md); backlog P-38).
 
 ## Status
-2026-12-24: shaped, decided and designed (ADR-161 to ADR-167). On branch `p6-settings`: **built, reviewed and tested** (870 API, 295 web unit and 156 browser tests passed, 1 skipped). Not shipped or merged; the pull request number and merge are recorded later.
+2026-12-24: shaped, decided and designed (ADR-161 to ADR-167). On branch `p6-settings`: **built, reviewed and tested** (870 API, 295 web unit and 158 browser tests passed, 1 skipped). In PR #16, not merged; the merge is recorded later.
 
 Related: [ADR-161](../Decisions/ADR-161-P6-Settings-One-Page-Leagues-First.md) · [ADR-162](../Decisions/ADR-162-P6-Settings-League-Row-And-Panel.md) · [ADR-163](../Decisions/ADR-163-P6-Sign-Out-Only-In-Settings.md) · [ADR-164](../Decisions/ADR-164-P6-ESPN-Disconnected-State.md) · [ADR-165](../Decisions/ADR-165-P6-Settings-Look-Docked-Panel.md) · [ADR-166](../Decisions/ADR-166-P6-Phone-More-Sheet.md) · [ADR-167](../Decisions/ADR-167-P6-Settings-Desktop-Appearance-On-The-Left.md) · [UI Screens](UI-Screens.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)
