@@ -90,9 +90,14 @@ test("with no connection a page load shows the offline screen, and Try again rec
 test("Settings offers installing, or explains how for this browser", async ({ page }) => {
   await newConnectedUser(page, "install");
   await page.goto("/settings");
-  await expect(page.getByText("Add it to your home screen")).toBeVisible();
-  // A browser that fires the install prompt shows a button; others get plain instructions.
-  await expect(page.getByRole("button", { name: "Install app" }).or(page.getByText(/Add to Home Screen/).first())).toBeVisible();
+  await expect(page.getByText("No Huddle app")).toBeVisible();
+  // A browser that fires the install prompt gets Install; others get the steps for it.
+  const button = page.getByRole("button", { name: /^(Install|Show steps)$/ });
+  await expect(button).toBeVisible();
+  if ((await button.textContent()) === "Show steps") {
+    await button.click();
+    await expect(page.getByRole("dialog", { name: "Install No Huddle" })).toContainText("Add to Home Screen");
+  }
   mkdirSync(SHOTS, { recursive: true });
   await page.screenshot({ path: `${SHOTS}/settings-install.png`, fullPage: true });
 });

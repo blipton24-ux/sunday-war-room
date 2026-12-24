@@ -27,13 +27,14 @@ test("refresh syncs in the background, and a second refresh right away is polite
   await expect(toast).toHaveText(/Refreshed moments ago/);
 });
 
-test("the league menu lists leagues, refresh and sign out, and can connect another league", async ({ page }) => {
+test("the league menu lists leagues and refresh, not sign out, and can connect another league", async ({ page }) => {
   await newConnectedUser(page, "menu");
   await page.goto("/");
   await page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }).click();
-  for (const name of [FIXTURE_LEAGUE, "+ Connect a league", "Settings", "Refresh league", "Sign out"]) {
+  for (const name of [FIXTURE_LEAGUE, "+ Connect a league", "Settings", "Refresh league"]) {
     await expect(page.getByRole("menuitem", { name: new RegExp(name.replace("+", "\\+")) })).toBeVisible();
   }
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toHaveCount(0); // ADR-163
   await page.getByRole("menuitem", { name: "+ Connect a league" }).click();
   await expect(page).toHaveURL(/\/onboarding$/);
   await expect(page.getByRole("heading", { name: "Where do you play?" })).toBeVisible();
@@ -55,13 +56,13 @@ test("the theme follows the phone, and a Settings override sticks across a reloa
   await newConnectedUser(page, "theme");
   await page.goto("/settings");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark"); // this browser prefers dark
-  await expect(page.getByRole("radio", { name: "Match my phone" })).toBeChecked();
+  await expect(page.getByRole("radio", { name: "Match my device" })).toBeChecked();
   await page.getByRole("radio", { name: "Light" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await expect(page.getByRole("radio", { name: "Light" })).toBeChecked();
-  await page.getByRole("radio", { name: "Match my phone" }).click(); // back to following the phone (dark here)
+  await page.getByRole("radio", { name: "Match my device" }).click(); // back to following the phone (dark here)
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
@@ -72,7 +73,7 @@ test("choosing a different team in Settings changes whose matchup you see", asyn
 
   await page.goto("/settings");
   await page.getByLabel("My team").selectOption({ label: "Team 2 (manager2)" });
-  await expect(page.getByRole("status")).toHaveText("Team saved");
+  await expect(page.getByRole("status").filter({ hasText: "Team saved" })).toBeVisible();
 
   await page.goto("/matchup");
   await expect(page.getByText("Team 2", { exact: true }).first()).toBeVisible();
@@ -95,9 +96,8 @@ test("unfollowing a league asks first, then removes it and sends you to connect 
 
 test("signing out ends the session everywhere it matters", async ({ page }) => {
   await newConnectedUser(page, "signout");
-  await page.goto("/");
-  await page.getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) }).click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await page.goto("/lineup");
   await expect(page).toHaveURL(/\/sign-in$/); // pages are protected again
@@ -120,7 +120,7 @@ test("deleting the account removes the person and what they followed, but not th
   expect(await users()).toHaveLength(1);
 
   await page.getByRole("button", { name: "Delete account" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete account" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
   expect(await users()).toHaveLength(0);

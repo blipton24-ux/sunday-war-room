@@ -55,6 +55,6 @@ Screens checked 2026-12-21 in the browser at 320, 390, 1360 and 1680 px, light a
 - Not in scope: other companies' projections, a version switch, biggest misses, grading waiver or trade advice.
 
 ## Status
-Shaped and decided 2026-12-21 (ADR-155 to ADR-159), designed (ADR-160) and built on branch `p6-accuracy` the same day: the screen, the reshaped `GET /api/v1/leagues/{id}/accuracy`, the counting rules, and past weeks filled in after a league connects. Saving the calls shipped first (PR #12). Next: review, test, ship.
+Shaped and decided 2026-12-21 (ADR-155 to ADR-159), designed (ADR-160) and built on branch `p6-accuracy` the same day: the screen, the reshaped `GET /api/v1/leagues/{id}/accuracy`, the counting rules, and past weeks filled in after a league connects. Saving the calls shipped first (PR #12). Merged into `main` 2026-12-22 (PR #15, `c0fcd90`).
 
 Related: [ADR-160](../Decisions/ADR-160-P6-Accuracy-Poster-Wall.md) · [UI Screens](UI-Screens.md) · [Home screen](Home-Screen.md) · [Lineup screen](Lineup-Screen.md) · [ADR-155](../Decisions/ADR-155-P6-Accuracy-Trust-First-Advice-Below.md) · [ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

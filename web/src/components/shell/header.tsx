@@ -1,20 +1,14 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
 import { useMatchupFocus } from "@/components/matchup-focus";
-import { useToast } from "@/components/ui/toast";
 import type { Schemas } from "@/lib/api/client";
-import { isApiError } from "@/lib/api/client";
 import {
-  isFinished,
-  useJob,
   useMatchup,
-  useRefreshLeague,
 } from "@/lib/api/queries";
 import { f1, pct } from "@/lib/format";
 import { boardScores, gameState } from "@/lib/matchup";
@@ -188,42 +182,4 @@ function WinBar({ chance, label }: { chance: number; label: string }) {
       </div>
     </div>
   );
-}
-
-
-/** Starts a league sync and reports how it went; used by the More menu and the sidebar. */
-export function useRefreshAction(): { refresh: () => void; busy: boolean } {
-  const { leagueId } = useLeague();
-  const mutation = useRefreshLeague();
-  const [jobId, setJobId] = useState<string | null>(null);
-  const job = useJob(jobId);
-  const qc = useQueryClient();
-  const toast = useToast();
-
-  useEffect(() => {
-    if (!jobId || !isFinished(job.data)) return;
-    toast(
-      job.data?.status === "done"
-        ? "League updated"
-        : "Sync failed. Try again in a minute.",
-    );
-    if (job.data?.status === "done") void qc.invalidateQueries();
-    setJobId(null);
-  }, [job.data, jobId, qc, toast]);
-
-  return {
-    busy: mutation.isPending || jobId != null,
-    refresh: () => {
-      if (leagueId == null) return;
-      mutation.mutate(leagueId, {
-        onSuccess: (r) => {
-          setJobId(r.job_id);
-          toast("Syncing in the background…");
-          void qc.invalidateQueries({ queryKey: ["leagues"] });
-        },
-        onError: (e) =>
-          toast(isApiError(e) ? e.message : "Couldn't start a sync"),
-      });
-    },
-  };
 }

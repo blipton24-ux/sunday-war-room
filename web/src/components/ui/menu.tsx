@@ -5,6 +5,7 @@
  * keyboard and screen-reader behavior, styled with No Huddle tokens.
  */
 import { AlertDialog as AD, DropdownMenu as DM } from "radix-ui";
+import { useState } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -49,41 +50,69 @@ export function MenuSeparator() {
 }
 
 // --------------------------------------------------------------------------- confirm dialog
+/**
+ * While `onConfirm` is running the dialog stays open with its buttons off, so progress is seen.
+ * It closes when that finishes, unless it resolves to `false` (the caller is leaving the page).
+ */
 export function ConfirmDialog({
   trigger,
   title,
   description,
   confirmLabel,
+  busyLabel,
   onConfirm,
-  busy,
 }: {
   trigger: React.ReactNode;
   title: string;
   description: React.ReactNode;
   confirmLabel: string;
-  onConfirm: () => void;
-  busy?: boolean;
+  /** Shown on the confirm button while `onConfirm` runs. */
+  busyLabel?: string;
+  onConfirm: () => void | Promise<boolean | void>;
 }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function confirm(e: React.MouseEvent) {
+    e.preventDefault(); // Radix would close the dialog here
+    setBusy(true);
+    let stay = false;
+    try {
+      stay = (await onConfirm()) === false;
+    } finally {
+      if (!stay) {
+        setBusy(false);
+        setOpen(false);
+      }
+    }
+  }
+
   return (
-    <AD.Root>
+    <AD.Root open={open} onOpenChange={(next) => !busy && setOpen(next)}>
       <AD.Trigger asChild>{trigger}</AD.Trigger>
       <AD.Portal>
         <AD.Overlay className="fixed inset-0 z-50 bg-black/50" />
-        <AD.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-raised p-5 shadow-pop">
-          <AD.Title className="font-display text-lg font-extrabold">
-            {title}
-          </AD.Title>
+        <AD.Content
+          onEscapeKeyDown={(e) => busy && e.preventDefault()}
+          className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-[10px] bg-raised p-5 shadow-pop"
+        >
+          <AD.Title className="break-words font-display text-lg font-extrabold">{title}</AD.Title>
           <AD.Description className="mt-2 text-sm text-ink-lo">{description}</AD.Description>
           <div className="mt-5 flex justify-end gap-2">
-            <AD.Cancel className="min-h-11 rounded-md bg-high px-4 text-sm font-semibold text-ink-mid">
+            <AD.Cancel
+              disabled={busy}
+              className="min-h-11 rounded-md border-[1.5px] border-line bg-raised px-4 text-sm font-semibold text-ink hover:bg-overlay disabled:text-ink-lo"
+            >
               Cancel
             </AD.Cancel>
+            {/* Dark ink on the dark theme's light red: white would be under 4.5:1. */}
             <AD.Action
-              onClick={onConfirm}
+              onClick={confirm}
               disabled={busy}
-              className="min-h-11 rounded-md bg-bad px-4 text-sm font-bold text-white disabled:opacity-50"
+              aria-busy={busy}
+              className="min-h-11 rounded-md bg-bad px-4 text-sm font-bold text-white disabled:bg-overlay disabled:text-ink-lo dark:text-on-brand"
             >
-              {confirmLabel}
+              {busy ? (busyLabel ?? confirmLabel) : confirmLabel}
             </AD.Action>
           </div>
         </AD.Content>

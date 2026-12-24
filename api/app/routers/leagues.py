@@ -9,7 +9,7 @@ from sqlalchemy.dialects.postgresql import insert
 
 from app.auth.deps import DB, CurrentUser, Membership
 from app.config import Settings, get_settings
-from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun, Team
+from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun, Team, User
 from app.errors import ApiError, NotFound, error_responses
 from app.jobs.tracking import ACTIVE, create_run, expire_if_stale, expire_stale_runs
 from app.queue import Queue, get_queue
@@ -21,7 +21,7 @@ from app.schemas import (
     SetMyTeamIn,
     TeamOut,
 )
-from app.services.credentials import has_working_access
+from app.services.credentials import DISCONNECTED, access_problem
 from app.services.lineup_log import log_lineups_safely
 
 router = APIRouter(prefix="/api/v1/leagues", tags=["leagues"], responses=error_responses())
@@ -44,6 +44,7 @@ async def _latest_sync_status(db: DB, league_id: int) -> str | None:
 
 
 async def _league_out(db: DB, league: League, membership: LeagueMembership) -> LeagueOut:
+    problem = await access_problem(db, membership)
     return LeagueOut(
         id=league.id,
         platform=league.platform,
@@ -55,7 +56,8 @@ async def _league_out(db: DB, league: League, membership: LeagueMembership) -> L
         my_team_id=membership.my_team_id,
         last_synced_at=league.last_synced_at,
         sync_status=await _latest_sync_status(db, league.id),
-        needs_reconnect=not await has_working_access(db, membership),
+        needs_reconnect=problem is not None,
+        disconnected=problem == DISCONNECTED,
     )
 
 
@@ -80,16 +82,33 @@ async def _enqueue_sync(db: DB, queue: Queue, league_id: int, user_id: int | Non
 
 async def _offered_account_id(db: DB, user_id: int, offer: SyncRun) -> int | None:
     """The user's platform account that must read this league: only when the offer came from a
-    cookie connect (a public link needs no login). Never an account that isn't the user's."""
-    account_id = (offer.result or {}).get("account_id")
-    if offer.kind != "espn_connect" or account_id is None:
+    cookie connect (a public link needs no login). Never an account that isn't the user's.
+
+    Refused if that login has gone since: a membership without it would read as public, and so
+    could be served with a league-mate's cookies (ADR-051). The row stays locked until the
+    membership is committed, so a disconnect can't slip in between."""
+    if offer.kind != "espn_connect":
         return None
-    owned = await db.scalar(
-        select(PlatformAccount.id).where(
-            PlatformAccount.id == int(account_id), PlatformAccount.user_id == user_id
-        )
+    account_id = (offer.result or {}).get("account_id")
+    # User row first, the order an account delete takes (user, then this account), or the two
+    # deadlock: the membership insert needs the user row too.
+    await db.execute(
+        select(User.id).where(User.id == user_id).with_for_update(read=True, key_share=True)
     )
-    return int(owned) if owned is not None else None
+    status = None
+    if account_id is not None:
+        status = await db.scalar(
+            select(PlatformAccount.status)
+            .where(PlatformAccount.id == int(account_id), PlatformAccount.user_id == user_id)
+            .with_for_update()
+        )
+    if account_id is None or status is None or status == DISCONNECTED:
+        raise ApiError(
+            409,
+            "espn_disconnected",
+            "ESPN is disconnected. Connect it again to follow this league.",
+        )
+    return int(account_id)
 
 
 @router.get("", response_model=list[LeagueOut])

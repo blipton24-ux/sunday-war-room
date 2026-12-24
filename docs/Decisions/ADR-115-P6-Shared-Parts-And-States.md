@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-115: Shared parts and screen states
 
+> Amended 2026-12-24 by [ADR-166](ADR-166-P6-Phone-More-Sheet.md): on the phone the league switcher is inside the More sheet (recent leagues, then All leagues with search), and its rows carry the league's initials, last sync and SIGN IN, with no status dot.
+
 ## Context
 Step 1d's shared parts were drawn once on one sheet (`mockups/p6-shared-parts.html`, `screenshots/p6-shared-parts-*.png`) so every screen loop reuses them. The owner approved them for now and may revise them in later screen loops.
 

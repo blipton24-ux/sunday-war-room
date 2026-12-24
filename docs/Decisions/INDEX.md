@@ -191,6 +191,15 @@ Latest first to read: ADR-050 and ADR-095 give the order in force.
 - [ADR-159 Accuracy for new leagues](ADR-159-P6-Accuracy-For-New-Leagues.md): 2022-2025 results when empty, past weeks filled in on connect
 - [ADR-160 Accuracy as a wall of posters](ADR-160-P6-Accuracy-Poster-Wall.md): four posters, lineup calls first, no tables, works from before week 1; changes ADR-155's order and ADR-158's week rows; an exception to DESIGN.md on this screen
 
+## Settings (P6)
+- [ADR-161 Settings is one page, leagues first](ADR-161-P6-Settings-One-Page-Leagues-First.md): Leagues, Connections, Appearance and app, Account last
+- [ADR-162 A league is one row that opens a panel](ADR-162-P6-Settings-League-Row-And-Panel.md): team picker, Refresh league and Unfollow inside the panel
+- [ADR-163 Sign out lives in Settings](ADR-163-P6-Sign-Out-Only-In-Settings.md): removed from More and the desktop league menu; amends ADR-112 and ADR-117
+- [ADR-164 ESPN "Disconnected"](ADR-164-P6-ESPN-Disconnected-State.md): a deliberate disconnect is its own state, not an expired sign-in
+- [ADR-165 Settings look](ADR-165-P6-Settings-Look-Docked-Panel.md): docked panel in the app's cards, app install card, short confirm boxes
+- [ADR-166 The phone's More sheet](ADR-166-P6-Phone-More-Sheet.md): grouped sheet, three recent leagues then All leagues, big screen buttons; amends ADR-112, ADR-115 and ADR-163
+- [ADR-167 Settings desktop columns](ADR-167-P6-Settings-Desktop-Appearance-On-The-Left.md): Appearance moves to the left column; amends ADR-165 and ADR-161
+
 ## Replaced
 Kept for history; the entry says what replaced each one. ADR-017, ADR-028 and ADR-043 above are partly or fully replaced too.
 

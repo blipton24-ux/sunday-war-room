@@ -1,61 +1,63 @@
 "use client";
 
-import { Check, Download, Share } from "lucide-react";
+import { Check } from "lucide-react";
+import { useCallback, useState } from "react";
 
 import { useInstall } from "@/components/install-provider";
-import { Card, SecondaryButton } from "@/components/ui/primitives";
+import { useIsDesktop } from "@/components/player/player-sheet";
+import { InstallSteps } from "@/components/settings/install-steps";
+import { ListCard, ROW, SECONDARY, VOLT } from "@/components/settings/parts";
+import { Logo } from "@/components/shell/logo";
 import { useToast } from "@/components/ui/toast";
+import { cn } from "@/lib/cn";
 
-/** Settings: install No Huddle to the home screen (the PWA, ADR-010). */
-export function InstallCard() {
+/**
+ * Settings: install No Huddle to the home screen (the PWA, ADR-010). One button where the browser
+ * can install, otherwise the steps for it. `quiet` keeps the button off Volt while ESPN's
+ * Reconnect is the thing to do: one Volt button per screen.
+ */
+export function InstallCard({ quiet = false }: { quiet?: boolean }) {
   const { state, install } = useInstall();
   const toast = useToast();
+  const desktop = useIsDesktop();
+  const [steps, setSteps] = useState(false);
+  const close = useCallback(() => setSteps(false), []);
 
   if (state === "installed") {
     return (
-      <Card className="flex items-center gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-good/15 text-good">
-          <Check className="size-5" aria-hidden />
-        </span>
-        <div>
-          <div className="font-semibold">Installed</div>
-          <div className="text-sm text-ink-lo">You&apos;re using No Huddle as an app.</div>
+      <ListCard>
+        <div className={ROW}>
+          <Check aria-hidden className="size-[18px] shrink-0 text-good" />
+          <span className="font-bold">App installed</span>
         </div>
-      </Card>
+      </ListCard>
     );
   }
+  const prompt = state === "can-prompt";
   return (
-    <Card>
-      <div className="font-semibold">Add it to your home screen</div>
-      <p className="mt-1 text-sm text-ink-lo">
-        Opens full screen like an app, with its own icon. Same data, nothing extra to download.
-      </p>
-      {state === "can-prompt" && (
-        <SecondaryButton
-          className="mt-3 w-full"
+    <ListCard>
+      <div className="@container flex flex-wrap items-center gap-3 p-3">
+        <Logo size={48} />
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[1.05rem] font-extrabold leading-tight">No Huddle app</span>
+          <span className="block text-[0.8rem] text-ink-lo">
+            {desktop ? "Full screen, in its own window." : "Full screen, from your home screen."}
+          </span>
+        </span>
+        <button
+          type="button"
+          className={cn(quiet ? SECONDARY : VOLT, "basis-full lg:@sm:min-w-24 lg:@sm:basis-auto")}
+          {...(!prompt && { "aria-haspopup": "dialog" })}
           onClick={async () => {
+            if (!prompt) return setSteps(true);
             const outcome = await install();
             if (outcome === "accepted") toast("Installed. Look for it on your home screen.");
           }}
         >
-          <Download className="size-4" aria-hidden /> Install app
-        </SecondaryButton>
-      )}
-      {state === "ios" && (
-        <p className="mt-3 flex items-start gap-2 rounded-md bg-overlay px-3 py-2.5 text-sm text-ink-mid">
-          <Share className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />
-          <span>
-            In Safari, tap the <b className="text-ink">Share</b> button, then{" "}
-            <b className="text-ink">Add to Home Screen</b>.
-          </span>
-        </p>
-      )}
-      {state === "manual" && (
-        <p className="mt-3 rounded-md bg-overlay px-3 py-2.5 text-sm text-ink-mid">
-          Open your browser&apos;s menu and choose <b className="text-ink">Install app</b> or{" "}
-          <b className="text-ink">Add to Home Screen</b>.
-        </p>
-      )}
-    </Card>
+          {prompt ? "Install" : "Show steps"}
+        </button>
+      </div>
+      {steps && <InstallSteps ios={state === "ios"} desktop={desktop} onClose={close} />}
+    </ListCard>
   );
 }

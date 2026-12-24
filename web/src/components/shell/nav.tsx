@@ -1,38 +1,22 @@
 "use client";
 
-import {
-  ClipboardList,
-  Ellipsis,
-  House,
-  ListOrdered,
-  LogOut,
-  type LucideIcon,
-  RefreshCw,
-  Settings,
-  Swords,
-  Target,
-  TrendingUp,
-  Users,
-} from "lucide-react";
+import { ClipboardList, Ellipsis, House, KeyRound, type LucideIcon, RefreshCw, Settings, Swords } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 
 import { useLeague } from "@/components/league-context";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/components/ui/menu";
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu";
 import type { Schemas } from "@/lib/api/client";
-import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
+import { signInNeededElsewhere } from "@/lib/leagues-recent";
+import { pauseAction, pauseReason } from "@/lib/settings";
+import { useNow } from "@/lib/use-now";
 
-import { useRefreshAction } from "./header";
 import { Logo, Wordmark } from "./logo";
+import { MORE_SCREENS, MoreSheet } from "./more-sheet";
+import { useRefreshAction } from "./refresh";
 
 interface Tab {
   href: string;
@@ -46,21 +30,14 @@ const MAIN: Tab[] = [
   { href: "/lineup", label: "Lineup", icon: ClipboardList },
   { href: "/matchup", label: "Matchup", icon: Swords },
 ];
-const MORE: Tab[] = [
-  { href: "/rankings", label: "Rankings", icon: ListOrdered },
-  { href: "/waivers", label: "Waivers", icon: TrendingUp },
-  { href: "/trades", label: "Trades", icon: Users },
-  { href: "/accuracy", label: "Accuracy", icon: Target },
-  { href: "/settings", label: "Settings", icon: Settings },
-];
 
 function isActive(path: string, href: string): boolean {
   return href === "/" ? path === "/" : path.startsWith(href);
 }
 
-/** A league whose ESPN sign-in expired shows SIGN IN in the switcher (P-22, ADR-115). */
+/** An expired ESPN sign-in shows SIGN IN in the switcher (P-22, ADR-115); a disconnect doesn't (ADR-164). */
 function needsSignIn(l: Schemas["LeagueOut"]): boolean {
-  return l.needs_reconnect;
+  return pauseReason(l) === "expired";
 }
 
 /**
@@ -86,16 +63,6 @@ function LeagueLabel({ league }: { league: Schemas["LeagueOut"] }) {
   );
 }
 
-/** The current time, refreshed every minute so "synced 2h ago" stays right while open. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
 function SignInTag() {
   return (
     <span className="rounded-sm border-[1.5px] border-warn px-1 font-display text-[0.58rem] font-extrabold text-warn">
@@ -104,119 +71,66 @@ function SignInTag() {
   );
 }
 
-/** Phone: the More tab opens screens, the league switcher, refresh and sign out (ADR-112). */
-function MoreMenu({ children }: { children: React.ReactNode }) {
-  const router = useRouter();
-  const path = usePathname();
-  const { leagues, league, setLeagueId } = useLeague();
-  const { refresh, busy } = useRefreshAction();
-
-  async function signOut() {
-    await authClient.signOut();
-    router.replace("/sign-in");
-    router.refresh();
-  }
-
-  return (
-    <Menu>
-      <MenuTrigger asChild>{children}</MenuTrigger>
-      <MenuContent
-        align="end"
-        side="top"
-        className="max-h-[70dvh] overflow-y-auto"
-      >
-        {MORE.map(({ href, label, icon: Icon }) => (
-          <MenuItem
-            key={href}
-            active={isActive(path, href)}
-            onSelect={() => router.push(href)}
-          >
-            <span className="flex items-center gap-2.5">
-              <Icon className="size-[18px]" />
-              {label}
-            </span>
-          </MenuItem>
-        ))}
-        <MenuSeparator />
-        <div className="px-3 pb-1 pt-1.5 text-[0.72rem] font-bold text-ink-lo">
-          League
-        </div>
-        {leagues.map((l) => (
-          <MenuItem
-            key={l.id}
-            active={l.id === league?.id}
-            onSelect={() => setLeagueId(l.id)}
-          >
-            <LeagueLabel league={l} />
-            {needsSignIn(l) ? (
-              <SignInTag />
-            ) : (
-              l.id === league?.id && <span aria-hidden>✓</span>
-            )}
-          </MenuItem>
-        ))}
-        <MenuItem onSelect={() => router.push("/onboarding")}>
-          + Connect a league
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem disabled={busy} onSelect={refresh}>
-          <span className="flex items-center gap-2.5">
-            <RefreshCw className={cn("size-[18px]", busy && "animate-spin")} />
-            {busy ? "Syncing…" : "Refresh league"}
-          </span>
-        </MenuItem>
-        <MenuItem onSelect={signOut}>
-          <span className="flex items-center gap-2.5">
-            <LogOut className="size-[18px]" />
-            Sign out
-          </span>
-        </MenuItem>
-      </MenuContent>
-    </Menu>
-  );
-}
-
 /** Phone: bottom tab bar, thumb-reachable. Active tab: ink icon on a Volt pill. */
 export function BottomNav() {
   const path = usePathname();
-  const moreOn = MORE.some((t) => isActive(path, t.href));
+  const { leagues } = useLeague();
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const moreOn = open || MORE_SCREENS.some((t) => isActive(path, t.href));
+  const signIn = signInNeededElsewhere(leagues, null);
   const item = (on: boolean) =>
     cn(
       "flex min-h-14 flex-col items-center gap-1 pb-1.5 text-[0.7rem] font-semibold text-ink-lo",
       on && "text-ink [&_.pill]:bg-brand [&_.pill]:text-on-brand",
     );
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)] lg:hidden"
-      aria-label="Main"
-    >
-      <div className="grid grid-cols-4 px-1 pt-1.5">
-        {MAIN.map(({ href, label, icon: Icon }) => {
-          const on = isActive(path, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={item(on)}
-            >
-              <span className="pill grid h-7 w-12 place-items-center rounded-full">
-                <Icon className="size-[18px]" />
+    <>
+      <nav
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)] lg:hidden"
+        aria-label="Main"
+      >
+        <div className="grid grid-cols-4 px-1 pt-1.5">
+          {MAIN.map(({ href, label, icon: Icon }) => {
+            const on = isActive(path, href);
+            return (
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={item(on && !open)}>
+                <span className="pill grid h-7 w-12 place-items-center rounded-full">
+                  <Icon className="size-[18px]" />
+                </span>
+                {label}
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={open}
+            onClick={(e) => {
+              e.currentTarget.focus(); // Safari doesn't focus on tap; the sheet returns focus here
+              setOpen((o) => !o);
+            }}
+            className={cn(item(moreOn), "relative")}
+          >
+            {signIn && (
+              <span aria-hidden className="absolute left-1/2 top-0 ml-2.5">
+                <span className="rounded-sm border-[1.5px] border-warn bg-raised px-1 font-display text-[0.7rem] font-extrabold text-warn">
+                  !
+                </span>
               </span>
-              {label}
-            </Link>
-          );
-        })}
-        <MoreMenu>
-          <button className={item(moreOn)}>
+            )}
             <span className="pill grid h-7 w-12 place-items-center rounded-full">
               <Ellipsis className="size-[18px]" />
             </span>
             More
+            {signIn && <span className="sr-only">, sign-in needed</span>}
           </button>
-        </MoreMenu>
+        </div>
+      </nav>
+      <div className="lg:hidden">
+        <MoreSheet open={open} onClose={close} />
       </div>
-    </nav>
+    </>
   );
 }
 
@@ -226,12 +140,7 @@ export function Sidebar() {
   const router = useRouter();
   const { leagues, league, setLeagueId } = useLeague();
   const { refresh, busy } = useRefreshAction();
-
-  async function signOut() {
-    await authClient.signOut();
-    router.replace("/sign-in");
-    router.refresh();
-  }
+  const paused = league && pauseAction(league);
 
   const link = (on: boolean) =>
     cn(
@@ -247,20 +156,17 @@ export function Sidebar() {
       </Link>
       <nav aria-label="Main" className="flex flex-col gap-0.5">
         {/* ADR-117: on desktop, Settings lives in the league menu, like an account menu. */}
-        {[...MAIN, ...MORE].filter((t) => t.href !== "/settings").map(({ href, label, icon: Icon }) => {
-          const on = isActive(path, href);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={on ? "page" : undefined}
-              className={link(on)}
-            >
-              <Icon className="size-[18px]" />
-              {label}
-            </Link>
-          );
-        })}
+        {[...MAIN, ...MORE_SCREENS]
+          .filter((t) => t.href !== "/settings")
+          .map(({ href, label, icon: Icon }) => {
+            const on = isActive(path, href);
+            return (
+              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={link(on)}>
+                <Icon className="size-[18px]" />
+                {label}
+              </Link>
+            );
+          })}
       </nav>
       <span className="flex-1" />
       <Menu>
@@ -270,32 +176,18 @@ export function Sidebar() {
             isActive(path, "/settings") && "bg-overlay",
           )}
         >
-          {league ? (
-            <LeagueLabel league={league} />
-          ) : (
-            <b className="min-w-0 flex-1 text-sm">No league</b>
-          )}
+          {league ? <LeagueLabel league={league} /> : <b className="min-w-0 flex-1 text-sm">No league</b>}
           {league && needsSignIn(league) && <SignInTag />}
           <Settings aria-hidden className="size-4 shrink-0 text-ink-lo" />
         </MenuTrigger>
         <MenuContent side="top">
           {leagues.map((l) => (
-            <MenuItem
-              key={l.id}
-              active={l.id === league?.id}
-              onSelect={() => setLeagueId(l.id)}
-            >
+            <MenuItem key={l.id} active={l.id === league?.id} onSelect={() => setLeagueId(l.id)}>
               <LeagueLabel league={l} />
-            {needsSignIn(l) ? (
-              <SignInTag />
-            ) : (
-              l.id === league?.id && <span aria-hidden>✓</span>
-            )}
+              {needsSignIn(l) ? <SignInTag /> : l.id === league?.id && <span aria-hidden>✓</span>}
             </MenuItem>
           ))}
-          <MenuItem onSelect={() => router.push("/onboarding")}>
-            + Connect a league
-          </MenuItem>
+          <MenuItem onSelect={() => router.push("/onboarding")}>+ Connect a league</MenuItem>
           <MenuSeparator />
           <MenuItem onSelect={() => router.push("/settings")}>
             <span className="flex items-center gap-2.5">
@@ -303,18 +195,21 @@ export function Sidebar() {
               Settings
             </span>
           </MenuItem>
-          <MenuItem disabled={busy} onSelect={refresh}>
-            <span className="flex items-center gap-2.5">
-              <RefreshCw className={cn("size-[18px]", busy && "animate-spin")} />
-              {busy ? "Syncing…" : "Refresh league"}
-            </span>
-          </MenuItem>
-          <MenuItem onSelect={signOut}>
-          <span className="flex items-center gap-2.5">
-            <LogOut className="size-[18px]" />
-            Sign out
-          </span>
-        </MenuItem>
+          {paused ? (
+            <MenuItem onSelect={() => router.push(paused.href)}>
+              <span className="flex items-center gap-2.5">
+                <KeyRound className="size-[18px]" />
+                {paused.label} ESPN
+              </span>
+            </MenuItem>
+          ) : (
+            <MenuItem disabled={busy} onSelect={refresh}>
+              <span className="flex items-center gap-2.5">
+                <RefreshCw className={cn("size-[18px]", busy && "animate-spin")} />
+                {busy ? "Syncing…" : "Refresh league"}
+              </span>
+            </MenuItem>
+          )}
         </MenuContent>
       </Menu>
     </aside>

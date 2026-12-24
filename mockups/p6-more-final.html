@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle: the phone's More sheet</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--high:#E7EAE2;--line:#D8DCD3;--text:#12140F;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--close:#965700;--page:#D4D7CF;color-scheme:light}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--brand-ink:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--high:#2E332B;--line:#33382F;--text:#EEF1EA;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--close:#F2B445;--page:#050605;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 1rem/1.45 "Source Sans 3",system-ui,sans-serif;background:var(--page);color:var(--text);padding-bottom:40px}
+h1,h2,h3{font-family:"Schibsted Grotesk",system-ui,sans-serif;font-weight:800;letter-spacing:-.01em;line-height:1.2}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+button:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+svg.i{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+header.page{padding:20px 16px 4px;max-width:1720px;margin:0 auto}
+header.page h1{font-size:1.5rem}
+header.page p{max-width:70ch;margin-top:4px}
+.controls{position:sticky;top:0;z-index:20;background:var(--page);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:flex-start;max-width:1720px;margin:0 auto}
+@media(max-width:700px){.controls{position:static}}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px;gap:2px}
+.seg button,.tog{min-height:44px;min-width:44px;padding:0 14px;border-radius:4px;font-weight:700;font-size:.9rem;text-align:center}
+.tog{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+.seg button[aria-pressed=true],.tog[aria-pressed=true]{background:var(--text);color:var(--surface)}
+.row{display:flex;flex-wrap:wrap;gap:24px;padding:12px 16px;justify-content:center;align-items:flex-start}
+.col{width:min(390px,100%)}
+.col h2{font-size:1.1rem}
+.col>p{font-size:.9rem;min-height:4.4em;margin:2px 0 10px}
+.phone{position:relative;width:100%;height:844px;border-radius:36px;overflow:hidden;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;isolation:isolate}
+.status{height:47px;flex:none;background:var(--surface);display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;font-weight:700;font-size:.95rem}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line);padding:0 10px 0 8px}
+.strip .r{display:flex;align-items:center;gap:6px;height:56px}
+.logo{width:44px;height:44px;flex:none;display:grid;place-items:center}
+.scores{flex:1;min-width:0;height:56px;display:flex;align-items:center;gap:12px}
+.side{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.side small{font-size:.7rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side b,.pct{font-family:"Schibsted Grotesk";font-weight:900;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.state{margin-left:auto;display:flex;align-items:center;gap:8px;flex:none}
+.live{background:var(--brand);color:var(--on-brand);border-radius:4px;padding:0 6px;font:800 .68rem/1.6 "Schibsted Grotesk"}
+.pct{font-size:1rem}
+.bar{height:5px;border-radius:3px;background:var(--high);margin:0 6px 8px 8px;overflow:hidden}
+.bar i{display:block;width:61%;height:100%;background:var(--brand);box-shadow:inset 0 0 0 1px var(--brand-ink)}
+.acct{position:relative;flex:none;min-width:48px;height:44px;display:flex;align-items:center;justify-content:center;gap:2px;border-left:1px solid var(--line);padding-left:6px}
+.mark{width:30px;height:30px;border-radius:6px;border:1.5px solid var(--text);display:grid;place-items:center;font:800 .68rem "Schibsted Grotesk";flex:none}
+.acct .mark+.i{width:14px;height:14px}
+.bang{position:absolute;top:0;right:0;min-width:17px;height:17px;border-radius:4px;background:var(--surface);border:1.5px solid var(--close);color:var(--close);font:900 .7rem/14px "Schibsted Grotesk";text-align:center}
+.view{flex:1;overflow-y:auto;padding:14px 16px 24px;scrollbar-width:none}
+.title{display:flex;justify-content:space-between;align-items:center;min-height:44px}
+.title h3{font-size:1.5rem}
+.wk{display:flex;align-items:center;gap:8px;font:800 1rem "Schibsted Grotesk";color:var(--text)}
+.wk .i{color:var(--muted)}
+.sub{color:var(--muted);font-size:.84rem;margin-bottom:12px}
+.label{font-weight:700;font-size:.84rem;color:var(--muted);margin:16px 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.line{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;width:100%}
+.line+.line{border-top:1px solid var(--line)}
+.grow{flex:1;min-width:0;line-height:1.25}
+.grow b{display:block;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow small{display:block;font-size:.8rem;color:var(--muted)}
+.ph{display:block;height:10px;border-radius:4px;background:var(--high)}
+.av{width:36px;height:36px;border-radius:50%;background:var(--high);flex:none}
+.btn{display:flex;align-items:center;justify-content:center;height:46px;border-radius:6px;background:var(--brand);color:var(--on-brand);font-weight:800;width:100%}
+.btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;padding:0 12px}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:16px 0 12px}
+.gauges b{display:block;font:900 1.6rem "Schibsted Grotesk"}
+.gauges small{font-size:.8rem;color:var(--muted)}
+.banner{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--bad);border-radius:6px;padding:4px 4px 4px 12px;margin-bottom:12px;display:flex;align-items:center;gap:8px;font-size:.9rem}
+.banner span{flex:1}
+.banner button{min-height:44px;padding:0 12px;font-weight:800;color:var(--brand-ink)}
+.tabs{flex:none;height:82px;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px 2px 0;align-items:start}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:56px;padding-top:4px;font-size:.72rem;font-weight:700;color:var(--muted)}
+.tab span.pill{width:48px;height:28px;border-radius:14px;display:grid;place-items:center}
+.tab.on{color:var(--text)}
+.tab.on span.pill{background:var(--brand);color:var(--on-brand)}
+.tab .bang{top:2px;right:calc(50% - 26px)}
+.switch{display:grid;grid-template-columns:repeat(3,1fr);background:var(--raised);border:1px solid var(--line);border-radius:8px;padding:2px;margin:4px 0 14px}
+.switch button{min-height:44px;border-radius:6px;text-align:center;font-weight:700;color:var(--muted)}
+.switch button[aria-selected=true]{background:var(--surface);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+/* overlays */
+.scrim{position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.45);border-radius:0;width:100%;cursor:default}
+.scrim.clear{background:transparent}
+.toast{position:absolute;z-index:8;left:16px;right:16px;bottom:92px;background:var(--text);color:var(--surface);border-radius:6px;padding:10px 14px;font-weight:700;font-size:.9rem}
+/* More sheet (shared by p6-more-final and p6-settings-r3): app ground, one white card of rows */
+.ms-layer{position:absolute;inset:0;z-index:30}
+.ms-scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.ms-sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 24px);overflow-y:auto;scrollbar-width:none;background:var(--bg);color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 8px 24px rgba(0,0,0,.18);border-top:1px solid var(--line);padding:0 16px 8px;text-align:left;touch-action:pan-y}
+.ms-enter .ms-sheet{animation:ms-up .3s cubic-bezier(.16,1,.3,1)} @keyframes ms-up{from{transform:translateY(100%)}}
+.ms-layer button{font-family:"Source Sans 3",sans-serif;color:var(--text);background:none;border:0;cursor:pointer}
+.ms-layer button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ms-layer button:disabled{cursor:not-allowed;color:var(--muted)}
+.ms-layer .ms-grab{display:block;width:96px;height:44px;margin:0 auto -14px;border-radius:6px;touch-action:none;position:relative;z-index:1}
+.ms-grab i{display:block;width:38px;height:5px;border-radius:3px;background:var(--muted);opacity:.55;margin:0 auto 20px}
+.ms-head{display:flex;align-items:center;gap:12px;height:64px;touch-action:none}
+.ms-who{flex:1;min-width:0;line-height:1.25}
+.ms-who b{display:block;font:800 1.15rem/1.3 "Schibsted Grotesk",sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-who small{display:block;font-size:.8rem;line-height:1.3;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-who small.warn{color:var(--warn);font-weight:700}.ms-who small.bad{color:var(--bad);font-weight:700}
+.ms-layer .ms-btn{flex:none;width:116px;height:44px;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--surface);border:1.5px solid var(--line);border-radius:6px;font-size:.875rem;font-weight:700}
+.ms-layer .ms-btn:disabled{background:var(--raised)}
+.ms-btn svg,.ms-row svg,.ms-add svg{width:18px;height:18px;flex:none}
+.ms-spin{animation:ms-spin 1s linear infinite} @keyframes ms-spin{to{transform:rotate(360deg)}}
+.ms-sw{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px}
+.ms-layer .ms-lg{height:52px;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 4px;min-width:0;text-align:center}
+.ms-lg span.n{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font:600 .82rem/1.15 "Source Sans 3",sans-serif;color:var(--muted);max-width:100%}
+.ms-lg.tagged span.n{-webkit-line-clamp:1}
+.ms-lg[aria-pressed=true]{background:var(--raised);box-shadow:inset 0 0 0 1px var(--line),inset 0 -3px 0 var(--accent)}
+.ms-lg[aria-pressed=true] span.n{color:var(--text);font-weight:800}
+.ms-tag{font:800 .6rem/1.5 "Schibsted Grotesk",sans-serif;border:1.5px solid var(--warn);color:var(--warn);border-radius:4px;padding:0 4px;margin-top:2px;white-space:nowrap}
+.ms-sk{display:block;height:10px;border-radius:4px;background:var(--line)}
+.ms-card{background:var(--surface);border-radius:10px;box-shadow:0 0 0 1px var(--line);margin:0 1px;overflow:hidden}
+.ms-layer .ms-row{display:flex;align-items:center;gap:12px;width:100%;height:50px;padding:0 14px;text-align:left;font-size:.95rem;font-weight:700}
+.ms-row+.ms-row{border-top:1px solid var(--line)}
+.ms-row span{flex:1}
+.ms-row svg.c{width:16px;height:16px;color:var(--muted)}
+.ms-layer .ms-row[aria-current=page]{background:var(--raised);box-shadow:inset 3px 0 0 var(--text)}
+.ms-layer .ms-add{display:flex;align-items:center;gap:8px;min-height:48px;margin:4px auto 0;padding:0 16px;font-size:.875rem;font-weight:700;color:var(--accent);border-radius:6px}
+@media (prefers-reduced-motion:reduce){.ms-enter .ms-sheet,.ms-spin{animation:none}}
+
+/* each phone carries its own theme, so light and dark sit side by side */
+[data-theme=light]{--accent:#4F6A00;--warn:#A15C00}
+[data-theme=dark]{--accent:#C8F031;--warn:#F2B445}
+body{background:#d4d7cf;color:#12140F}
+header.page,.controls{background:#d4d7cf}
+.controls{position:sticky;top:0;z-index:20;justify-content:center;align-items:center}
+@media(max-width:700px){.controls{position:static}}
+.controls label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.84rem}
+.controls select{height:44px;border-radius:6px;border:1.5px solid #9aa092;background:#fff;color:#12140F;font:600 .9rem "Source Sans 3";padding:0 8px}
+.controls .tog{background:#fff;color:#12140F;border-color:#9aa092}
+.controls .tog[aria-pressed=true]{background:#12140F;color:#fff}
+.col{width:390px;max-width:100%}
+.col h2{font-size:1rem;margin-bottom:14px;text-align:center}
+.phone{color:var(--text);border:0;box-shadow:0 0 0 8px #111;border-radius:40px}
+body.small .col{width:360px}
+body.small .phone{height:640px}
+.row{gap:32px;padding:16px 0 24px}
+.tab,.phone button{color:var(--text)}
+.tab{color:var(--muted)}
+.tab.on{color:var(--text)}
+.phone button:focus-visible{outline-color:var(--accent)}
+.side small{color:var(--muted)}
+.btn{color:var(--on-brand)!important}
+.bang{border-color:var(--warn);color:var(--warn)}
+@media(max-width:460px){.row{padding:0;gap:16px}.phone{border-radius:0;box-shadow:none}body.small .col{width:100%}header.page{padding:12px 16px}}
+</style>
+</head>
+<body>
+<header class="page"><h1>The More sheet</h1></header>
+<div class="controls">
+  <label>Screen <select id="screen"><option value="home">Home</option><option value="rankings">Rankings</option><option value="waivers">Waivers</option><option value="trades">Trades</option><option value="accuracy">Accuracy</option><option value="settings">Settings</option></select></label>
+  <label>Leagues <select id="count"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+  <label>State <select id="state"><option value="normal">Normal</option><option value="syncing">Syncing</option><option value="failed">Refresh failed</option><option value="expired">ESPN sign-in expired</option><option value="expiredcur">Expired, current league</option><option value="offline">Offline</option><option value="loading">Loading</option></select></label>
+  <label>Phone <select id="size"><option value="">390 x 844</option><option value="small">360 x 640</option></select></label>
+  <button class="tog" id="chat" aria-pressed="false">With Chat (P5)</button>
+</div>
+<main class="row" id="row"></main>
+<script>
+const ICONS = {"home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","lineup":"<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>","matchup":"<path d=\"m13 19 6-6\"/><path d=\"M14.5 17.5 3.586 6.586A2 2 0 013 5.172V3h2.172a2 2 0 011.414.586L17.5 14.5\"/><path d=\"m14.828 6.172 2.586-2.586A2 2 0 0118.828 3H21v2.172a2 2 0 01-.586 1.414l-2.586 2.586\"/><path d=\"m16 16 4 4\"/><path d=\"m19 21 2-2\"/><path d=\"m5 14 4 4\"/><path d=\"m5 21-2-2\"/><path d=\"M7.5 16.5 4 20\"/>","more":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>","rankings":"<path d=\"M11 5h10\"/><path d=\"M11 12h10\"/><path d=\"M11 19h10\"/><path d=\"M4 4h1v5\"/><path d=\"M4 9h2\"/><path d=\"M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02\"/>","waivers":"<path d=\"M16 7h6v6\"/><path d=\"m22 7-8.5 8.5-5-5L2 17\"/>","trades":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","accuracy":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"6\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","refresh":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","chat":"<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\"/>","players":"<path d=\"M18 21a8 8 0 0 0-16 0\"/><circle cx=\"10\" cy=\"8\" r=\"5\"/><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"/>","you":"<path d=\"M17.925 20.056a6 6 0 0 0-11.851.001\"/><circle cx=\"12\" cy=\"11\" r=\"4\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>","down":"<path d=\"m6 9 6 6 6-6\"/>","right":"<path d=\"m9 18 6-6-6-6\"/>","left":"<path d=\"m15 18-6-6 6-6\"/>","check":"<path d=\"M20 6 9 17l-5-5\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","close":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"};
+/* More sheet, shared. o = {leagues:[{n,plat,sync,syncing,expired,paused}],cur,screen,failed,offline,loading,enter} */
+const msIco=(p,c)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"'+(c?' class="'+c+'"':'')+'>'+p+'</svg>';
+const MSI={
+ rankings:'<path d="M11 5h10M11 12h10M11 19h10M4 4h1v5M4 9h2M6.5 20H3.4c0-1 2.600-1.925 2.600-3.500a1.500 1.500 0 0 0-2.600-1.020"/>',
+ waivers:'<path d="M16 7h6v6M22 7l-8.500 8.500-5-5L2 17"/>',
+ trades:'<circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.130a4 4 0 0 1 0 7.740M22 21v-2a4 4 0 0 0-3-3.870"/>',
+ accuracy:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M9.67 4.14a2.34 2.34 0 0 1 4.66 0 2.34 2.34 0 0 0 3.32 1.91 2.34 2.34 0 0 1 2.33 4.03 2.34 2.34 0 0 0 0 3.84 2.34 2.34 0 0 1-2.33 4.03 2.34 2.34 0 0 0-3.32 1.91 2.34 2.34 0 0 1-4.66 0 2.34 2.34 0 0 0-3.32-1.91 2.34 2.34 0 0 1-2.33-4.03 2.34 2.34 0 0 0 0-3.84 2.34 2.34 0 0 1 2.33-4.03 2.34 2.34 0 0 0 3.32-1.91"/>',
+ refresh:'<path d="M3 12a9 9 0 0 1 15.740-6.260L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.740 6.260L3 16M8 16H3v5"/>',
+ plus:'<path d="M5 12h14M12 5v14"/>',right:'<path d="m9 18 6-6-6-6"/>'};
+const MSN={rankings:"Rankings",waivers:"Waivers",trades:"Trades",accuracy:"Accuracy",settings:"Settings"};
+const msEsc=s=>s.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;");
+function moreSheet(o){
+  const n=o.leagues.length, l=o.leagues[o.cur]||o.leagues[0];
+  const b=(v,cls,x,attr="")=>'<button type="button" class="'+cls+'" data-ms="'+v+'" data-k="ms-'+v+'" '+attr+'>'+x+'</button>';
+  let head,sw="";
+  if(o.loading){
+    head='<div class="ms-head" role="status" aria-label="Loading leagues"><span class="ms-who" style="display:grid;gap:10px"><i class="ms-sk" style="width:60%;height:14px"></i><i class="ms-sk" style="width:36%"></i></span></div>';
+    sw='<div class="ms-sw" style="--n:3" aria-hidden="true">'+'<div style="height:52px;display:grid;place-items:center"><i class="ms-sk" style="width:70%"></i></div>'.repeat(3)+'</div>';
+  }else{
+    let cls="",line="Synced "+l.sync;
+    if(l.syncing)line="Syncing…";
+    if(l.paused){cls="warn";line="Paused, ESPN disconnected"}
+    if(o.failed){cls="bad";line="Sync failed. Try again in a minute."}
+    if(l.expired){cls="warn";line="ESPN sign-in expired"}
+    if(o.offline){cls="";line="You're offline"}
+    const act=l.expired||l.paused
+      ?b("signin","ms-btn",l.expired?"Reconnect":"Connect",'aria-label="'+(l.expired?"Reconnect":"Connect")+' ESPN"'+(o.offline?" disabled":""))
+      :b("refresh","ms-btn",msIco(MSI.refresh,l.syncing?"ms-spin":"")+(l.syncing?"Syncing":"Refresh"),(l.syncing||o.offline?"disabled":""));
+    head='<div class="ms-head"><span class="ms-who"><b title="'+msEsc(l.n)+'">'+msEsc(l.n)+'</b><small class="'+cls+'"'+(o.failed?' role="alert"':' aria-live="polite"')+'>'+line+'</small></span>'+act+'</div>';
+    if(n>1)sw='<div class="ms-sw" role="group" aria-label="Switch league" style="--n:'+(n===2||n===4?2:3)+'">'+o.leagues.map((x,i)=>b("league:"+i,"ms-lg"+(x.expired?" tagged":""),'<span class="n">'+msEsc(x.n)+'</span>'+(x.expired?'<span class="ms-tag">SIGN IN</span>':""),'aria-pressed="'+(x===l)+'" aria-label="'+msEsc(x.n)+(x.expired?", ESPN sign-in expired":"")+'"')).join("")+'</div>';
+  }
+  const rows=Object.keys(MSN).map(k=>b("go:"+k,"ms-row",msIco(MSI[k])+'<span>'+MSN[k]+'</span>'+msIco(MSI.right,"c"),o.screen===k?'aria-current="page"':"")).join("");
+  return '<div class="ms-layer'+(o.enter?" ms-enter":"")+'"><div class="ms-scrim" data-ms="close"></div><div class="ms-sheet" role="dialog" aria-modal="true" aria-label="More">'
+    +b("close","ms-grab","<i></i>",'aria-label="Close"')+head+sw+'<nav class="ms-card" aria-label="Screens">'+rows+'</nav>'+b("connect","ms-add",msIco(MSI.plus)+"Connect a league")+'</div></div>';
+}
+/* swipe the handle or header down to close */
+function msDrag(root,close){
+  let y=null,d=0,sh=null,dragged=false;
+  root.addEventListener("pointerdown",e=>{dragged=false;if(!e.target.closest(".ms-grab,.ms-head")||e.target.closest(".ms-btn"))return;sh=e.target.closest(".ms-sheet");y=e.clientY;d=0;dragged=false});
+  addEventListener("pointermove",e=>{if(y===null)return;d=Math.max(0,e.clientY-y);if(d>6)dragged=true;sh.style.transform="translateY("+d+"px)"});
+  const end=()=>{if(y===null)return;y=null;if(d>70)close();else sh.style.transform=""};
+  addEventListener("pointerup",end);addEventListener("pointercancel",end);
+  root.addEventListener("click",e=>{if(dragged){dragged=false;e.stopPropagation()}},true);
+}
+
+const ic=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
+const LEAGUES=[["Sunday League","Sleeper","2 min ago","Team Cobalt","106.3","88.0"],["Riverside Dynasty Keepers and Commissioners Club","ESPN","18 min ago","Harbor Cats","71.4","80.2"],["Office League","ESPN","3 h ago","The Interns","93.8","90.1"],["Thursday Nighters","Sleeper","5 min ago","Night Owls","64.0","58.5"],["Cousins Cup","Sleeper","1 h ago","Aunt's Army","55.2","70.9"],["Dynasty Dozen","Sleeper","26 min ago","Old Guard","101.7","99.0"]];
+const NAMES={home:"Home",lineup:"Lineup",matchup:"Matchup",chat:"Chat",more:"More",rankings:"Rankings",waivers:"Waivers",trades:"Trades",accuracy:"Accuracy",settings:"Settings"};
+const G={count:3,state:"normal",chat:false};
+const PHONES=[["light",false,"Light, closed"],["light",true,"Light, open"],["dark",false,"Dark, closed"],["dark",true,"Dark, open"]].map(([theme,open,label])=>({theme,open,label,screen:"home",cur:0,toast:""}));
+const espnAt=()=>G.count>1?1:0;
+const expired=i=>(G.state==="expired"&&i===espnAt())||(G.state==="expiredcur"&&i===0);
+const data=p=>LEAGUES.slice(0,G.count).map((l,i)=>{const j=G.state==="expiredcur"?(i===0?1:i===1?0:i):i,x=LEAGUES[j];return{n:x[0],plat:x[1],sync:p.synced&&p.synced[i]?"just now":x[2],syncing:i===p.cur&&(G.state==="syncing"||p.busy),expired:expired(i),x}});
+const logo=`<svg width="28" height="28" viewBox="0 0 64 64" role="img" aria-label="No Huddle"><rect width="64" height="64" rx="14" fill="#C8F031"/><path fill="#12140F" d="M13.5 14h15l12.4 18-21.4 18h-15l21.4-18zM31.6 14h15L59 32 37.6 50h-15L44 32z"/></svg>`;
+const rows=n=>`<div class="card">${Array.from({length:n},(_,i)=>`<div class="line"><span class="av"></span><span class="grow"><span class="ph" style="width:${[62,48,70,55,66,44,58][i%7]}%"></span><span class="ph" style="width:34%;margin-top:8px;height:8px"></span></span><span class="ph" style="width:34px"></span></div>`).join("")}</div>`;
+function phone(p){
+  const L=data(p),l=L[p.cur],x=l.x,anyExp=L.some(a=>a.expired);
+  const strip=`<div class="strip"><div class="r"><span class="logo">${logo}</span><div class="scores"><span class="side"><small>You</small><b>${x[4]}</b></span><span class="side"><small>Gurus</small><b>${x[5]}</b></span><span class="state"><span class="live">LIVE</span><span class="pct">61%</span></span></div></div><div class="bar"><i></i></div></div>`;
+  const banner=l.expired?`<div class="banner"><span>Your ESPN sign-in expired.</span><button type="button" data-ms="signin">Reconnect</button></div>`:"";
+  const name=`<p class="sub" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${l.n}</p>`;
+  const body=p.screen==="home"
+    ?`<div class="title"><h3>Home</h3></div><p class="label">${l.n}</p><div class="card gauges"><div><b>7/9</b><small>Lineup</small></div><div><b>1st</b><small>Strength</small></div><div><b>4-4</b><small>Playoffs</small></div></div><p class="label">Before kickoff</p><div class="card" style="padding:12px"><p style="font:800 1.1rem 'Schibsted Grotesk';margin-bottom:10px">2 swaps to make</p><button type="button" class="btn" style="border:0;text-align:center">Fix my lineup</button></div><p class="label">Last week</p>${rows(2)}`
+    :`<div class="title"><h3>${NAMES[p.screen]}</h3></div>${name}${rows(7)}`;
+  const inMore=["rankings","waivers","trades","accuracy","settings"].includes(p.screen);
+  const tabs=["home","lineup","matchup",...(G.chat?["chat"]:[]),"more"].map(k=>{
+    const on=k==="more"?(p.open||inMore):(!p.open&&p.screen===k);
+    return `<button type="button" class="tab${on?" on":""}" data-tab="${k}" ${k==="more"?`data-k="more" aria-haspopup="dialog" aria-expanded="${p.open}"`:""} ${k==="more"&&anyExp?'aria-label="More, an ESPN sign-in expired"':""}><span class="pill">${ic(k)}</span>${NAMES[k]}${k==="more"&&anyExp?'<span class="bang" aria-hidden="true">!</span>':""}</button>`;}).join("");
+  const sheet=p.open?moreSheet({leagues:L,cur:p.cur,screen:p.screen,failed:G.state==="failed"&&!p.busy&&!(p.synced&&p.synced[p.cur]),offline:G.state==="offline",loading:G.state==="loading",enter:p.enter}):"";
+  const inert=p.open?" inert":"";
+  return `<div class="status"${inert}><span>9:41</span><span>5G</span></div><div${inert} style="display:contents">${strip}<div class="view">${banner}${body}</div><nav class="tabs" aria-label="Main">${tabs}</nav></div>${sheet}${p.toast?`<div class="toast" role="status">${p.toast}</div>`:""}`;
+}
+const row=document.getElementById("row");
+row.innerHTML=PHONES.map((p,i)=>`<section class="col" aria-label="${p.label}"><h2>${p.label}</h2><div class="phone" data-theme="${p.theme}" data-i="${i}"></div></section>`).join("");
+const el=i=>row.querySelector(`[data-i="${i}"]`);
+function draw(i,focus,mouse){
+  const p=PHONES[i],e=el(i),top=e.querySelector(".view")?.scrollTop||0,had=e.contains(document.activeElement)?document.activeElement.dataset.k:null;
+  if(p.cur>=G.count)p.cur=0;
+  e.innerHTML=phone(p);p.enter=false;e.querySelector(".view").scrollTop=top;
+  const k=focus||had;
+  if(k)(e.querySelector(`[data-k="${k}"]:not(:disabled)`)||e.querySelector(".ms-grab"))?.focus({preventScroll:true,focusVisible:!mouse});
+}
+const all=()=>PHONES.forEach((_,i)=>draw(i));
+function toast(i,m,f,mouse){const p=PHONES[i];p.toast=m;draw(i,f,mouse);clearTimeout(p.t);p.t=setTimeout(()=>{p.toast="";draw(i)},2000)}
+function close(i,mouse){PHONES[i].open=false;draw(i,"more",mouse)}
+let mouse=false;
+addEventListener("pointerdown",()=>mouse=true,true);
+addEventListener("keydown",e=>{
+  mouse=false;
+  const ph=document.activeElement.closest?.(".phone");
+  if(e.key==="Escape"){PHONES.forEach((p,i)=>{if(p.open&&(!ph||+ph.dataset.i===i))close(i)})}
+  if(e.key==="Tab"&&ph&&PHONES[+ph.dataset.i].open){const it=[...ph.querySelectorAll(".ms-sheet button:not(:disabled)")],a=document.activeElement;
+    if(e.shiftKey&&a===it[0]){e.preventDefault();it[it.length-1].focus()}else if(!e.shiftKey&&a===it[it.length-1]){e.preventDefault();it[0].focus()}}
+},true);
+row.addEventListener("click",e=>{
+  const ph=e.target.closest(".phone");if(!ph)return;
+  const i=+ph.dataset.i,p=PHONES[i],s=e.target.closest("[data-ms]"),t=e.target.closest("[data-tab]");
+  if(t){const k=t.dataset.tab;if(k==="more"){p.open=true;p.enter=true;draw(i,"ms-close",mouse)}else if(k==="chat")toast(i,"Chat arrives in P5",null,mouse);else{p.screen=k==="home"?k:p.screen;if(k!=="home")toast(i,"Opens "+NAMES[k],null,mouse);else draw(i)}return}
+  if(!s)return;
+  const [k,v]=s.dataset.ms.split(":");
+  if(k==="close")close(i,mouse);
+  else if(k==="go"){p.screen=v;close(i,mouse)}
+  else if(k==="league"){p.cur=+v;p.open=false;toast(i,"Showing "+data(p)[p.cur].n,"more",mouse)}
+  else if(k==="connect"){p.open=false;toast(i,"Opens Add leagues","more",mouse)}
+  else if(k==="signin"){G.state="normal";document.getElementById("state").value="normal";all()}
+  else if(k==="refresh"){p.busy=true;if(G.state==="failed"){G.state="normal";document.getElementById("state").value="normal"}draw(i,"ms-close",mouse);setTimeout(()=>{p.busy=false;(p.synced||(p.synced={}))[p.cur]=1;draw(i)},1600)}
+});
+PHONES.forEach((_,i)=>msDrag(el(i),()=>close(i,true)));
+const q=new URLSearchParams(location.search);
+for(const id of ["screen","count","state","size"]){const s=document.getElementById(id);if(q.get(id))s.value=q.get(id);
+  const use=()=>{if(id==="screen")PHONES.forEach(p=>p.screen=s.value);else if(id==="size")document.body.className=s.value;else G[id]=id==="count"?+s.value:s.value;PHONES.forEach(p=>{p.busy=false;p.synced=null;p.toast=""})};
+  use();s.onchange=()=>{use();if(id!=="screen"&&id!=="size")PHONES.forEach((p,i)=>p.open=i%2===1);all()}}
+document.getElementById("chat").onclick=e=>{G.chat=!G.chat;e.currentTarget.setAttribute("aria-pressed",G.chat);all()};
+all();
+</script>
+</body>
+</html>

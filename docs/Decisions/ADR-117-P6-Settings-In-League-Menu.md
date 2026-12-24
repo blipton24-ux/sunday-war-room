@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-117: Settings lives in the league menu on desktop
 
+> Amended 2026-12-24 by [ADR-163](ADR-163-P6-Sign-Out-Only-In-Settings.md): Sign out leaves the desktop league menu and lives in Settings only.
+
 ## Context
 The step 1 shell put Settings in the desktop sidebar list after Accuracy, and the league button at the bottom of the sidebar opened a menu with the leagues, "Connect a league", "Refresh league" and "Sign out". The owner asked for Settings in that menu, the way desktop apps such as Claude keep settings behind the account button at the bottom of the sidebar.
 

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle Settings, round 2 (P6 step 10)</title>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* tokens: the values in web/src/app/globals.css. --surface is the app's card (bg-raised), --raised its overlay, --press its high. */
+:root,[data-theme=light]{--brand:#C8F031;--on-brand:#12140F;--accent:#4F6A00;--bg:#EEF0EA;--surface:#FFFFFF;--raised:#F6F7F3;--press:#E7EAE2;--line:#D8DCD3;--text:#12140F;--mid:#3A3F36;--muted:#5B6157;--good:#0B7A3E;--bad:#C2261B;--warn:#A15C00;--on-bad:#FFFFFF;color-scheme:light}
+[data-theme=dark]{--brand:#C8F031;--on-brand:#12140F;--accent:#C8F031;--bg:#101210;--surface:#1B1E1A;--raised:#252923;--press:#2E332B;--line:#33382F;--text:#EEF1EA;--mid:#C9CEC4;--muted:#9AA196;--good:#4CD486;--bad:#FF7A6B;--warn:#F2B445;--on-bad:#12140F;color-scheme:dark}
+:root{--out:cubic-bezier(0.16,1,0.3,1);--pop:0 8px 24px rgba(0,0,0,.18);--disp:"Schibsted Grotesk","Source Sans 3",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+button,select{font-family:inherit;color:inherit}
+body{font-family:"Source Sans 3",sans-serif;line-height:1.5;background:#d4d7cf;padding-bottom:64px;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+html[data-theme=dark] body{background:#050605}
+:is(button,select):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* mockup chrome */
+.top{position:sticky;top:0;z-index:60;background:#0b0c0a;color:#EEF1EA;padding:10px 24px;display:flex;align-items:center;gap:10px 20px;flex-wrap:wrap}
+.top h1{font:800 1.05rem var(--disp);margin-right:auto}
+.top label{display:flex;align-items:center;gap:8px;font:700 .84rem "Source Sans 3";color:#c9cdc4}
+.top select{height:44px;border-radius:6px;background:#1d201b;color:#EEF1EA;border:1px solid #444a3f;padding:0 10px;font:600 .9rem "Source Sans 3";max-width:230px}
+.mseg{display:flex;background:#1d201b;border-radius:8px;padding:2px}
+.mseg button{font:700 .85rem "Source Sans 3";border:0;background:none;color:#c9cdc4;padding:0 14px;border-radius:6px;cursor:pointer;min-height:44px}
+.mseg button[aria-pressed=true]{background:#C8F031;color:#12140F}
+.top :focus-visible{outline-color:#C8F031}
+.phones{display:flex;flex-wrap:wrap;gap:40px;justify-content:center;padding:32px 16px}
+.dwrap{padding:0 24px}
+.dfit{max-width:1280px;margin:0 auto}
+/* phone */
+.phone{width:390px;max-width:100%;height:844px;background:var(--bg);color:var(--text);border-radius:44px;overflow:hidden;position:relative;box-shadow:0 0 0 8px #111,0 18px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;isolation:isolate}
+.sb{height:47px;flex:none;display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 6px;font:700 .95rem "Source Sans 3";background:var(--surface)}
+.strip{flex:none;background:var(--surface);border-bottom:1px solid var(--line)}
+.strip .r{display:flex;align-items:center;gap:14px;height:56px;padding:0 16px}
+.mark{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.sc{display:flex;flex-direction:column;line-height:1.25}
+.sc small{font:400 .7rem/1.25 "Source Sans 3";color:var(--muted)}
+.sc b{font:900 1.2rem/1 var(--disp);letter-spacing:-.02em}
+.chance{margin-left:auto;display:flex;align-items:center;gap:8px;font:400 .78rem "Source Sans 3";color:var(--muted)}
+.chance b{font:900 1rem/1 var(--disp);color:var(--text)}
+.tag{font:800 .66rem/1 var(--disp);border:1.5px solid var(--line);color:var(--mid);border-radius:4px;padding:3px 5px}
+.bar{padding:0 16px 8px}
+.bar i{display:block;height:5px;border-radius:3px;background:var(--raised);overflow:hidden}
+.bar i::after{content:"";display:block;height:100%;width:58%;background:var(--brand);box-shadow:inset 0 0 0 1px var(--accent)}
+.scroll{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+.scroll::-webkit-scrollbar,.dock::-webkit-scrollbar{width:0}
+.tabs{flex:none;background:var(--surface);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px 20px}
+.tabs>*{display:flex;flex-direction:column;align-items:center;gap:4px;font:600 .7rem/1.2 "Source Sans 3";color:var(--muted);background:none;border:0;min-height:56px}
+.tabs i{width:48px;height:28px;border-radius:14px;display:grid;place-items:center;font-style:normal}
+.tabs .on{color:var(--text)} .tabs .on i{background:var(--brand);color:var(--on-brand)}
+.tabs svg{width:18px;height:18px}
+.tabs button{cursor:pointer;border-radius:6px}
+/* desktop shell (nav.tsx Sidebar, header.tsx) */
+.desk{width:1280px;height:800px;background:var(--bg);color:var(--text);display:flex;box-shadow:0 18px 40px rgba(0,0,0,.25);border-radius:10px;overflow:hidden;position:relative;isolation:isolate}
+.side{width:240px;background:var(--surface);border-right:1px solid var(--line);padding:12px;display:flex;flex-direction:column;gap:2px;flex:none}
+.side .wm{display:flex;align-items:center;gap:10px;padding:6px 8px;margin-bottom:12px;font:800 1.05rem var(--disp)}
+.nv{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 12px;border-radius:6px;font:600 .875rem "Source Sans 3";color:var(--mid)}
+.nv svg{width:18px;height:18px}
+.desk .strip .r,.desk .strip .bar{padding-left:32px;padding-right:32px}
+.lgb{margin-top:auto;border:1px solid var(--line);border-radius:6px;padding:4px 12px;min-height:48px;background:none;font-size:1rem;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;line-height:1.25}
+.lgb svg{width:16px;height:16px;flex:none;color:var(--muted)}
+.lgb small{display:flex;align-items:center;gap:6px;font-size:.72rem;color:var(--muted)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--good);flex:none}
+.dot.old{background:var(--warn)}
+.dmain{flex:1;display:flex;flex-direction:column;min-width:0}
+/* page: main is px-16 pt-14 gap-16; desktop px-32 */
+.pg{padding:14px 16px 32px}
+.desk .pg{flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 32px 24px}
+.tr{margin-top:4px;min-height:44px;display:flex;align-items:center}
+.title{font:800 1.5rem/1.1 var(--disp);letter-spacing:-.01em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:32px;flex:1;min-height:0;margin-top:16px;align-items:start}
+.col{height:100%;overflow-y:auto;scrollbar-width:none;margin:-4px;padding:4px 4px 24px}
+.col>:first-child{margin-top:0}
+.sec{margin-top:20px}
+.eyebrow{font:700 .84rem "Source Sans 3";color:var(--muted);margin:0 0 6px}
+.card{background:var(--surface);border-radius:10px;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin:0 1px}
+.card>*+*{border-top:1px solid var(--line)!important}
+.rw{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:9px 12px;background:none;border:0;text-align:left}
+button.rw{cursor:pointer;transition:background-color .15s var(--out)}
+button.rw:hover{background:var(--raised)}
+button.rw:focus-visible,.mi:focus-visible{outline-offset:-2px}
+.card>:first-child:focus-visible{border-radius:10px 10px 0 0}.card>:last-child:focus-visible{border-radius:0 0 10px 10px}
+.rw.sel{background:var(--raised);box-shadow:inset 3px 0 0 var(--text)}
+.gr{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tr1{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.name{font:700 .95rem/1.25 "Source Sans 3"}
+.sub{font:400 .8rem/1.375 "Source Sans 3";color:var(--muted)}
+.end{flex:none;text-align:right;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}
+.warn{font:700 .8rem/1.375 "Source Sans 3";color:var(--warn)}
+.err{font:700 .84rem/1.375 "Source Sans 3";color:var(--bad)}
+.chev{width:16px;height:16px;flex:none;color:var(--muted)}
+.acc{color:var(--accent)} .red,.lnk.red{color:var(--bad)}
+/* buttons: SecondaryButton (bg-high), PrimaryButton (Volt), text link (accent) */
+.btn{min-height:44px;border-radius:6px;border:0;background:var(--press);color:var(--mid);font:600 .875rem "Source Sans 3";padding:0 16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;flex:none}
+.btn:hover{color:var(--text)}
+.btn.volt{background:var(--brand);color:var(--on-brand);font-weight:800;font-size:1rem}
+.btn.volt:hover{filter:brightness(1.05)}
+.btn.danger{background:var(--bad);color:var(--on-bad);font-weight:700}
+.btn.fill{width:100%}
+.lnk{min-height:44px;min-width:44px;border:0;background:none;font:700 .875rem "Source Sans 3";color:var(--accent);cursor:pointer;padding:0 4px;border-radius:6px;flex:none}
+button:disabled,select:disabled{cursor:not-allowed;color:var(--muted)!important;background-color:var(--raised)!important}
+.lnk:disabled{background:none!important}
+.banner{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 12px 0 16px;min-height:46px;font:400 .875rem/1.4 "Source Sans 3";color:var(--text);margin-top:8px}
+.banner.w{border-color:color-mix(in srgb,var(--warn) 40%,var(--line))}
+.banner svg{width:16px;height:16px;flex:none}
+.banner span{flex:1;min-width:0;padding:6px 0}
+.banner .lnk{color:var(--text);text-decoration:underline;font-weight:800}
+.desk .banners{padding:0 32px}
+.banners{padding:0 16px}
+/* theme: the app's switch (waivers), with 6px corners instead of pill (DESIGN.md) */
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:3px;max-width:340px}
+.seg button{flex:1 1 auto;min-height:44px;border:0;background:none;border-radius:4px;font:700 .875rem "Source Sans 3";color:var(--muted);cursor:pointer;padding:0 8px}
+.seg button[aria-checked=true]{background:var(--raised);color:var(--text);box-shadow:0 0 0 1px var(--line)}
+.sw{width:56px;height:44px;border:0;background:none;cursor:pointer;flex:none;display:grid;place-items:center;border-radius:6px}
+.sw i{width:48px;height:28px;border-radius:6px;background:var(--press);border:1.5px solid var(--muted);position:relative}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:3px;background:var(--muted);transition:left .15s var(--out)}
+.sw[aria-checked=true] i{background:var(--brand);border-color:var(--accent)}
+.sw[aria-checked=true] i::after{left:23px;background:var(--on-brand)}
+.sk{background:var(--press);border-radius:4px;height:12px;display:block}
+/* panel: same content in the phone sheet and the desktop right column */
+.dock{background:var(--surface);border-radius:10px;box-shadow:0 0 0 1px var(--line);padding:16px;max-height:100%;overflow-y:auto;margin-right:1px}
+.layer{position:absolute;inset:0;z-index:30}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow-y:auto;background:var(--surface);border-radius:16px 16px 0 0;box-shadow:var(--pop);padding:8px 16px 32px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 8px}
+.enter .sheet{animation:up .3s var(--out)} @keyframes up{from{transform:translateY(100%)}}
+.phd{display:flex;align-items:flex-start;gap:8px}
+.phd h2{font:800 1.3rem/1.2 var(--disp);letter-spacing:-.01em;flex:1;min-width:0;overflow-wrap:anywhere}
+.sheet .phd h2{padding-top:9px}
+.x{width:44px;height:44px;border:0;background:none;border-radius:6px;font-size:1.5rem;line-height:1;cursor:pointer;flex:none;color:var(--muted)}
+.fld{display:block;font:700 .84rem "Source Sans 3";color:var(--muted);margin:16px 0 6px}
+.pick{width:100%;height:46px;border-radius:6px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:0 10px;font:400 1rem "Source Sans 3";text-overflow:ellipsis}
+.gap{margin-top:12px}
+.rule{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}
+.dlgwrap{position:absolute;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.5)}
+.dlg{width:100%;max-width:384px;background:var(--surface);border-radius:10px;box-shadow:var(--pop);padding:20px}
+.dlg h2{font:800 1.125rem/1.3 var(--disp);overflow-wrap:anywhere}
+.dlg p{font-size:.875rem;color:var(--muted);margin-top:8px}
+.dacts{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.menu{position:absolute;background:var(--press);border-radius:10px;box-shadow:var(--pop);padding:6px;overflow-y:auto;width:256px}
+.phone .menu{right:8px;bottom:90px}
+.desk .menu{left:12px;bottom:68px}
+.mi{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:0;background:none;border-radius:6px;padding:4px 12px;text-align:left;cursor:pointer;font:600 .875rem/1.3 "Source Sans 3";color:var(--mid)}
+.mi:hover{background:var(--raised);color:var(--text)}
+.mi.cur{background:var(--raised);color:var(--accent)}
+.mnote{font-size:.8rem;color:var(--mid);padding:8px 12px}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+.toast{position:absolute;left:50%;transform:translateX(-50%);bottom:100px;z-index:50;background:var(--press);color:var(--text);border-radius:6px;padding:10px 16px;font:600 .875rem "Source Sans 3";width:max-content;max-width:calc(100% - 32px);box-shadow:var(--pop)}
+.desk .toast{bottom:32px}
+@media (max-width:460px){.phones{padding:0;gap:16px}.phone{width:100%;border-radius:0;box-shadow:none}.top{position:static;padding:10px 14px}.dwrap{padding:16px 0 0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Settings, round 2</h1>
+  <label>State <select id="state"></select></label>
+  <div class="mseg" id="mtheme" role="group" aria-label="Desktop theme"><button data-t="light" aria-pressed="true">Desktop light</button><button data-t="dark" aria-pressed="false">Desktop dark</button></div>
+</header>
+<div class="phones" id="phones"><div class="phone" data-theme="light" aria-label="Phone, light"></div><div class="phone" data-theme="dark" aria-label="Phone, dark"></div></div>
+<div class="dwrap" id="desks"><div class="dfit"><div class="desk" data-theme="light"></div></div></div>
+<script>
+const STATES=[["normal","Normal, 3 leagues"],["one","One league"],["expired","ESPN sign-in expired"],["disc","ESPN disconnected"],["noteam","No team chosen"],["syncing","Syncing"],["loading","Loading"],["failed","Failed to load"],["offline","Offline"],["savefail","Save failed"],["panel","League panel"],["espn","ESPN panel"],["unfollow","Unfollow confirm"],["disconnect","Disconnect confirm"],["delete","Delete confirm"],["deleting","Deleting account"],["installed","App installed"],["preview","Model preview (owner)"],["menu","Menu open"]];
+const L1={id:1,name:"Sunday League",plat:"Sleeper",team:"Waiver Wizards",sync:"4 min ago",teams:["Waiver Wizards","Northgate","Cedar Park"]};
+const L2={id:2,name:"Riverside Dynasty Keepers and Commissioners Club",plat:"ESPN",team:"The Fourth and Long Optimists of Maple Street",sync:"12 min ago",teams:["The Fourth and Long Optimists of Maple Street","Harbor City","Pine Hollow"]};
+const L3={id:3,name:"Office League",plat:"ESPN",team:"Desk Jockeys",sync:"2 h ago",teams:["Desk Jockeys","Lakeside","Old Mill"]};
+let STATE="normal";
+const mq=matchMedia("(prefers-color-scheme: dark)");
+
+const ico=p=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const I={
+ chev:ico('<path d="m9 18 6-6-6-6"/>').replace('<svg','<svg class="chev"'),
+ key:ico('<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>'),
+ logo:'<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#C8F031"/><path fill="#12140F" d="M13.5 14h15l12.4 18-21.4 18h-15l21.4-18zM31.6 14h15L59 32 37.6 50h-15L44 32z"/></svg>',
+ gear:ico('<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>'),
+ Home:ico('<path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/>'),
+ Lineup:ico('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>'),
+ Matchup:ico('<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/>'),
+ Rankings:ico('<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.500-2-1"/>'),
+ Waivers:ico('<path d="M22 7 13.5 15.500l-5-5L2 17M16 7h6v6"/>'),
+ Trades:ico('<circle cx="9" cy="7" r="4"/><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.100a4 4 0 0 1 0 7.800M22 21v-2a4 4 0 0 0-3-3.900"/>'),
+ Accuracy:ico('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>')
+};
+
+function base(){
+  const u={leagues:[{...L1},{...L2},{...L3}],espn:"ok",cur:1,open:null,dlg:null,menu:false,installed:false,preview:false,pv:false,toast:"",saveErr:false,deleting:false};
+  if(STATE==="one"){u.leagues=[{...L1}];u.espn="none"}
+  if(STATE==="expired")u.espn="expired";
+  if(STATE==="disc")u.espn="disc";
+  if(STATE==="noteam")u.leagues[0].team=null;
+  if(STATE==="syncing")u.leagues[0].syncing=true;
+  if(STATE==="savefail"){u.open=1;u.saveErr=true}
+  if(STATE==="panel")u.open=2;
+  if(STATE==="espn")u.open="espn";
+  if(STATE==="unfollow"){u.open=1;u.dlg="unfollow"}
+  if(STATE==="disconnect"){u.open="espn";u.dlg="disconnect"}
+  if(STATE==="delete")u.dlg="delete";
+  if(STATE==="deleting"){u.dlg="delete";u.deleting=true}
+  if(STATE==="installed")u.installed=true;
+  if(STATE==="preview")u.preview=true;
+  if(STATE==="menu")u.menu=true;
+  return u;
+}
+const off=()=>STATE==="offline";
+const dis=()=>off()?" disabled":"";
+const paused=(l,u)=>l.plat==="ESPN"&&(u.espn==="expired"||u.espn==="disc");
+const when=(l,u)=>l.syncing?"Syncing":paused(l,u)?"Paused":l.sync;
+const eStatus=u=>({ok:"Connected",expired:"Sign-in expired",disc:"Disconnected",none:"Not connected"})[u.espn];
+const connected=u=>u.espn==="ok"||u.espn==="expired";
+/* What the desktop column shows: the chosen row, else the first league. */
+const chosen=u=>u.open==="espn"&&connected(u)?"espn":(u.leagues.find(x=>x.id===u.open)||u.leagues[0])?.id;
+const openAttr=(f,id)=>f.desk?'aria-pressed="'+(chosen(f.u)===id)+'"':'aria-haspopup="dialog"';
+const selCls=(f,id)=>f.desk&&chosen(f.u)===id?" sel":"";
+
+function leagueRow(f,l){
+  const u=f.u;
+  const line=paused(l,u)?'<span class="warn tr1">'+(u.espn==="expired"?"ESPN sign-in expired":"ESPN disconnected")+'</span>'
+    :l.team?'<span class="sub tr1">'+l.team+'</span>':'<span class="warn tr1">Choose your team</span>';
+  return '<button class="rw'+selCls(f,l.id)+'" data-a="open" data-id="'+l.id+'" data-k="lg'+l.id+'" '+openAttr(f,l.id)+'><span class="gr"><span class="name tr1">'+l.name+'</span>'+line+'</span><span class="end"><span class="sub">'+l.plat+'</span><span class="'+(paused(l,u)?"warn":"sub")+'">'+when(l,u)+'</span></span>'+I.chev+'</button>';
+}
+function connections(f){
+  const u=f.u;
+  const sleeper='<div class="rw"><span class="gr"><span class="name">Sleeper</span></span><span class="sub">@sam_example</span></div>';
+  const espn=connected(u)
+    ?'<button class="rw'+selCls(f,"espn")+'" data-a="open" data-id="espn" data-k="espn" '+openAttr(f,"espn")+'><span class="gr"><span class="name">ESPN</span></span><span class="'+(u.espn==="expired"?"warn":"sub")+'">'+eStatus(u)+'</span>'+I.chev+'</button>'
+    :'<div class="rw"><span class="gr"><span class="name">ESPN</span><span class="sub">'+eStatus(u)+'</span></span><button class="btn" data-a="connect" data-k="connect" aria-label="Connect ESPN"'+dis()+'>Connect</button></div>';
+  return sleeper+espn;
+}
+const OPTS=[["system","Device"],["light","Light"],["dark","Dark"]];
+const themeSeg=f=>'<div class="seg" role="radiogroup" aria-label="Theme">'+OPTS.map(([v,t])=>'<button role="radio" aria-checked="'+(f.pref===v)+'" tabindex="'+(f.pref===v?0:-1)+'" data-a="theme" data-v="'+v+'" data-k="th-'+v+'"'+(v==="system"?' aria-label="Match my device"':"")+'>'+(v==="system"?"Match device":t)+'</button>').join("")+'</div>';
+function installRow(f){
+  if(f.u.installed)return '<div class="rw"><span class="gr"><span class="name">App installed</span></span></div>';
+  if(f.desk)return '<div class="rw"><span class="gr"><span class="name">Install app</span></span><button class="btn" data-a="install" data-k="inst">Install</button></div>';
+  return '<div class="rw"><span class="gr"><span class="name">Install app</span><span class="sub">In Safari: Share, then Add to Home Screen.</span></span></div>';
+}
+const addRow=()=>'<button class="rw" data-a="add" data-k="add"'+dis()+'><span class="gr name acc">Add leagues</span></button>';
+const sec=(t,x)=>'<section class="sec"><h2 class="eyebrow">'+t+'</h2>'+x+'</section>';
+const card=x=>'<div class="card">'+x+'</div>';
+
+function sections(f){
+  const u=f.u;
+  let lg,cn;
+  if(STATE==="loading"){
+    const sk=n=>card(Array.from({length:n},()=>'<div class="rw"><span class="gr" style="gap:10px"><span class="sk" style="width:52%"></span><span class="sk" style="width:34%"></span></span><span class="sk" style="width:56px"></span></div>').join(""));
+    return '<div role="status" aria-busy="true" aria-label="Loading">'+sec("Leagues",sk(3))+sec("Connections",sk(2))+'</div>';
+  }
+  if(STATE==="failed"){
+    const fail=(w,k)=>card('<div class="rw"><span class="gr err">Couldn\'t load '+w+'.</span><button class="btn" data-a="retry" data-k="'+k+'">Try again</button></div>');
+    lg=fail("leagues","r1");cn=fail("connections","r2");
+  }else{
+    lg=card((u.leagues.length?u.leagues.map(l=>leagueRow(f,l)).join(""):'<div class="rw sub">No leagues yet.</div>')+addRow());
+    cn=card(connections(f));
+  }
+  const pv=u.preview?sec("Model preview",card('<div class="rw"><span class="gr"><span class="name">Preview model v9</span><span class="sub">Only you see it.</span></span><button class="sw" role="switch" aria-checked="'+u.pv+'" aria-label="Preview model v9" data-a="pv" data-k="pv"'+dis()+'><i></i></button></div>')):"";
+  const acct=card('<div class="rw"><span class="gr"><span class="name tr1">Sam</span><span class="sub tr1">sam@example.com</span></span><button class="btn" data-a="signout" data-k="so"'+dis()+'>Sign out</button></div><button class="rw" data-a="del" data-k="del" aria-haspopup="dialog"'+dis()+'><span class="gr name red">Delete account</span></button>');
+  return sec("Leagues",lg)+sec("Connections",cn)+sec("Appearance",themeSeg(f)+'<div class="card gap">'+installRow(f)+'</div>')+pv+sec("Account",acct);
+}
+
+function panelBody(f,id){
+  const u=f.u;
+  const close=f.desk?"":'<button class="x" data-a="close" data-k="close" aria-label="Close">×</button>';
+  const offline=off()?'<p class="sub gap">You\'re offline.</p>':"";
+  if(id==="espn"){
+    const exp=u.espn==="expired";
+    return '<div class="phd"><h2 id="ph'+f.n+'">ESPN</h2>'+close+'</div><p class="'+(exp?"warn":"sub")+'">'+eStatus(u)+'</p>'+offline
+     +(exp?'<button class="btn volt fill gap" data-a="reconnect" data-k="p-re"'+dis()+'>Reconnect</button>':'<button class="btn fill gap" data-a="cookies" data-k="cookies"'+dis()+'>Update cookies</button>')
+     +'<div class="rule"><button class="lnk red" data-a="disconnect" data-k="disconnect" aria-haspopup="dialog"'+dis()+'>Disconnect</button></div>';
+  }
+  const l=u.leagues.find(x=>x.id===id);if(!l)return '<p class="sub">No leagues yet.</p>';
+  const p=paused(l,u), tid="tm"+f.n+"-"+l.id;
+  return '<div class="phd"><h2 id="ph'+f.n+'">'+l.name+'</h2>'+close+'</div>'
+  +'<p class="sub">'+l.plat+", "+(l.syncing?"syncing":p?"paused":"synced "+l.sync)+'</p>'+offline
+  +(p?'<p class="warn gap">Paused until you '+(u.espn==="expired"?"reconnect":"connect")+' ESPN.</p>':"")
+  +'<label class="fld" for="'+tid+'">My team</label><select class="pick" id="'+tid+'" data-a="team" data-id="'+l.id+'" data-k="team"'+dis()+'>'+(l.team?"":'<option value="" selected disabled>Choose your team</option>')+l.teams.map(t=>'<option'+(t===l.team?" selected":"")+'>'+t+'</option>').join("")+'</select>'
+  +(u.saveErr?'<p class="err gap" role="alert">Couldn\'t save. Try again.</p>':"")
+  +(p?'<button class="btn fill gap" data-a="reconnect" data-k="p-re"'+dis()+'>'+(u.espn==="expired"?"Reconnect":"Connect")+' ESPN</button>'
+     :'<button class="btn fill gap" data-a="refresh" data-id="'+l.id+'" data-k="ref"'+(l.syncing||off()?" disabled":"")+'>'+(l.syncing?"Syncing…":"Refresh league")+'</button>')
+  +'<div class="rule"><button class="lnk red" data-a="unf" data-k="unf" aria-haspopup="dialog"'+dis()+'>Unfollow</button></div>';
+}
+function dialog(f){
+  const u=f.u,l=u.leagues.find(x=>x.id===chosen(u));
+  const D={unfollow:["Unfollow "+(l?l.name:"league")+"?","You can add it back anytime.","Unfollow"],
+   disconnect:["Disconnect ESPN?","Leagues using this sign-in will pause.","Disconnect"],
+   delete:["Delete your account?","This can\'t be undone.","Delete"]}[u.dlg];
+  const d=u.deleting?" disabled":"";
+  return '<div class="dlgwrap"><div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dt'+f.n+'" aria-describedby="dd'+f.n+'"><h2 id="dt'+f.n+'">'+D[0]+'</h2><p id="dd'+f.n+'">'+D[1]+'</p><div class="dacts"><button class="btn" data-a="cancel" data-k="cancel"'+d+'>Cancel</button><button class="btn danger" data-a="confirm" data-k="confirm"'+d+(u.deleting?' aria-busy="true"':"")+'>'+(u.deleting?"Deleting…":D[2])+'</button></div></div></div>';
+}
+function menu(f){
+  const u=f.u;
+  const mi=(a,t)=>'<button class="mi" role="menuitem" data-a="'+a+'" data-k="m-'+a+'">'+t+'</button>';
+  let inner;
+  if(f.desk)inner=u.leagues.map(l=>'<button class="mi'+(l.id===u.cur?" cur":"")+'" role="menuitemradio" aria-checked="'+(l.id===u.cur)+'" data-a="cur" data-id="'+l.id+'" data-k="m'+l.id+'"><span class="gr"><span class="tr1">'+l.name+'</span><span class="sub tr1">'+(l.syncing?"syncing…":paused(l,u)?"paused":"synced "+l.sync)+'</span></span>'+(l.id===u.cur?'<span aria-hidden="true">✓</span>':"")+'</button>').join("")+mi("add","+ Connect a league")+"<hr>"+mi("tosettings","Settings")+mi("refresh","Refresh league");
+  else inner='<p class="mnote" role="presentation">The new More menu is being designed separately.</p><hr>'+mi("tosettings","Settings");
+  return '<div class="layer" data-a="menuclose"><div class="menu" role="menu" aria-label="'+(f.desk?"League":"More")+'">'+inner+'</div></div>';
+}
+function banners(u){
+  let b="";
+  if(off())b+='<div class="banner" role="status"><span>You\'re offline. Showing saved data.</span><button class="lnk" data-a="retry" data-k="bn">Retry</button></div>';
+  if(u.espn==="expired"&&!off()&&STATE!=="loading")b+='<div class="banner w" role="status">'+I.key+'<span>ESPN sign-in expired.</span><button class="lnk" data-a="reconnect" data-k="bn">Reconnect</button></div>';
+  return b?'<div class="banners">'+b+'</div>':"";
+}
+const scores='<div class="sc"><small>You</small><b>0.0</b></div><div class="sc"><small>Northgate</small><b>0.0</b></div>';
+function shell(f){
+  const u=f.u;
+  const modal=!f.desk&&u.open!=null&&chosen(u)!=null;
+  let over="";
+  if(modal)over+='<div class="layer'+(f.enter?" enter":"")+'"><div class="scrim" data-a="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="ph'+f.n+'"><div class="grab" aria-hidden="true"></div>'+panelBody(f,u.open)+'</div></div>';
+  if(u.dlg)over+=dialog(f);
+  if(u.menu)over+=menu(f);
+  if(u.toast)over+='<div class="toast" role="status">'+u.toast+'</div>';
+  const behind=(modal||u.dlg||u.menu)?" inert":"";
+  const has=!["loading","noteam","failed"].includes(STATE);
+  const strip='<div class="strip"><div class="r">'+(f.desk?"":'<span class="mark">'+I.logo+'</span>')+(has?scores+'<span class="chance"><span class="tag">PROJ</span><b>58%</b>'+(f.desk?" to win":"")+'</span>':"")+'</div>'+(has?'<div class="bar"><i></i></div>':"")+'</div>';
+  const title='<div class="tr"><h1 class="title">Settings</h1></div>';
+  if(!f.desk)return '<div style="display:contents"'+behind+'><div class="sb"><span>9:41</span><span aria-hidden="true">●●● ▮</span></div>'+strip+'<main class="scroll">'+banners(u)+'<div class="pg">'+title+sections(f)+'</div></main></div>'
+    +'<div class="tabs"'+((modal||u.dlg)?" inert":"")+'>'+["Home","Lineup","Matchup"].map(t=>'<div><i>'+I[t]+'</i>'+t+'</div>').join("")+'<button class="on" data-a="menu" data-k="more" aria-haspopup="menu" aria-expanded="'+u.menu+'"><i>'+ico('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>')+'</i>More</button></div>'+over;
+  const cur=u.leagues.find(x=>x.id===u.cur)||u.leagues[0];
+  const dock=STATE==="loading"?'<span class="sk" style="width:55%;height:22px"></span><span class="sk gap" style="height:46px"></span><span class="sk gap" style="height:44px"></span>':STATE==="failed"?'<p class="sub">Nothing to show yet.</p>':panelBody(f,chosen(u));
+  return '<div style="display:contents"'+behind+'><aside class="side"><div class="wm">'+I.logo+'No Huddle</div>'+["Home","Lineup","Matchup","Rankings","Waivers","Trades","Accuracy"].map(t=>'<div class="nv">'+I[t]+t+'</div>').join("")
+   +'<button class="lgb" data-a="menu" data-k="lgb" aria-haspopup="menu" aria-expanded="'+u.menu+'">'+(cur?'<span class="gr" style="gap:0"><span class="tr1">'+cur.name+'</span><small><i class="dot'+(paused(cur,u)?" old":"")+'"></i>'+(cur.syncing?"syncing…":paused(cur,u)?"paused":"synced "+cur.sync)+'</small></span>':'<span class="gr">No league</span>')+I.gear+'</button></aside>'
+   +'<div class="dmain">'+strip+banners(u)+'<main class="pg">'+title+'<div class="cols"><div class="col scroll">'+sections(f)+'</div><aside class="dock" aria-label="Selected">'+dock+'</aside></div></main></div></div>'+over;
+}
+
+const frames=[];
+function draw(f,focusKey){
+  const q=".scroll,.sheet,.dock";
+  const sc=[...f.el.querySelectorAll(q)].map(e=>e.scrollTop);
+  const had=f.el.contains(document.activeElement)?document.activeElement.dataset.k:null;
+  f.el.innerHTML=shell(f);f.enter=false;
+  [...f.el.querySelectorAll(q)].forEach((e,i)=>e.scrollTop=sc[i]||0);
+  const k=focusKey||had;
+  if(k){const scope=f.el.querySelector(".dlg,.menu,.sheet");
+    const t=(scope&&scope.querySelector('[data-k="'+k+'"]'))||f.el.querySelector('[data-k="'+k+'"]')||(scope&&scope.querySelector("button:not(:disabled)"));
+    if(t)t.focus({preventScroll:true,focusVisible:!f.mouse})}
+}
+function toast(f,m){f.u.toast=m;draw(f);clearTimeout(f.tt);f.tt=setTimeout(()=>{f.u.toast="";draw(f)},2600)}
+function theme(f,v){f.pref=v;f.el.dataset.theme=v==="system"?(mq.matches?"dark":"light"):v;if(f.desk){document.documentElement.dataset.theme=f.el.dataset.theme;document.querySelectorAll("#mtheme button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.t===f.el.dataset.theme))}draw(f)}
+function act(f,el){
+  const u=f.u,a=el.dataset.a,k=el.dataset.k;
+  const id=el.dataset.id==="espn"?"espn":+el.dataset.id;
+  switch(a){
+    case "open":u.open=id;u.saveErr=false;f.enter=!f.desk;f.back=k;draw(f,f.desk?k:"close");break;
+    case "close":u.open=null;draw(f,f.back||"lg1");break;
+    case "theme":theme(f,el.dataset.v);break;
+    case "menu":u.menu=!u.menu;draw(f,k);if(u.menu)f.el.querySelector(".menu button").focus({preventScroll:true,focusVisible:!f.mouse});break;
+    case "menuclose":case "tosettings":u.menu=false;draw(f,f.desk?"lgb":"more");break;
+    case "cur":u.cur=id;u.menu=false;draw(f,"lgb");break;
+    case "add":u.menu=false;toast(f,"Opens Add leagues");break;
+    case "refresh":{u.menu=false;const l=u.leagues.find(x=>x.id===(el.dataset.id?id:u.cur));if(!l)break;l.syncing=true;draw(f);setTimeout(()=>{l.syncing=false;l.sync="just now";toast(f,"League updated")},1600);break}
+    case "unf":u.dlg="unfollow";if(u.open==null)u.open=chosen(u);f.back2=k;draw(f,"cancel");break;
+    case "disconnect":u.dlg="disconnect";f.back2=k;draw(f,"cancel");break;
+    case "del":u.dlg="delete";f.back2=k;draw(f,"cancel");break;
+    case "cancel":u.dlg=null;draw(f,f.back2||"del");break;
+    case "confirm":
+      if(u.dlg==="delete"){u.deleting=true;draw(f);setTimeout(()=>{u.deleting=false;u.dlg=null;toast(f,"Account deleted")},1800)}
+      else if(u.dlg==="disconnect"){u.dlg=null;u.open=null;u.espn="disc";toast(f,"ESPN disconnected")}
+      else{const gone=chosen(u);u.leagues=u.leagues.filter(x=>x.id!==gone);u.open=null;u.dlg=null;u.cur=u.leagues[0]?.id;toast(f,"Unfollowed")}
+      break;
+    case "reconnect":case "connect":u.espn="ok";toast(f,"ESPN connected");break;
+    case "cookies":toast(f,"Opens the cookie steps");break;
+    case "install":u.installed=true;toast(f,"Installed");break;
+    case "pv":u.pv=!u.pv;draw(f,k);break;
+    case "signout":toast(f,"Signed out");break;
+    case "retry":setState("loading");setTimeout(()=>setState("normal"),900);break;
+  }
+}
+function wire(f){
+  f.el.addEventListener("pointerdown",()=>f.mouse=true,true);
+  f.el.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t||t.tagName==="SELECT")return;if(t.dataset.a==="menuclose"&&e.target!==t)return;act(f,t)});
+  f.el.addEventListener("change",e=>{const t=e.target;if(t.dataset.a!=="team")return;f.u.leagues.find(x=>x.id===+t.dataset.id).team=t.value;f.u.saveErr=false;toast(f,"Team saved")});
+  f.el.addEventListener("keydown",e=>{
+    f.mouse=false;const u=f.u;
+    if(e.key==="Escape"){
+      if(u.menu){u.menu=false;draw(f,f.desk?"lgb":"more")}
+      else if(u.dlg){if(!u.deleting){u.dlg=null;draw(f,f.back2||"del")}}
+      else if(u.open!=null&&!f.desk){u.open=null;draw(f,f.back||"lg1")}
+      return;
+    }
+    if(e.target.matches("[role=radio]")&&/^Arrow/.test(e.key)){e.preventDefault();const i=OPTS.findIndex(o=>o[0]===f.pref),n=OPTS[(i+(/Down|Right/.test(e.key)?1:2))%3][0];theme(f,n);f.el.querySelector('[data-k="th-'+n+'"]').focus({focusVisible:true});return}
+    const m=f.el.querySelector(".menu");
+    if(m&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();const it=[...m.querySelectorAll("button")];it[(it.indexOf(document.activeElement)+(e.key==="ArrowDown"?1:it.length-1))%it.length].focus({focusVisible:true});return}
+    if(e.key==="Tab"){const s=f.el.querySelector(".dlg")||m||f.el.querySelector(".sheet");if(!s)return;const it=[...s.querySelectorAll("button:not(:disabled),select:not(:disabled)")];if(!it.length){e.preventDefault();return}
+      if(e.shiftKey&&document.activeElement===it[0]){e.preventDefault();it[it.length-1].focus()}else if(!e.shiftKey&&document.activeElement===it[it.length-1]){e.preventDefault();it[0].focus()}}
+  });
+}
+document.querySelectorAll(".phone,.desk").forEach((el,n)=>{const f={el,n,desk:el.classList.contains("desk"),pref:el.dataset.theme,u:null};frames.push(f);wire(f)});
+function fit(){const w=document.querySelector(".dfit");w.firstElementChild.style.zoom=Math.min(1,w.clientWidth/1280)}
+function setState(s){STATE=s;document.getElementById("state").value=s;frames.forEach(f=>{clearTimeout(f.tt);f.u=base();f.back=s==="disconnect"||s==="espn"?"espn":"lg1";draw(f)})}
+const sel=document.getElementById("state");sel.innerHTML=STATES.map(([v,t])=>'<option value="'+v+'">'+t+'</option>').join("");
+sel.onchange=()=>setState(sel.value);
+document.getElementById("mtheme").onclick=e=>{const b=e.target.closest("button");if(b)theme(frames[2],b.dataset.t)};
+addEventListener("resize",fit);
+mq.addEventListener("change",()=>frames.forEach(f=>theme(f,f.pref)));
+const q=new URLSearchParams(location.search);
+setState(STATES.some(s=>s[0]===q.get("state"))?q.get("state"):"normal");fit();
+</script>
+</body>
+</html>

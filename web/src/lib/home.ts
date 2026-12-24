@@ -154,6 +154,7 @@ export function recapLine(r: Recap): string | null {
 
 const PROBLEM: Record<string, string> = {
   credentials_expired: "reconnect ESPN",
+  espn_disconnected: "ESPN disconnected",
   team_not_chosen: "choose your team",
   not_synced: "first sync running",
 };

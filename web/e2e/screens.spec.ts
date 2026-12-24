@@ -218,19 +218,20 @@ test.describe("Settings", () => {
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(page.getByText(/@example\.com$/)).toBeVisible();
     await expect(page.getByText("@fixtureuser")).toBeVisible();
-    await expect(page.getByText(FIXTURE_LEAGUE).first()).toBeVisible();
+    // A row per league; on a laptop the right column already shows the first one (ADR-162).
+    await expect(page.getByRole("main").getByRole("button", { name: new RegExp(FIXTURE_LEAGUE) })).toBeVisible();
     await expect(page.getByLabel("My team").locator("option:checked")).toHaveText(new RegExp(`^${MY_TEAM} `));
     // First visit follows the phone's setting; dark and light are explicit overrides.
-    await expect(page.getByRole("radio", { name: "Match my phone" })).toBeChecked();
+    await expect(page.getByRole("radio", { name: "Match my device" })).toBeChecked();
     for (const name of ["Dark", "Light"]) await expect(page.getByRole("radio", { name })).toBeVisible();
-    await expect(page.getByText("Add it to your home screen")).toBeVisible();
+    await expect(page.getByText("No Huddle app")).toBeVisible();
   });
 
   test("a regular user has no model preview switch and no preview banner (ADR-081)", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
     await expect(page.getByText("Model preview")).toHaveCount(0);
-    await expect(page.getByRole("switch", { name: "Model preview" })).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: /Preview model/ })).toHaveCount(0);
     await page.goto("/lineup");
     await expect(page.getByRole("heading", { name: "Lineup" })).toBeVisible();
     await expect(page.getByText(/Previewing model/)).toHaveCount(0);

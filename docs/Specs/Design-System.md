@@ -59,6 +59,6 @@ All shared parts: `mockups/p6-shared-parts.html`. The design in use on real scre
 - Offline: what a screen shows with no connection (U-11).
 
 ## Status
-Step 1 shaped, designed and built 2026-12-17 (ADR-096 to ADR-117), merged into `main` 2026-12-19 (PR #4). Five screens and the player sheet have been built on it since; Trades, Accuracy, Settings, sign-in and onboarding have its colors and shell but still their old layouts ([UI Screens](UI-Screens.md)). Known leftovers: tiny text on the position tag and team chip (backlog U-24), a few buttons that don't match yet (U-23).
+Step 1 shaped, designed and built 2026-12-17 (ADR-096 to ADR-117), merged into `main` 2026-12-19 (PR #4). Six screens and the player sheet have been built on it since (Accuracy merged 2026-12-22); Trades, Settings, sign-in and onboarding have its colors and shell but still their old layouts ([UI Screens](UI-Screens.md)). Known leftovers: tiny text on the position tag and team chip (backlog U-24), a few buttons that don't match yet (U-23).
 
 Related: [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [UI Screens](UI-Screens.md) · [ADR-032](../Decisions/ADR-032-Visual-Sunday-War-Room-Style.md) · [ADR-033](../Decisions/ADR-033-Name-Sunday-War-Room.md) · [ADR-024](../Decisions/ADR-024-Theme-Dark-First.md) · [ADR-025](../Decisions/ADR-025-Navigation-Bottom-Tabs.md) · [ADR-041](../Decisions/ADR-041-Accessibility-Standard.md)

@@ -1,25 +1,15 @@
 "use client";
 
 import { WifiOff } from "lucide-react";
-import { useEffect, useState } from "react";
+
+import { useOnline } from "@/lib/use-online";
 
 /**
  * Shown while the phone has no connection (ADR-100, ADR-115): the screens keep the data they
  * already loaded, so this only says why nothing updates.
  */
 export function OfflineBanner() {
-  const [offline, setOffline] = useState(false);
-  useEffect(() => {
-    const update = () => setOffline(!navigator.onLine);
-    update();
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-  if (!offline) return null;
+  if (useOnline()) return null;
   return (
     <div
       role="status"

@@ -46,7 +46,7 @@ A machine-learning projection model ([ADR-060](../Decisions/ADR-060-P4-Machine-L
 ## P6 — UI/UX overhaul (in progress)
 A full design pass over every screen, button and the theme, phone-first so a store app later needs no redesign ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)). Each screen goes through [the loop](../Process.md), starting with its spec. Plan: [P6 Build Plan](../Build-Plan/P6-Build-Plan.md).
 
-| Part | What changes for the user | State (2026-12-21) |
+| Part | What changes for the user | State (2026-12-24) |
 |---|---|---|
 | Brand and shell ([Design System](Design-System.md)) | New name, logo, colors and type; a score strip on every screen; four tabs; a desktop sidebar; the theme follows the phone | Merged 2026-12-19 |
 | [Home](Home-Screen.md) | "Do I need to do anything?" across every league | Merged 2026-12-19 |
@@ -55,9 +55,10 @@ A full design pass over every screen, button and the theme, phone-first so a sto
 | [Waivers](Waivers-Screen.md) | One best add, then lineup and bench upgrades with who to drop | Merged 2026-12-19 |
 | [Rankings](Rankings-Screen.md) | One list with tiers, an owner filter and search | Merged 2026-12-21 |
 | [Player sheet](Player-Sheet.md) | Tap any player: projection, reasons, 18-week season grid, usage | Merged 2026-12-21 |
-| [Accuracy](Accuracy-Screen.md) | How close the projections were, then how the lineup calls did | Decided; design next. Saving the calls is in open PR #12 |
+| [Accuracy](Accuracy-Screen.md) | How close the projections were, then how the lineup calls did | Merged 2026-12-22 (PR #15) |
 | Trades | To be decided | Deferred by the owner ([Open Questions](Open-Questions.md) #14) |
-| Settings, sign-in, onboarding | Restyled to match | Not started |
+| [Settings](Settings-Screen.md) and the phone's More sheet | Leagues first, a docked panel on desktop, a grouped More sheet | Designed 2026-12-24, build started; not merged |
+| Sign-in, onboarding | Restyled to match | Not started |
 | Playoff chances | A season simulation behind Home's third gauge ([ADR-120](../Decisions/ADR-120-P6-Home-Rings.md)) | Not started |
 
 ## P7 — Yahoo
@@ -70,6 +71,6 @@ Push alerts (starter ruled OUT, close matchup late, big swing; needs a real HTTP
 paid tier (Stripe) ([ADR-011](../Decisions/ADR-011-Monetization.md)) · AWS + Terraform migration ([ADR-022](../Decisions/ADR-022-Hosting-Container-Platform.md)).
 
 ## Status
-2026-12-21: P1-P4 built and merged into `main`. P6 in progress: the shell, five screens and the player sheet merged, Accuracy next. P5, P7 and P8 not started. Nothing is deployed yet.
+2026-12-24: P1-P4 built and merged into `main`. P6 in progress: the shell, six screens and the player sheet merged, Settings being built. P5, P7 and P8 not started. Nothing is deployed yet.
 
 Related: [Product Vision](Product-Vision.md) · [P1 Build Plan](../Build-Plan/P1-Build-Plan.md) · [Later Phases Outline](../Build-Plan/P2-P8-Outline.md)
