@@ -12,6 +12,8 @@ import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
 import { signInNeededElsewhere } from "@/lib/leagues-recent";
 import { pauseAction, pauseReason } from "@/lib/settings";
+import { isScreen, selectedTab } from "@/lib/tab-bar";
+import { useGoFromMore } from "@/lib/use-go-from-more";
 import { useNow } from "@/lib/use-now";
 
 import { Logo, Wordmark } from "./logo";
@@ -30,10 +32,6 @@ const MAIN: Tab[] = [
   { href: "/lineup", label: "Lineup", icon: ClipboardList },
   { href: "/matchup", label: "Matchup", icon: Swords },
 ];
-
-function isActive(path: string, href: string): boolean {
-  return href === "/" ? path === "/" : path.startsWith(href);
-}
 
 /** An expired ESPN sign-in shows SIGN IN in the switcher (P-22, ADR-115); a disconnect doesn't (ADR-164). */
 function needsSignIn(l: Schemas["LeagueOut"]): boolean {
@@ -71,64 +69,87 @@ function SignInTag() {
   );
 }
 
-/** Phone: bottom tab bar, thumb-reachable. Active tab: ink icon on a Volt pill. */
+/**
+ * Phone: a glass pill of tabs floating over the screen (ADR-172, mockups/p5-tab-bar.html, A).
+ * Volt sits behind the whole selected tab and slides to the next one.
+ */
 export function BottomNav() {
   const path = usePathname();
   const { leagues } = useLeague();
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
-  const moreOn = open || MORE_SCREENS.some((t) => isActive(path, t.href));
+  const { going, go, forget } = useGoFromMore();
+  const selected = selectedTab(
+    path,
+    MAIN.map((t) => t.href),
+    MORE_SCREENS.map((t) => t.href),
+    open || going,
+  );
+  const moreOn = selected === MAIN.length;
+  const count = MAIN.length + 1;
   const signIn = signInNeededElsewhere(leagues, null);
-  const item = (on: boolean) =>
-    cn(
-      "flex min-h-14 flex-col items-center gap-1 pb-1.5 text-[0.7rem] font-semibold text-ink-lo",
-      on && "text-ink [&_.pill]:bg-brand [&_.pill]:text-on-brand",
-    );
+  const TAB =
+    "group relative flex min-h-[54px] min-w-0 flex-col items-center justify-center gap-[2px] whitespace-nowrap rounded-[27px] text-[0.7rem] font-bold leading-[1.2] text-ink-mid focus-visible:-outline-offset-2 focus-visible:outline-ink data-on:text-on-brand data-on:focus-visible:outline-on-brand @max-[12rem]:rounded-[14px] @max-[12rem]:py-[4px] @max-[12rem]:data-on:bg-brand @max-[12rem]:data-on:shadow-[inset_0_0_0_1px_var(--accent)] motion-safe:transition-colors motion-safe:delay-[90ms] motion-safe:duration-[130ms] motion-safe:ease-linear";
+  const ICON =
+    "size-[22px] motion-safe:transition-transform motion-safe:duration-[120ms] motion-safe:group-active:scale-[.86]";
   return (
     <>
-      <nav
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)] lg:hidden"
-        aria-label="Main"
-      >
-        <div className="grid grid-cols-4 px-1 pt-1.5">
-          {MAIN.map(({ href, label, icon: Icon }) => {
-            const on = isActive(path, href);
-            return (
-              <Link key={href} href={href} aria-current={on ? "page" : undefined} className={item(on && !open)}>
-                <span className="pill grid h-7 w-12 place-items-center rounded-full">
-                  <Icon className="size-[18px]" />
-                </span>
+      {/* The row lets taps through beside the pill; a round button can join it on the right. */}
+      <div className="pointer-events-none fixed inset-x-[8px] bottom-[var(--dock-bottom)] z-40 flex justify-center @container lg:hidden">
+        <nav
+          aria-label="Main"
+          className="glass pointer-events-auto min-h-[62px] w-full max-w-[19rem] rounded-[31px] p-[4px] @max-[12rem]:rounded-[22px]"
+        >
+          <div className="relative grid auto-cols-fr grid-flow-col @max-[12rem]:auto-cols-auto">
+            <span
+              aria-hidden
+              className="tab-mark pointer-events-none @max-[12rem]:hidden absolute inset-y-0 left-0 rounded-[27px] bg-brand shadow-[inset_0_0_0_1px_var(--accent)] ease-[cubic-bezier(0.65,0,0.35,1)] motion-safe:transition-[translate,opacity] motion-safe:duration-[260ms]"
+              style={{
+                width: `${100 / count}%`,
+                translate: `${Math.max(0, selected) * 100}%`,
+                opacity: selected < 0 ? 0 : 1,
+              }}
+            />
+            {MAIN.map(({ href, label, icon: Icon }, i) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={isScreen(path, href) ? "page" : undefined}
+                data-on={selected === i || undefined}
+                className={TAB}
+              >
+                <Icon aria-hidden className={ICON} />
                 {label}
               </Link>
-            );
-          })}
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            onClick={(e) => {
-              e.currentTarget.focus(); // Safari doesn't focus on tap; the sheet returns focus here
-              setOpen((o) => !o);
-            }}
-            className={cn(item(moreOn), "relative")}
-          >
-            {signIn && (
-              <span aria-hidden className="absolute left-1/2 top-0 ml-2.5">
-                <span className="rounded-sm border-[1.5px] border-warn bg-raised px-1 font-display text-[0.7rem] font-extrabold text-warn">
-                  !
+            ))}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-expanded={open}
+              data-on={moreOn || undefined}
+              onClick={(e) => {
+                e.currentTarget.focus(); // Safari doesn't focus on tap; the sheet returns focus here
+                forget();
+                setOpen((o) => !o);
+              }}
+              className={TAB}
+            >
+              {signIn && (
+                <span aria-hidden className="absolute left-1/2 top-0.5 ml-2">
+                  <span className="rounded-sm border-[1.5px] border-warn bg-raised px-1 font-display text-[0.7rem] font-extrabold text-warn">
+                    !
+                  </span>
                 </span>
-              </span>
-            )}
-            <span className="pill grid h-7 w-12 place-items-center rounded-full">
-              <Ellipsis className="size-[18px]" />
-            </span>
-            More
-            {signIn && <span className="sr-only">, sign-in needed</span>}
-          </button>
-        </div>
-      </nav>
+              )}
+              <Ellipsis aria-hidden className={ICON} />
+              More
+              {signIn && <span className="sr-only">, sign-in needed</span>}
+            </button>
+          </div>
+        </nav>
+      </div>
       <div className="lg:hidden">
-        <MoreSheet open={open} onClose={close} />
+        <MoreSheet open={open} onClose={close} onNavigate={go} />
       </div>
     </>
   );
@@ -159,7 +180,7 @@ export function Sidebar() {
         {[...MAIN, ...MORE_SCREENS]
           .filter((t) => t.href !== "/settings")
           .map(({ href, label, icon: Icon }) => {
-            const on = isActive(path, href);
+            const on = isScreen(path, href);
             return (
               <Link key={href} href={href} aria-current={on ? "page" : undefined} className={link(on)}>
                 <Icon className="size-[18px]" />
@@ -173,7 +194,7 @@ export function Sidebar() {
         <MenuTrigger
           className={cn(
             "flex min-h-12 w-full items-center gap-2 rounded-md border border-line px-3 text-left hover:bg-overlay",
-            isActive(path, "/settings") && "bg-overlay",
+            isScreen(path, "/settings") && "bg-overlay",
           )}
         >
           {league ? <LeagueLabel league={league} /> : <b className="min-w-0 flex-1 text-sm">No league</b>}

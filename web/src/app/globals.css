@@ -4,7 +4,7 @@
  * No Huddle design system: values from DESIGN.md (ADR-103, ADR-107 to ADR-110), checked by
  * src/lib/design-tokens.test.ts. Laminate light and graphite dark; the theme follows the phone
  * (ADR-101). Volt (--brand) is a fill only; --accent is its readable text form (olive on light).
- * Flat: no gradients, no glows. Semantic tokens only; Tailwind's palettes are left alone.
+ * Flat: no gradients, no glows; glass on the phone's tab bar only (ADR-172). Semantic tokens only; Tailwind's palettes are left alone.
  */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -34,6 +34,10 @@
   --ember: #f2b445;
   --wine: #ff7a6b;
   --scrim: rgb(0 0 0 / 0.45);
+  /* The tab bar's glass (ADR-172). The tint is heavy so labels pass AA over anything. */
+  --glass: rgb(27 30 26 / 0.76);
+  --glass-edge: rgb(255 255 255 / 0.14);
+  --glass-shine: rgb(255 255 255 / 0.16);
   --pos-qb-fg: #fb7185;
   --pos-rb-fg: #34d399;
   --pos-wr-fg: #60a5fa;
@@ -72,6 +76,9 @@
   --ember: #a15c00;
   --wine: #c2261b;
   --scrim: rgb(0 0 0 / 0.45);
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-edge: rgb(18 20 15 / 0.14);
+  --glass-shine: rgb(255 255 255 / 0.9);
   --pos-qb-fg: #c50621;
   --pos-rb-fg: #186e4f;
   --pos-wr-fg: #065dc7;
@@ -135,10 +142,81 @@
   --shadow-pop: var(--pop);
 }
 
+/*
+ * Where the phone's floating tab bar sits (ADR-172), and how much room a page leaves under its
+ * last row. It dips 12px into the home bar's safe area, as the mockup does. Android changes the
+ * inset as Chrome's own bar slides: the floating bar follows it, but the room under a page is
+ * sized for the largest inset so the page never reflows while scrolling.
+ */
+:root {
+  --dock-bottom: max(12px, calc(env(safe-area-inset-bottom) - 12px));
+  /* the bar's highest position, then its 62px and 20px of air */
+  --dock-clear: calc(
+    max(12px, calc(env(safe-area-max-inset-bottom, env(safe-area-inset-bottom, 0px)) - 12px)) + 82px
+  );
+}
+
+/* The tab bar's glass, and only its (DESIGN.md). Safari needs the prefix and literal values. */
+@layer components {
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(20px) saturate(1.8);
+    backdrop-filter: blur(20px) saturate(1.8);
+    box-shadow:
+      var(--pop),
+      inset 0 0 0 1px var(--glass-edge),
+      inset 0 1px 0 var(--glass-shine);
+  }
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass {
+      background: var(--raised);
+    }
+  }
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .glass {
+      background: var(--raised);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
+/* Forced colors drops shadows and backgrounds: draw the edge and the selected tab again.
+ * Outside the layers, so it beats the tab's own utility classes. */
+@media (forced-colors: active) {
+  .glass {
+    background: Canvas;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 1px solid CanvasText;
+  }
+  .glass .tab-mark {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+  .glass [data-on] {
+    forced-color-adjust: none;
+    color: HighlightText;
+    outline-color: HighlightText;
+  }
+  /* At large text there is no sliding mark: the selected tab paints itself. */
+  @container (max-width: 12rem) {
+    .glass [data-on] {
+      background: Highlight;
+    }
+  }
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
+  }
+  /* Keyboard focus scrolls to above the floating bar, not under it. */
+  @media (width < 64rem) {
+    html {
+      scroll-padding-bottom: var(--dock-clear);
+    }
   }
   body {
     background: var(--base);

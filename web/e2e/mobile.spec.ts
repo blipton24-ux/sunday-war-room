@@ -36,6 +36,13 @@ async function size(
   return box!;
 }
 
+/** How far the Volt mark is from covering exactly this tab, in px. */
+async function markOffset(bar: Locator, tab: Locator): Promise<number> {
+  const mark = (await bar.locator(".tab-mark").boundingBox())!;
+  const box = (await tab.boundingBox())!;
+  return Math.max(...(["x", "y", "width", "height"] as const).map((k) => Math.abs(mark[k] - box[k])));
+}
+
 test.describe("phone layout", () => {
   for (const [path, heading] of SCREENS) {
     test(`${path} fits the screen and doesn't scroll sideways`, async ({ page }) => {
@@ -67,14 +74,16 @@ test.describe("phone layout", () => {
     });
   }
 
-  test("navigation is the bottom tab bar, not the desktop pill bar", async ({ page }) => {
+  test("navigation is the floating tab bar, not the desktop sidebar (ADR-172)", async ({ page }) => {
     await page.goto("/");
     const nav = page.getByRole("navigation", { name: "Main" });
     await expect(nav).toHaveCount(1); // the other one is hidden at this width
     const box = (await nav.boundingBox())!;
     const viewport = page.viewportSize()!;
-    expect(box.y + box.height).toBeGreaterThanOrEqual(viewport.height - 1); // pinned to the bottom
-    expect(box.width).toBeGreaterThanOrEqual(viewport.width - 1);
+    expect(viewport.height - (box.y + box.height), "floats 12px off the bottom").toBeCloseTo(12, 0);
+    expect(box.height).toBeCloseTo(62, 0);
+    expect(box.x, "clear of the left edge").toBeGreaterThanOrEqual(8);
+    expect(box.x + box.width / 2, "centered").toBeCloseTo(viewport.width / 2, 0);
     for (const name of ["Home", "Lineup", "Matchup"]) {
       const tab = await size(page, name, "link", nav);
       expect(tab.height, `${name} tab height`).toBeGreaterThanOrEqual(MIN_TOUCH);
@@ -119,8 +128,10 @@ test.describe("phone layout", () => {
     }
     await expect(sheet.getByRole("button", { name: "Sign out" })).toHaveCount(0); // ADR-163
     // While More is open it is the only tab marked (the approved mockup).
-    const pill = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Home" }).locator(".pill");
-    await expect(pill).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const bar = page.getByRole("navigation", { name: "Main" });
+    await expect(bar.getByRole("link", { name: "Home" })).not.toHaveAttribute("data-on");
+    await expect(bar.locator("[data-on]")).toHaveCount(1);
+    await expect.poll(() => markOffset(bar, more)).toBeLessThanOrEqual(1);
     // The grab handle is also a Close button, for anyone without Escape or a swipe.
     await sheet.getByRole("button", { name: "Close" }).tap();
     await expect(sheet).toHaveCount(0);
@@ -385,4 +396,303 @@ test.describe("the Matchup scoreboard on a phone", () => {
     expect((await league.getByRole("button").first().boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TOUCH);
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   });
+});
+
+// ADR-172: the floating glass tab bar.
+test.describe("the floating tab bar", () => {
+  const bar = (page: Page) => page.getByRole("navigation", { name: "Main" });
+  const tabs = (page: Page) => bar(page).locator("a, button");
+
+  for (const width of [390, 360, 320]) {
+    test(`four tabs fit at ${width}px, none clipped`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/");
+      await expect(tabs(page)).toHaveText(["Home", "Lineup", "Matchup", "More"]);
+      for (const tab of await tabs(page).all()) {
+        const box = (await tab.boundingBox())!;
+        expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(MIN_TOUCH);
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(await tab.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+        // At normal text size: four equal tabs, in a 62px pill.
+        expect([Math.round(box.width), Math.round(box.height)]).toEqual([74, 54]);
+      }
+      await shot(page, `phone-bar-${width}`);
+    });
+  }
+
+  test("Volt sits behind the whole selected tab and follows you", async ({ page }) => {
+    await page.goto("/");
+    for (const name of ["Home", "Lineup", "Matchup"]) {
+      const tab = bar(page).getByRole("link", { name });
+      await tab.tap();
+      await expect(tab).toHaveAttribute("aria-current", "page");
+      await expect.poll(() => markOffset(bar(page), tab)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  // The page is scrolled to its end: nothing on it may still be under the bar.
+  for (const [path, heading] of SCREENS) {
+    test(`${path} scrolls its last row clear of the bar`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      await expect
+        .poll(async () => {
+          const top = (await bar(page).boundingBox())!.y;
+          const lowest = await page.evaluate(async () => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            // Only what is painted: a closed panel or an inner list keeps boxes it doesn't show.
+            const painted = (el: Element) => {
+              if (!el.checkVisibility() || el.closest(".sr-only")) return 0;
+              let bottom = el.getBoundingClientRect().bottom;
+              for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+                if (getComputedStyle(box).overflowY !== "visible") bottom = Math.min(bottom, box.getBoundingClientRect().bottom);
+              }
+              return bottom;
+            };
+            return Math.max(...[...document.querySelectorAll("main *")].map(painted));
+          });
+          return lowest - top;
+        })
+        .toBeLessThanOrEqual(0);
+    });
+  }
+
+  for (const width of [390, 800]) {
+    test(`a toast shows above the bar at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const box = (await bar(page).boundingBox())!;
+      const bottom = await page
+        .locator('div[role="status"][aria-live="polite"].fixed')
+        .evaluate((el) => window.innerHeight - parseFloat(getComputedStyle(el).bottom));
+      expect(bottom).toBeLessThanOrEqual(box.y);
+    });
+  }
+
+  /** Holds back the next screen's data until `release` is called: a slow connection. */
+  async function slowRoute(page: Page, path: string): Promise<() => void> {
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    await page.route(
+      (url) => url.pathname === path,
+      async (route) => {
+        await gate;
+        await route.continue().catch(() => {}); // an abandoned request is already gone
+      },
+    );
+    return release;
+  }
+
+  async function goFromMore(page: Page, name: string): Promise<void> {
+    await bar(page).getByRole("button", { name: "More" }).tap();
+    const sheet = page.getByRole("dialog", { name: "More" });
+    await sheet.getByRole("link", { name }).tap();
+    await expect(sheet).toHaveCount(0);
+  }
+
+  test("More stays selected while a slow screen loads, with no bounce back", async ({ page }) => {
+    const release = await slowRoute(page, "/waivers");
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    await goFromMore(page, "Waivers");
+    await expect(page).toHaveURL(/\/$/); // still waiting
+    const more = bar(page).getByRole("button", { name: "More" });
+    await expect(more).toHaveAttribute("data-on", "true", { timeout: 1000 });
+    await expect(bar(page).locator("[data-on]")).toHaveCount(1);
+    release();
+    await expect(page).toHaveURL(/\/waivers$/);
+    await expect(more).toHaveAttribute("data-on", "true");
+  });
+
+  // Home is the harder one: the path never changes, so nothing but the navigation itself can say it's over.
+  for (const [name, heading] of [
+    ["Home", "Home"],
+    ["Lineup", "Lineup"],
+  ] as const) {
+    test(`leaving a slow screen for ${name} moves the mark there, not stuck on More`, async ({ page }) => {
+      const release = await slowRoute(page, "/waivers");
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+      await goFromMore(page, "Waivers");
+      const tab = bar(page).getByRole("link", { name });
+      await tab.tap();
+      await expect(tab).toHaveAttribute("data-on", "true");
+      await expect(bar(page).locator("[data-on]")).toHaveCount(1);
+      release();
+      await page.waitForLoadState("networkidle");
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+      await expect(tab).toHaveAttribute("data-on", "true");
+    });
+  }
+
+  // A navigation that dies without replacing the page: the document answers "no content". The mark
+  // must not stay on a screen you never got to.
+  test.describe("a screen that never arrives", () => {
+    // The service worker would fetch the page itself, out of reach of the route below.
+    test.use({ serviceWorkers: "block" });
+
+    const recoveries: [when: string, recover: (page: Page) => Promise<void>][] = [
+      [
+        "after 20 seconds",
+        async (page) => {
+          await page.clock.fastForward(8000); // a slow connection is still on its way
+          await expect(bar(page).getByRole("button", { name: "More" })).toHaveAttribute("data-on", "true");
+          await page.clock.fastForward(13_000);
+        },
+      ],
+      ["when the page is shown again", (page) => page.evaluate(() => void window.dispatchEvent(new Event("pageshow")))],
+      [
+        "when the page becomes visible",
+        (page) => page.evaluate(() => void document.dispatchEvent(new Event("visibilitychange"))),
+      ],
+      [
+        "when More is opened and closed",
+        async (page) => {
+          await bar(page).getByRole("button", { name: "More" }).tap();
+          await page.keyboard.press("Escape");
+          await expect(page.getByRole("dialog")).toHaveCount(0);
+        },
+      ],
+    ];
+    for (const [when, recover] of recoveries) {
+      test(`gives the mark back ${when}`, async ({ page }) => {
+        await page.route(
+          (url) => url.pathname === "/waivers",
+          (route) => route.fulfill({ status: 204 }),
+        );
+        await page.clock.install();
+        await page.goto("/");
+        await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+        await goFromMore(page, "Waivers");
+        await page.waitForTimeout(1000); // long enough for the failure to have played out
+        await expect(page).toHaveURL(/\/$/);
+        await expect(bar(page).getByRole("button", { name: "More" })).toHaveAttribute("data-on", "true");
+        await recover(page);
+        await expect(bar(page).getByRole("link", { name: "Home" })).toHaveAttribute("data-on", "true");
+        await expect(bar(page).locator("[data-on]")).toHaveCount(1);
+        await expect(page).toHaveURL(/\/$/);
+      });
+    }
+  });
+
+  // Android: the bottom inset shrinks and grows as Chrome's own bar slides. The page must not.
+  test("the room under the page doesn't change as the bottom inset slides", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+    const cdp = await page.context().newCDPSession(page);
+    for (const [bottom, gap] of [
+      [0, 12],
+      [48, 36],
+    ] as const) {
+      await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom, bottomMax: 48 } });
+      await expect(page.locator("main")).toHaveCSS("padding-bottom", "118px");
+      await expect
+        .poll(async () => {
+          const box = (await bar(page).boundingBox())!;
+          return Math.round(page.viewportSize()!.height - box.y - box.height);
+        })
+        .toBe(gap);
+    }
+  });
+
+  test("keyboard focus draws a ring inside the tab", async ({ page }) => {
+    await page.goto("/");
+    const lineup = bar(page).getByRole("link", { name: "Lineup" });
+    await bar(page).getByRole("link", { name: "Home" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(lineup).toBeFocused();
+    await expect(lineup).toHaveCSS("outline-style", "solid");
+    await expect(lineup).toHaveCSS("outline-width", "2px");
+    await expect(lineup).toHaveCSS("outline-offset", "-2px");
+  });
+
+  test("is glass, and solid when asked for less transparency, more contrast or forced colors", async ({ page }) => {
+    await page.goto("/");
+    const glass = bar(page);
+    await expect(glass).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.8)");
+
+    await page.emulateMedia({ contrast: "more" });
+    await expect(glass).toHaveCSS("backdrop-filter", "none");
+    await page.emulateMedia({ contrast: "no-preference", forcedColors: "active" });
+    await expect(glass).toHaveCSS("backdrop-filter", "none");
+    await expect(glass).toHaveCSS("border-top-width", "1px");
+    // The selected tab is drawn in the system's own highlight pair, not Volt.
+    const system = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.cssText = "forced-color-adjust:none;background:Highlight;color:HighlightText";
+      const { backgroundColor, color } = getComputedStyle(probe);
+      probe.remove();
+      return { backgroundColor, color };
+    });
+    await expect(glass.locator(".tab-mark")).toHaveCSS("background-color", system.backgroundColor);
+    await expect(glass.locator("[data-on]")).toHaveCSS("color", system.color);
+    await page.keyboard.press("Tab"); // keyboard focus from here on, so .focus() draws the ring
+    await glass.locator("[data-on]").focus();
+    // The ring's color transitions in: read it only once that is over.
+    await expect.poll(() => glass.locator("[data-on]").evaluate((el) => el.getAnimations().length)).toBe(0);
+    await expect(glass.locator("[data-on]")).toHaveCSS("outline-style", "solid");
+    await expect(glass.locator("[data-on]")).toHaveCSS("outline-color", system.color);
+    await page.emulateMedia({ forcedColors: "none" });
+    await expect(glass).toHaveCSS("backdrop-filter", "blur(20px) saturate(1.8)");
+
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-transparency", value: "reduce" }] });
+    await expect(glass).toHaveCSS("backdrop-filter", "none");
+  });
+
+  test("nothing in the bar moves under reduced motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const moving = await bar(page).evaluate((nav) =>
+      [...nav.querySelectorAll("*")].filter((el) => {
+        const s = getComputedStyle(el);
+        return parseFloat(s.transitionDuration) > 0.001 || parseFloat(s.transitionDelay) > 0;
+      }).length,
+    );
+    expect(moving).toBe(0);
+  });
+});
+
+// Text set to 200%. A fixed-width window, not phone emulation: that widens the whole page to fit
+// anything that overflows, and the bar is being measured at the phone's real width.
+test.describe("the floating tab bar at 200% text", () => {
+  test.use({ isMobile: false });
+
+  for (const width of [320, 360]) {
+    test(`every label stays readable inside its tab at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto("/matchup");
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      const bar = page.getByRole("navigation", { name: "Main" });
+      await expect(bar.getByRole("link", { name: "Matchup" })).toHaveCSS("font-size", "22.4px"); // not capped
+      const { nav, tabs } = await bar.evaluate((el) => ({
+        nav: el.getBoundingClientRect().toJSON() as DOMRect,
+        tabs: [...el.querySelectorAll("a, button")].map((tab) => {
+          const text = [...tab.childNodes].find((node) => node.nodeType === 3 && node.textContent!.trim())!;
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          return {
+            tab: tab.getBoundingClientRect().toJSON() as DOMRect,
+            label: range.getBoundingClientRect().toJSON() as DOMRect,
+          };
+        }),
+      }));
+      expect(nav.left).toBeGreaterThanOrEqual(0);
+      expect(nav.right).toBeLessThanOrEqual(width);
+      for (const [i, { tab, label }] of tabs.entries()) {
+        expect(label.left, `label ${i} left`).toBeGreaterThanOrEqual(tab.left);
+        expect(label.right, `label ${i} right`).toBeLessThanOrEqual(tab.right);
+        expect(label.bottom, `label ${i} bottom`).toBeLessThanOrEqual(tab.bottom);
+        expect(tab.bottom).toBeLessThanOrEqual(nav.bottom);
+        if (i > 0) expect(label.left - tabs[i - 1]!.label.right, `space before label ${i}`).toBeGreaterThanOrEqual(6);
+      }
+      // Volt is behind the selected tab itself: the columns are no longer equal.
+      await expect(bar.getByRole("link", { name: "Matchup" })).toHaveCSS("background-color", "rgb(200, 240, 49)");
+      await expect(bar.locator(".tab-mark")).toBeHidden();
+      await shot(page, `phone-bar-200-${width}`);
+    });
+  }
 });
