@@ -9,6 +9,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync, writeFileSync } from "node:fs";
 
 import { expect, test } from "@playwright/test";
+import sharp from "sharp";
 
 // Reports and screenshots land here (git-ignored) so they can be reviewed after a run.
 const OUT = "e2e/.results/a11y";
@@ -59,6 +60,46 @@ for (const theme of ["dark", "light"] as const) {
         expect(summary, summary.join("\n")).toEqual([]);
       });
     }
+  });
+}
+
+// ADR-172: the phone's glass tab bar. axe can't see through a blur, so the labels are also measured
+// against the pixels the glass really paints over the worst things that can scroll behind it.
+for (const theme of ["dark", "light"] as const) {
+  test.describe(`glass tab bar, ${theme} theme`, () => {
+    test.use({ colorScheme: theme, viewport: { width: 390, height: 844 } });
+
+    test("labels and icons pass AA over white, black, Volt and red", async ({ page }) => {
+      await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { name: "Home" })).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const bar = page.getByRole("navigation", { name: "Main" });
+      const scan = await new AxeBuilder({ page }).include("nav[aria-label='Main']").withTags(["wcag2a", "wcag2aa"]).analyze();
+      expect(scan.violations.map((v) => v.id)).toEqual([]);
+
+      // The text color of an unselected tab, as painted.
+      const ink = await bar
+        .getByRole("link", { name: "Lineup" })
+        .evaluate((el) => getComputedStyle(el).color.match(/\d+/g)!.slice(0, 3).map(Number));
+      const luminance = (c: number[]) => {
+        const [r, g, b] = c.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+        return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+      };
+      for (const behind of ["#ffffff", "#000000", "#c8f031", "#e31837"]) {
+        await page.evaluate((color) => {
+          const block = document.getElementById("behind") ?? document.body.appendChild(document.createElement("div"));
+          block.id = "behind";
+          block.style.cssText = `position:fixed;inset:auto 0 0 0;height:170px;z-index:39;background:${color}`;
+        }, behind);
+        const box = (await bar.boundingBox())!;
+        // A patch of bare glass between Lineup and Matchup, above their icons.
+        const patch = await page.screenshot({ clip: { x: box.x + box.width / 2 - 2, y: box.y + 7, width: 4, height: 4 } });
+        const [r, g, b] = (await sharp(patch).stats()).channels.map((c) => c.mean);
+        const [hi, lo] = [luminance(ink), luminance([r!, g!, b!])].sort((x, y) => y - x);
+        expect((hi! + 0.05) / (lo! + 0.05), `over ${behind}`).toBeGreaterThanOrEqual(4.5);
+      }
+    });
   });
 }
 

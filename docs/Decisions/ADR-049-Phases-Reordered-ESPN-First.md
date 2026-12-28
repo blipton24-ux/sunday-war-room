@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-049: Phases reordered, ESPN + Yahoo first
 
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): P5 is now Strategy, with the AI chat as its last part; P6 is closed; sign-in and onboarding are done in P8.
+
 ## Context
 P1 (Sleeper MVP) and P2 (waivers, trades, live game day) are built. [ADR-043](ADR-043-Phases-Renumbered.md) set the remaining order as P3 AI assistant · P4 ESPN + Yahoo · P5 improved model · P6 deploy + push alerts. Until an ESPN adapter exists, every feature can only be exercised against Sleeper leagues. The owner's own league is on ESPN, which makes it the most complete real-world test case available, with a real roster, real scoring rules and a real weekly result to compare against.
 

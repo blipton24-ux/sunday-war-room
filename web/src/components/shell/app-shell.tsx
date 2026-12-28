@@ -12,8 +12,8 @@ import { ReconnectBanner } from "./reconnect-banner";
 import { RefreshProvider } from "./refresh";
 
 /**
- * The app shell (ADR-112): on a phone, the score strip on top, the page, and four tabs at the
- * bottom; from 1024 px, a sidebar on the left and the score strip over the page (ADR-104).
+ * The app shell (ADR-112): on a phone, the score strip on top, the page, and four tabs floating
+ * at the bottom (ADR-172); from 1024 px, a sidebar on the left and the score strip over the page (ADR-104).
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -29,7 +29,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <ReconnectBanner />
               <PreviewBanner />
             </div>
-            <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 pb-28 lg:px-8 pt-3.5 lg:pb-10">
+            <main className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 pb-[var(--dock-clear)] lg:px-8 pt-3.5 lg:pb-10">
               {children}
             </main>
           </div>

@@ -96,7 +96,7 @@ Approved by the owner 2026-12-24 after three rounds ([ADR-165](../Decisions/ADR-
 The More menu drawn inside the round 3 mockup is older than the approved one in `mockups/p6-more-r2.html`. The visual rules are `DESIGN.md` (repo root).
 
 ## Edge cases
-- **No followed leagues:** every signed-in page, Settings included, sends you to onboarding, so Sign out and Delete account cannot be reached. Left for step 11 by the owner (2026-12-24); backlog U-37.
+- **No followed leagues:** every signed-in page, Settings included, sends you to onboarding, so Sign out and Delete account cannot be reached. Left by the owner (2026-12-24) for Sign in and Onboarding, now in P8 ([ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)); backlog U-37.
 - **A public ESPN league added by its link** uses no login, so disconnecting does not touch it. A league added through the cookie sign-in is tied to that login, public or not.
 - **Disconnected with other league screens open:** they must say the league is paused because ESPN is disconnected, not that the sign-in expired.
 - A long league or team name, and several leagues: the rows stay one per league.
@@ -104,6 +104,6 @@ The More menu drawn inside the round 3 mockup is older than the approved one in 
 - **Following a private ESPN league after disconnecting in another tab** is refused, so it is never saved without its login ([ADR-051](../Decisions/ADR-051-ESPN-Access-Link-First-Cookie-Fallback.md); backlog P-38).
 
 ## Status
-2026-12-24: shaped, decided and designed (ADR-161 to ADR-167). On branch `p6-settings`: **built, reviewed and tested** (870 API, 295 web unit and 158 browser tests passed, 1 skipped). In PR #16, not merged; the merge is recorded later.
+2026-12-24: shaped, decided and designed (ADR-161 to ADR-167). On branch `p6-settings`: **built, reviewed and tested** (870 API, 295 web unit and 158 browser tests passed, 1 skipped). **Merged** 2026-12-24 (PR #16), main's CI green.
 
 Related: [ADR-161](../Decisions/ADR-161-P6-Settings-One-Page-Leagues-First.md) · [ADR-162](../Decisions/ADR-162-P6-Settings-League-Row-And-Panel.md) · [ADR-163](../Decisions/ADR-163-P6-Sign-Out-Only-In-Settings.md) · [ADR-164](../Decisions/ADR-164-P6-ESPN-Disconnected-State.md) · [ADR-165](../Decisions/ADR-165-P6-Settings-Look-Docked-Panel.md) · [ADR-166](../Decisions/ADR-166-P6-Phone-More-Sheet.md) · [ADR-167](../Decisions/ADR-167-P6-Settings-Desktop-Appearance-On-The-Left.md) · [UI Screens](UI-Screens.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Specs index](INDEX.md)

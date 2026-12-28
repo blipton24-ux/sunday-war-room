@@ -55,11 +55,11 @@ to Verified when it's tested.
 
 ## Status
 
-As of 2026-12-21 (the vault's [README](docs/README.md) and [P6 Build Plan](docs/Build-Plan/P6-Build-Plan.md) are the live status; this is only the short version).
+As of 2026-12-28 (the vault's [README](docs/README.md) and [P5 Build Plan](docs/Build-Plan/P5-Build-Plan.md) are the live status; this is only the short version).
 
 - **Built and merged into `main`:** P1-P4. Sleeper and ESPN (private leagues too, with Fernet-encrypted cookies), lineup optimizer, matchup with live scores, waivers, trades, and an XGBoost projection model (2.1.0, every position) that predicts each stat and scores it with the league's own rules. Details: [Projection Model](docs/Specs/Projection-Model.md).
-- **P6, the UI/UX overhaul (before P5, ADR-095), in progress** on `p6-*` branches. Merged: brand and shell, Home, Lineup, Matchup, Waivers, Rankings, the player sheet. Accuracy is decided (ADR-155 to ADR-159) and its lineup-call saving is in PR #12; Trades is deferred by the owner; Settings, sign-in and onboarding are not redone. Then P5 (AI assistant), P7 (Yahoo), P8 (deploy and push alerts). **Nothing is deployed yet.**
-- **Open checks:** the real-league and live-game checks are listed in [Verification Gaps](docs/Build-Plan/Verification-Gaps.md); week 16 (from Thursday 2026-12-24) is the next live test.
+- **P6, the UI/UX overhaul, is closed** (ADR-168): brand and shell, Home, Lineup, Matchup, Waivers, Rankings, the player sheet, Accuracy and Settings are merged. **Next: P5 Strategy** (playoff odds, trades, season-long waivers, AI chat last; ADR-168 to ADR-170), no code yet. Then P7 (Yahoo) and P8 (deploy, push alerts, and sign-in and onboarding, which must be done before anyone other than the owner uses the app). **Nothing is deployed yet.**
+- **Open checks:** the real-phone, real-league and live-game checks are listed in [Verification Gaps](docs/Build-Plan/Verification-Gaps.md).
 - **`main` is protected on GitHub** (2026-12-21): a pull request, and green CI (API, Web, Docker images, End-to-end), is required to merge; no force pushes or deletions.
 - **Running it:** `docker compose up --build`, web on port 3000 (the owner's `.env` uses 3100 because another app has 3000). **Windows Smart App Control can block XGBoost: run model work and tests in the `ml` Docker service** (`docker compose --profile tools run --rm ml ...`, see `api/README.md`). Run `mypy` there before pushing. Local tooling: `python -m uv`. In `web/`, never run bare `prettier` (use `--print-width 120`).
 - **Never commit** real ESPN responses or cookies (the repo is public): scrub first.

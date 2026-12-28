@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-097: Chat tab hidden until P5
 
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md) and [ADR-170](ADR-170-P5-Ask-Button-On-Every-Screen.md): the assistant is P5's last part, and it opens from an Ask button on every screen, not a Chat tab. The bar's new entry is Strategy ([ADR-169](ADR-169-P5-Five-Button-Bar-And-Moves-In-More.md)).
+
 ## Context
 The bottom bar had Home, Lineup, Matchup, Chat and More, but Chat stays empty until the P5 assistant is built (the code still labelled it P3). One of four main thumb positions led nowhere.
 

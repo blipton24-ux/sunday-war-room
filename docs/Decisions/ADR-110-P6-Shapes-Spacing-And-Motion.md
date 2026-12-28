@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-110: Shapes, spacing and motion
 
+> Amended 2026-12-28 by [ADR-172](ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md): glass is allowed on the floating tab bar and Ask only; everything else stays flat.
+
 ## Context
 The wristband idea (a printed play card read at a glance) needed concrete shapes, density and motion rules so every screen loop builds the same way.
 

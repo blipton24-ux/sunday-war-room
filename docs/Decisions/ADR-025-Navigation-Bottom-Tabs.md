@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-025: Navigation — bottom tab bar (sidebar on desktop)
 
+> Amended 2026-12-28 by [ADR-169](ADR-169-P5-Five-Button-Bar-And-Moves-In-More.md) and [ADR-170](ADR-170-P5-Ask-Button-On-Every-Screen.md): the phone bar is to be Home, Lineup, Matchup, Strategy, More, with no Chat tab (not built).
+
 > Amended 2026-12-17: Chat is hidden until P5 ([ADR-097](ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)); desktop uses a sidebar and two columns ([ADR-104](ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
 
 ## Options considered

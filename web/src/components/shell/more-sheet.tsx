@@ -21,7 +21,7 @@ import {
   Users,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -64,7 +64,7 @@ export const MORE_SCREENS: Screen[] = [
 ];
 
 const EASE_OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
-const PRESS = "transition-colors duration-100 active:bg-high"; // DESIGN.md: pressed is darker, no shrinking
+const PRESS = "transition-colors duration-100 active:bg-high"; // pressed is darker; only the tab bar's icons shrink (DESIGN.md)
 const CARD = "rounded-lg bg-raised shadow-[0_0_0_1px_var(--line)]";
 
 /** Every scripted movement goes through here, so reduced motion turns them all off. */
@@ -235,11 +235,10 @@ function ConnectLink({ onClick }: { onClick: () => void }) {
   );
 }
 
-function Sheet({ onClosed }: { onClosed: () => void }) {
+function Sheet({ onClosed, onNavigate }: { onClosed: () => void; onNavigate: (href: string) => void }) {
   const refresher = useRefreshAction();
   const desktop = useIsDesktop();
   const path = usePathname();
-  const router = useRouter();
   const { leagues, league, recent, setLeagueId, isLoading } = useLeague();
   const query = useLeagues();
   const online = useOnline();
@@ -486,7 +485,7 @@ function Sheet({ onClosed }: { onClosed: () => void }) {
                   onClick={() => {
                     if (state.kind === "refresh") return refresher.refresh();
                     void close();
-                    if (state.href) router.push(state.href);
+                    if (state.href) onNavigate(state.href);
                   }}
                   className={cn(
                     PRESS,
@@ -529,6 +528,10 @@ function Sheet({ onClosed }: { onClosed: () => void }) {
                       onClick={() => {
                         setGoing(href); // the Volt mark slides while the sheet leaves
                         void close();
+                      }}
+                      onNavigate={(e) => {
+                        e.preventDefault();
+                        onNavigate(href);
                       }}
                       className={cn(
                         PRESS,
@@ -604,6 +607,15 @@ function Sheet({ onClosed }: { onClosed: () => void }) {
   );
 }
 
-export function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  return open ? <Sheet onClosed={onClose} /> : null;
+export function MoreSheet({
+  open,
+  onClose,
+  onNavigate,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Go to a screen picked here; the caller outlives the sheet and knows when it has arrived. */
+  onNavigate: (href: string) => void;
+}) {
+  return open ? <Sheet onClosed={onClose} onNavigate={onNavigate} /> : null;
 }

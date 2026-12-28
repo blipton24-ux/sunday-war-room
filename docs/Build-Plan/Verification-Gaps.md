@@ -90,7 +90,7 @@ The checks that need the least and prove the most, as of 2026-12-21:
 | V-73 | **Past weeks filled in for a league connected mid-season**, end to end through the worker. Checked by calling the fill-in directly on a copy of the real database (105 s, rows within 0.3 points of the old backfill). | Needs a new league connected to the running app | At release | Connect a second league, watch the "still filling in" line clear | Open |
 
 ## Not yet seen working: Settings and the More sheet (ADR-165 to ADR-167, 2026-12-24)
-Built, reviewed and tested 2026-12-24 on branch `p6-settings`; not merged. These need a real device or real service.
+Built, reviewed and tested 2026-12-24 on branch `p6-settings`; merged 2026-12-24 (PR #16). These need a real device or real service.
 
 | ID | What isn't verified | Why not | How to test | Where | Status |
 |---|---|---|---|---|---|
@@ -101,6 +101,18 @@ Built, reviewed and tested 2026-12-24 on branch `p6-settings`; not merged. These
 | V-78 | **Disconnect, expiry and reconnect against real ESPN.** | Only a stand-in so far | On a real ESPN league: disconnect, reconnect, and let a sign-in expire | By hand | Open |
 | V-79 | **Model preview in the new layout with a real unshipped model.** | Seen with a made-up one | Open Settings while a model is in preview and switch it | By hand, owner | Open |
 | V-80 | **Refreshing and switching leagues during live games.** | No live games during Test | Refresh and switch leagues from More and Settings during games | By hand | Open |
+
+## Not yet seen working: floating glass tab bar (ADR-172, 2026-12-28)
+Built, reviewed and tested 2026-12-28 in Edge and Playwright WebKit, both small fixes done and retested; merged 2026-12-28 (PR #17); not deployed, and not yet in the local live app. Nothing here has been checked on a real device.
+
+| ID | What | Why not yet | How to check | When | Status |
+|---|---|---|---|---|---|
+| V-81 | **The glass bar on a real iPhone:** the blur and tint, and whether labels stay readable over moving rows. | Needs the build and a device | Scroll long lists in both themes, and with Reduce Transparency and Increase Contrast on | By hand, real phones | Open |
+| V-82 | **The bar against the iPhone's home bar** (safe area), in Safari and installed. | Emulation isn't a device | Look at the last row and the buttons on each screen | By hand, real phones | Open |
+| V-83 | **Scrolling smoothness with the blur** on a real iPhone and Android phone. On Android also check the bottom inset, which can change as Chrome's bar slides away. | On a laptop the blur made no clear difference to frame times, with the processor slowed up to 6 times; a phone's graphics chip is still untested | Scroll Rankings quickly and watch for stutter and for the bar jumping | By hand, real phones | Open |
+| V-84 | **The on-screen keyboard with the floating bar.** | A desktop browser has no keyboard | Type in Rankings search and pick a trade team on a real iPhone and Android phone | By hand, real phones | Open |
+| V-85 | **Large text on a real phone with the bar.** | Only the browser's default font size was emulated | Set the largest text size and open each screen | By hand, real phone | Open |
+| V-86 | **Tapping a More screen as the signal drops, in the installed app.** | Failures were only simulated | Turn on airplane mode as you tap, then off; check which tab is lit | By hand, installed app | Open |
 
 ## Not yet seen working: the installed app (P1 step 12, 2026-11-09)
 | ID | What isn't verified | Why not | How to test | Where | Status |

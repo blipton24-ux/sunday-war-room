@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>No Huddle tab bar options</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=dark]{--base:#101210;--raised:#1b1e1a;--overlay:#252923;--high:#2e332b;--ink-hi:#eef1ea;--ink-mid:#c9cec4;--ink-lo:#9aa196;--line:#33382f;--brand:#c8f031;--on-brand:#12140f;--accent:#c8f031;--good:#4cd486;--warn:#f2b445;--scrim:rgb(0 0 0/.45);--pop:0 8px 24px rgb(0 0 0/.18);
+ --glass:rgb(27 30 26/.76);--edge:rgb(255 255 255/.14);--shine:rgb(255 255 255/.16);color-scheme:dark}
+[data-theme=light]{--base:#eef0ea;--raised:#fff;--overlay:#f6f7f3;--high:#e7eae2;--ink-hi:#12140f;--ink-mid:#3a3f36;--ink-lo:#5b6157;--line:#d8dcd3;--brand:#c8f031;--on-brand:#12140f;--accent:#4f6a00;--good:#0b7a3e;--warn:#a15c00;
+ --glass:rgb(255 255 255/.70);--edge:rgb(18 20 15/.14);--shine:rgb(255 255 255/.9);color-scheme:light}
+:root{--out:cubic-bezier(.16,1,.3,1);--move:cubic-bezier(.65,0,.35,1);--m:1;--disp:"Schibsted Grotesk","Source Sans 3",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 1rem/1.45 "Source Sans 3",system-ui,sans-serif;background:#d4d7cf;color:#12140f;padding-bottom:40px;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
+:is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.bar{background:#12140f;color:#eef1ea;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px}
+.bar h1{font:800 1rem var(--disp);margin-right:auto}
+.bar label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.84rem}
+.bar :is(select,button){height:44px;min-width:44px;border:1px solid #444a3f;border-radius:6px;background:#1b1e1a;color:#eef1ea;padding:0 12px;font-weight:700}
+.bar [aria-pressed=true]{background:#c8f031;color:#12140f}
+.stage{display:flex;flex-wrap:wrap;gap:32px 28px;justify-content:center;padding:24px 8px}
+.unit{width:390px;max-width:100%}
+.unit h2{font:800 1.05rem var(--disp);margin-bottom:2px}
+.unit p{font-size:.84rem;line-height:1.35;min-height:3.9em;margin-bottom:14px}
+/* phone */
+.phone{width:390px;max-width:100%;height:844px;position:relative;isolation:isolate;overflow:hidden;background:var(--base);color:var(--ink-hi);border-radius:44px;box-shadow:0 0 0 8px #111}
+.app{position:absolute;inset:0;display:flex;flex-direction:column}
+.status{height:47px;flex:none;background:var(--raised);display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;font-weight:700}
+.strip{flex:none;background:var(--raised);border-bottom:1px solid var(--line);padding:0 16px 8px}
+.strip .r{display:flex;align-items:center;gap:14px;height:52px}
+.strip small{display:block;font-size:.7rem;line-height:1.2;color:var(--ink-lo)}
+.strip b{font:900 1.15rem/1.1 var(--disp)}
+.logo{width:28px;height:28px;border-radius:6px;background:var(--brand);display:grid;place-items:center}
+.tag{font:800 .68rem var(--disp);background:var(--brand);color:var(--on-brand);border-radius:4px;padding:3px 7px}
+.pct{margin-left:auto;display:flex;align-items:center;gap:8px;font:900 1rem var(--disp)}
+.win{height:5px;border-radius:3px;background:var(--high)}
+.win i{display:block;width:62%;height:100%;border-radius:3px;background:var(--brand);box-shadow:inset 0 0 0 1px var(--accent)}
+.view{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:14px 16px var(--pad)}
+.view::-webkit-scrollbar{display:none}
+.homebar{position:absolute;left:50%;bottom:8px;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--ink-hi);z-index:9;pointer-events:none}
+/* content */
+.title{font:800 1.5rem/1.1 var(--disp);letter-spacing:-.01em;min-height:44px;display:flex;align-items:center;justify-content:space-between}
+.title span{font-size:1rem}
+.eyebrow{font-size:.84rem;font-weight:700;color:var(--ink-lo);margin:16px 0 6px;display:flex;justify-content:space-between}
+.card{background:var(--raised);border-radius:10px;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin:0 1px}
+.row{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 12px}
+.row+.row{border-top:1px solid var(--line)}
+.gr{flex:1;min-width:0;line-height:1.3}
+.gr b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gr small,.n small{display:block;font-size:.8rem;color:var(--ink-lo);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.n{text-align:right;line-height:1.3;font-weight:800}
+.av{position:relative;width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;font-size:.9rem}
+.av em{position:absolute;left:-4px;bottom:-2px;font:800 .6rem var(--disp);font-style:normal;color:#12140f;border-radius:4px;padding:1px 4px}
+.chip{display:inline-block;font:800 .62rem var(--disp);color:#fff;border-radius:3px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.gauges{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:16px 4px 12px}
+.gauges svg{width:88px;height:48px}
+.gauges b{display:block;font:900 1.3rem/1 var(--disp);margin-top:-20px}
+.gauges strong{display:block;font:800 .82rem var(--disp);margin-top:8px}
+.gauges small{font-size:.72rem;color:var(--ink-lo)}
+.volt{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:6px;background:var(--brand);color:var(--on-brand);font-weight:800;width:100%;text-align:center}
+.pad{padding:12px}
+.gain{color:var(--good);font-weight:800}
+.call{background:var(--brand);color:var(--on-brand);border-radius:10px;padding:14px}
+.call .k{display:flex;justify-content:space-between;font-weight:700;font-size:.84rem}
+.call .sw{display:flex;justify-content:space-between;gap:8px;padding:10px 0;border-bottom:1px solid rgb(18 20 15/.18)}
+.call h3{font:800 1.2rem/1.2 var(--disp)}
+.call s{opacity:.7}
+.call .sw small{display:block;font-size:.82rem}
+.call .ft{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:.9rem}
+.call .open{background:var(--on-brand);color:var(--brand);border-radius:6px;min-height:46px;padding:0 16px;font-weight:800}
+.score{margin:-14px -16px 14px;background:var(--raised);border-bottom:1px solid var(--line);padding:4px 16px 12px}
+.score .t{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+.score .t+.t{border-top:1px solid var(--line)}
+.score .t b{font:800 1rem var(--disp);display:block}
+.score .t small{color:var(--ink-lo);font-size:.82rem}
+.score .t>strong{font:900 2.2rem var(--disp)}
+.h2h .row{display:grid;grid-template-columns:1fr 46px 30px 46px 1fr;gap:4px;font-size:.9rem}
+.h2h .row>span{line-height:1.3;white-space:nowrap}
+.h2h small{display:block;font-size:.72rem;color:var(--ink-lo)}
+.h2h .r{text-align:right}.h2h .c{text-align:center;font-weight:700;color:var(--ink-lo);font-size:.75rem}
+.sk{display:block;height:12px;border-radius:4px;background:var(--high)}
+/* stress test: a solid block placed behind the glass */
+.behind{position:absolute;left:0;right:0;bottom:0;height:170px;pointer-events:none;display:none}
+.phone[data-behind=white] .behind{display:block;background:#fff}
+.phone[data-behind=black] .behind{display:block;background:#000}
+.phone[data-behind=volt] .behind{display:block;background:#c8f031}
+.phone[data-behind=photo] .behind{display:block;background:#203731 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='90'%3E%3Ccircle cx='24' cy='22' r='18' fill='%23c68642'/%3E%3Crect y='40' width='50' height='30' fill='%23ffffff'/%3E%3Ccircle cx='66' cy='60' r='22' fill='%23f1c27d'/%3E%3Crect x='44' width='44' height='30' fill='%23e31837'/%3E%3Crect y='70' width='44' height='20' fill='%23000000'/%3E%3C/svg%3E")}
+
+/* ---------- today's bar, as shipped ---------- */
+.today{flex:none;background:var(--raised);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px 20px}
+.today button{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:56px;font-size:.72rem;font-weight:700;color:var(--ink-lo)}
+.today i{width:48px;height:28px;border-radius:14px;display:grid;place-items:center}
+.today [aria-current]{color:var(--ink-hi)} .today [aria-current] i{background:var(--brand);color:var(--on-brand)}
+.phone[data-dir=today]{--pad:24px}
+
+/* ---------- the glass ---------- */
+.glass{background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);box-shadow:var(--pop),inset 0 0 0 1px var(--edge),inset 0 1px 0 var(--shine)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.glass{background:var(--raised)}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}}
+.phone[data-solid] .glass{background:var(--raised);-webkit-backdrop-filter:none;backdrop-filter:none}
+.dock{position:absolute;left:12px;right:12px;bottom:22px;display:flex;gap:8px;align-items:center;z-index:3}
+.pill{position:relative;flex:1;min-width:0;height:62px;padding:4px;border-radius:31px}
+.tabrow{position:relative;display:grid;grid-template-columns:repeat(5,1fr);height:54px}
+.mark{position:absolute;top:0;bottom:0;left:0;width:20%;transform:translateX(calc(var(--i)*100%));transition:transform calc(260ms*var(--m)) var(--move),opacity calc(150ms*var(--m)) var(--out);pointer-events:none}
+.mark::after{content:"";position:absolute;inset:0;border-radius:27px;background:var(--brand)}
+[data-theme=light] .mark::after{box-shadow:inset 0 0 0 1px var(--accent)}
+.tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:54px;border-radius:27px;font-size:.7rem;line-height:1.2;font-weight:700;color:var(--ink-mid);white-space:nowrap;transition:color calc(130ms*var(--m)) linear calc(90ms*var(--m))}
+.tab[aria-current]{color:var(--on-brand)}
+.tab[aria-current]:focus-visible{outline-color:#12140f}
+.tab>*,.ask>*{pointer-events:none;transition:transform calc(120ms*var(--m)) var(--out),opacity calc(150ms*var(--m)) var(--out)}
+.tab:active>svg,.ask:active>svg{transform:scale(.86)}
+.ask{flex:none;width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:.7rem;font-weight:800;line-height:1.2;color:var(--ink-hi)}
+.phone[data-askstyle=volt] .ask{background:var(--brand);color:var(--on-brand);box-shadow:var(--pop),inset 0 0 0 1px var(--edge);-webkit-backdrop-filter:none;backdrop-filter:none}
+.phone[data-askstyle=volt] .ask:focus-visible{outline-color:#12140f}
+.phone[data-dir=a]{--pad:104px}
+/* B: full width, shrinks while scrolling down, Ask floats above */
+.phone[data-dir=b]{--pad:172px}
+.phone[data-dir=b] .dock{display:block;transform-origin:50% 100%;transition:transform calc(240ms*var(--m)) var(--out)}
+.phone[data-dir=b] .pill{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.plate{position:absolute;left:0;right:0;bottom:0;border-radius:31px;transition:opacity calc(200ms*var(--m)) var(--out);z-index:-1}
+.plate.big{top:0}.plate.small{height:52px;opacity:0}
+.phone:not([data-dir=b]) .plate{display:none}
+.phone[data-dir=b] .ask{position:absolute;right:0;bottom:72px;transition:transform calc(240ms*var(--m)) var(--out)}
+.phone[data-dir=b] .mark,.phone[data-dir=b] .tab>*{transition-duration:calc(240ms*var(--m))}
+.phone[data-dir=b] .mark::after{transition:transform calc(240ms*var(--m)) var(--out),opacity calc(240ms*var(--m))}
+.phone[data-dir=b] .compact .big{opacity:0}
+.phone[data-dir=b] .compact .small{opacity:1}
+.phone[data-dir=b] .dock.compact{transform:translateY(5px) scale(.92)}
+.phone[data-dir=b] .compact .tab>svg{transform:translateY(12px)}
+.phone[data-dir=b] .compact .tab>span{opacity:0}
+.phone[data-dir=b] .compact .mark::after{transform:translateY(5px) scaleY(.82)}
+.phone[data-dir=b] .compact .ask{transform:translateY(12px)}
+/* C: Ask lives inside the bar, after a divider */
+.phone[data-dir=c]{--pad:104px}
+.phone[data-dir=c] .dock{left:8px;right:8px;gap:0;height:62px;border-radius:31px;padding-right:6px}
+.phone[data-dir=c] .pill{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.phone[data-dir=c] .ask{width:50px;height:50px;position:relative;margin-left:5px;box-shadow:none;background:var(--brand);color:var(--on-brand);-webkit-backdrop-filter:none;backdrop-filter:none}
+[data-theme=light].phone[data-dir=c] .ask{box-shadow:inset 0 0 0 1px var(--accent)}
+.phone[data-dir=c] .ask::before{content:"";position:absolute;left:-7px;top:6px;bottom:6px;width:1px;background:var(--ink-lo);opacity:.5}
+/* narrow phones */
+.phone.narrow .dock{left:8px;right:8px;gap:6px}
+.phone.narrow .ask{width:50px;height:50px}
+.phone.narrow[data-dir=c] .dock{left:6px;right:6px;gap:0;padding-right:4px}
+.phone.narrow[data-dir=c] .ask{width:46px;height:46px}
+.phone.narrow .tab{font-size:.66rem}
+.phone.narrow[data-dir=a] .pill{padding:4px 2px}
+.phone.narrow .h2h .row{grid-template-columns:1fr 36px 24px 36px 1fr;font-size:.8rem;padding:8px 6px}
+
+/* sheets */
+.layer{position:absolute;inset:0;z-index:8}
+.scrim{position:absolute;inset:0;background:var(--scrim);animation:fade calc(200ms*var(--m)) ease-out both}
+@keyframes fade{from{opacity:0}}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:calc(100% - 47px);overflow-y:auto;background:var(--raised);border-radius:16px 16px 0 0;box-shadow:var(--pop);border-top:1px solid var(--line);padding:0 16px 32px}
+.grab{display:block;width:96px;height:44px;margin:0 auto;border-radius:6px;touch-action:none}
+.grab::after{content:"";display:block;width:38px;height:5px;border-radius:3px;background:var(--ink-lo);opacity:.55;margin:0 auto}
+.sheet h3{font:800 1.3rem var(--disp);margin-bottom:8px}
+.sheet.more{background:var(--base)}
+.league{display:flex;background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;min-height:68px;margin-top:6px}
+.league .who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 12px}
+.league .who small{display:block;font-size:.8rem;color:var(--ink-lo)}
+.league .tile{width:40px;height:40px;border-radius:10px;background:var(--high);display:grid;place-items:center;font:800 .9rem var(--disp)}
+.league .ref{width:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-left:1px solid var(--line);font-size:.75rem;font-weight:700}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.grid button{background:var(--raised);box-shadow:inset 0 0 0 1px var(--line);border-radius:10px;height:80px;padding:10px;font-weight:700;font-size:1.02rem;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
+.grid button svg{margin:4px 9px 0}
+.grid .wide{grid-column:span 2;height:52px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px}
+.grid .wide svg{margin:0 9px}
+.grid .wide span{padding:0}
+.grid span{padding-left:8px}
+.link{display:block;width:100%;min-height:48px;font-weight:700;text-align:center;margin-top:4px}
+input{width:100%;height:48px;border:1px solid var(--line);border-radius:6px;background:var(--raised);padding:0 12px;color:var(--ink-hi);margin:12px 0}
+input::placeholder{color:var(--ink-lo)}
+.notes{max-width:760px;margin:8px auto 0;padding:0 16px;font-size:.9rem}
+.notes li{margin:6px 0 0 18px}
+@media(max-width:700px){.stage{padding:12px 0}.unit h2,.unit p{padding:0 12px}.phone{border-radius:0;box-shadow:none}}
+.phone.still *{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0ms!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Floating tab bar</h1>
+  <label>Show <select id="show"><option value="all">All side by side</option><option value="a">A, pill and Ask</option><option value="b">B, shrinks on scroll</option><option value="c">C, Ask built in</option><option value="today">Today</option></select></label>
+  <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Screen <select id="screen"><option value="home">Home</option><option value="lineup">Lineup</option><option value="matchup">Matchup</option><option value="strategy">Strategy</option></select></label>
+  <label>State <select id="state"><option value="normal">Normal</option><option value="loading">Loading</option><option value="offline">Offline</option><option value="empty">Empty</option></select></label>
+  <label>Behind the bar <select id="behind"><option value="real">Real content</option><option value="white">White</option><option value="black">Near black</option><option value="volt">Volt</option><option value="photo">Photo colors</option></select></label>
+  <label>Ask (A and B) <select id="ask"><option value="glass">Glass</option><option value="volt">Volt</option></select></label>
+  <label>Width <select id="width"><option>390</option><option>360</option><option>320</option></select></label>
+  <button id="solid" aria-pressed="false">Solid fallback</button>
+  <button id="slow" aria-pressed="false">Slow motion</button>
+</header>
+<main class="stage"></main>
+<ul class="notes">
+  <li>The glass is what Safari can really do: blur, more color, a tint and a thin bright edge. It does not bend light like Apple's own Liquid Glass. Nothing here uses a Chrome-only effect.</li>
+  <li>The tint is heavier than Apple's so labels stay readable over white, black and Volt.</li>
+  <li>Scroll inside a phone, tap the tabs, More and Ask. Drag a sheet by its handle or press Escape.</li>
+</ul>
+<script>
+const q = new URLSearchParams(location.search);
+const G = { show: "all", theme: "light", screen: "home", state: "normal", behind: "real", ask: "glass", width: "390" };
+for (const k in G) if (q.get(k)) G[k] = q.get(k);
+G.solid = q.has("solid"); G.slow = q.has("slow");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+const dur = (ms) => (still.matches ? 0 : ms * (G.slow ? 5 : 1));
+const OUT = "cubic-bezier(.16,1,.3,1)";
+
+const P = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC = {
+  home: P('<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+  lineup: P('<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/>'),
+  matchup: P('<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M14.5 6.5 18 3h3v3l-3.5 3.5M5 14l4 4M7 17l-3 3M3 19l2 2"/>'),
+  strategy: P('<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>'),
+  more: P('<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>'),
+  ask: P('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'),
+};
+const NAMES = { home: "Home", lineup: "Lineup", matchup: "Matchup", strategy: "Strategy", more: "More" };
+const ARROWS = '<svg width="18" height="18" viewBox="0 0 64 64"><path fill="#12140F" d="M8 14h13l15 18-15 18H8l15-18zM32 14h13l15 18-15 18H32l15-18z"/></svg>';
+const TEAM = { GB: "#203731", PHI: "#004C54", JAX: "#006778", CIN: "#B83C0A", BAL: "#241773", CAR: "#00638F", MIN: "#4F2683", WAS: "#5A1414", DAL: "#003594" };
+const POS = { QB: "#FB7185", RB: "#34D399", WR: "#60A5FA", TE: "#FBBF24", FLEX: "#A3E635" };
+const chip = (t) => `<span class="chip" style="background:${TEAM[t]}">${t}</span>`;
+const player = (name, pos, t, game, pts, proj) => `<div class="row"><span class="av" style="background:${TEAM[t]}">${name.split(" ").map((w) => w[0]).join("").slice(0, 2)}<em style="background:${POS[pos]}">${pos}</em></span><span class="gr"><b>${name}</b><small>${chip(t)}${game}</small></span><span class="n">${pts}<small>proj ${proj}</small></span></div>`;
+const gauge = (v, pct, col, name, sub) => `<div><svg viewBox="0 0 88 48"><path d="M6 46a38 38 0 0 1 76 0" fill="none" stroke="var(--high)" stroke-width="8" stroke-linecap="round"/><path d="M6 46a38 38 0 0 1 76 0" fill="none" stroke="${col}" stroke-width="8" stroke-linecap="round" pathLength="100" stroke-dasharray="${pct} 100"/></svg><b>${v}</b><strong>${name}</strong><small>${sub}</small></div>`;
+const vs = (a, at, ap, slot, b, bt, bp) => `<div class="row"><span><b>${a}</b><small>${chip(at)}</small></span><span class="r"><b>${ap}</b></span><span class="c">${slot}</span><span><b>${bp}</b></span><span class="r"><b>${b}</b><small>${chip(bt)}</small></span></div>`;
+
+const SCREENS = {
+  home: () => `<div class="title">Home</div><div class="eyebrow">Sunday League</div>
+    <div class="card gauges">${gauge("7/9", 78, "var(--warn)", "Lineup", "2 swaps to make")}${gauge("1st", 100, "var(--ink-hi)", "Strength", "rest of season")}${gauge("4-4", 56, "var(--ink-hi)", "Playoffs", "top 8 make it")}</div>
+    <div class="eyebrow">Before kickoff</div>
+    <div class="card pad"><div style="display:flex;justify-content:space-between;font-weight:800"><span style="font-family:var(--disp)">2 swaps</span><span class="gain">+29.3 pts</span></div>
+      <div class="row" style="padding:8px 0"><span class="av" style="background:#00638F">TH</span><span class="gr"><b>Harris for <s style="color:var(--ink-lo)">Allen</s></b><small>Allen is on bye</small></span><span class="gain">+28.3</span></div>
+      <div class="row" style="padding:8px 0;border:0"><span class="av" style="background:#004C54">SV</span><span class="gr"><b>Vaki for <s style="color:var(--ink-lo)">Flowers</s></b></span><span class="gain">+1.1</span></div>
+      <button class="volt">Fix my lineup</button></div>
+    <div class="eyebrow">Last week</div><div class="card"><div class="row"><span class="gr"><b>Won, 142.6 to 118.0</b><small>Best call: starting Flowers</small></span></div></div>
+    <div class="eyebrow">This week</div><div class="card"><div class="row"><span class="gr"><b>Barkley practiced in full</b><small>No injury tag</small></span></div><div class="row"><span class="gr"><b>A waiver add is worth a look</b><small>Tight end, for your bench</small></span></div><div class="row"><span class="gr"><b>Riverside Dynasty Keepers and Commissioners Club</b><small>1 thing to do there</small></span></div></div>`,
+  lineup: () => `<div class="title">Lineup<span>Week 9</span></div><div class="eyebrow" style="margin-top:2px">Sunday League</div>
+    <div class="call"><div class="k"><span>The call</span><span>+29.3 pts</span></div>
+      <div class="sw"><div><h3>Start Harris, sit <s>Allen</s></h3><small>Allen is on bye</small></div><b>+28.3</b></div>
+      <div class="sw"><div><h3>Start Vaki, sit <s>Flowers</s></h3><small>Vaki projects 12.8, Flowers 11.8</small></div><b>+1.1</b></div>
+      <div class="ft"><span>Win chance <b>58% → 71%</b></span><button class="open">Open Sleeper</button></div></div>
+    <div class="eyebrow"><span>Starters</span><span>122.6 so far</span></div>
+    <div class="card">${player("Jordan Love", "QB", "GB", "vs HOU, Final", "60.4", "17.1")}${player("Saquon Barkley", "RB", "PHI", "@NYJ, Final", "12.6", "11.2")}${player("Bhayshul Tuten", "RB", "JAX", "vs LV, Final", "10.6", "12.6")}${player("Ja'Marr Chase", "WR", "CIN", "@CAR, 3rd", "26.5", "18.0")}${player("Zay Flowers", "WR", "BAL", "@ARI, 7:02 pm", "0.0", "11.8")}${player("Jalen Coker", "WR", "CAR", "vs CIN, 3rd", "4.6", "9.4")}</div>
+    <div class="eyebrow">Bench</div><div class="card">${player("Jayden Daniels", "QB", "WAS", "Bye", "0.0", "0.0")}${player("Justin Jefferson", "WR", "MIN", "@MIA, 7:02 pm", "0.0", "10.7")}${player("CeeDee Lamb", "WR", "DAL", "Mon 7:15 pm", "0.0", "14.2")}</div>`,
+  matchup: () => `<div class="score"><div class="title">Matchup<span>Week 9</span></div><div class="t"><div><b>Gridiron Gang</b><small>4-4, proj 151.4</small></div><strong>106.3</strong></div><div class="t"><div><b>Riverside</b><small>2-6, proj 81.8</small></div><strong style="color:var(--ink-lo)">62.0</strong></div><div class="win"><i></i></div><b style="display:block;margin-top:8px;font-family:var(--disp)">62% to win</b></div>
+    <div class="card h2h">${vs("J. Love", "GB", "60.4", "QB", "J. Daniels", "WAS", "BYE")}${vs("S. Barkley", "PHI", "12.6", "RB", "D. Henry", "BAL", "11.9")}${vs("B. Tuten", "JAX", "10.6", "RB", "C. Brown", "CIN", "9.0")}${vs("J. Chase", "CIN", "26.5", "WR", "J. Coker", "CAR", "4.6")}${vs("Z. Flowers", "BAL", "11.8", "WR", "J. Jefferson", "MIN", "10.7")}${vs("T. Harris", "CAR", "8.1", "TE", "C. Lamb", "DAL", "14.2")}${vs("S. Vaki", "PHI", "7.4", "FLEX", "A. Jones", "MIN", "9.9")}</div>
+    <div class="eyebrow">Around the league</div><div class="card"><div class="row"><span class="gr"><b>Northgate</b></span><span class="n">88.0</span></div><div class="row"><span class="gr"><b>Office Legends</b></span><span class="n">76.5</span></div></div>`,
+  strategy: () => `<div class="title">Strategy</div><div class="eyebrow">Placeholder, not designed yet</div><div class="card">${'<div class="row"><span class="gr"><span class="sk" style="width:60%"></span><span class="sk" style="width:35%;margin-top:10px"></span></span></div>'.repeat(9)}</div>`,
+};
+function content() {
+  if (G.state === "loading") return `<div class="title">${NAMES[G.screen]}</div><div class="card" aria-busy="true">${'<div class="row"><span class="gr"><span class="sk" style="width:55%"></span></span></div>'.repeat(9)}</div>`;
+  if (G.state === "empty") return `<div class="title">${NAMES[G.screen]}</div><div class="card"><div class="row">Nothing here yet.</div></div>`;
+  return (G.state === "offline" ? '<div class="card" role="status" style="border-left:4px solid var(--warn);margin-bottom:10px"><div class="row">Offline. As of 10:42.</div></div>' : "") + SCREENS[G.screen]();
+}
+
+const TITLES = {
+  today: ["Today", "Four tabs in a solid strip. No Strategy, no Ask."],
+  a: ["A. Pill with Ask beside it", "Five tabs float in one pill. Ask is its own round button at the right."],
+  b: ["B. Shrinks while you scroll", "Full width pill with Ask above it. Scroll down and labels tuck away. Scroll up to bring them back."],
+  c: ["C. Ask built into the bar", "One object. Ask sits at the end, past a divider."],
+};
+const MI = {
+  Rankings: P('<path d="M10 6h11M10 12h11M10 18h11M4 6h1v4M4 10h2M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/>'),
+  Waivers: P('<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>'),
+  Trades: P('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/>'),
+  Accuracy: P('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
+  Settings: P('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'),
+  Refresh: P('<path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M8 16H3v5"/>'),
+};
+const tabIds = ["home", "lineup", "matchup", "strategy", "more"];
+function barHTML(dir) {
+  if (dir === "today") return `<nav class="today" aria-label="Tabs">${["home", "lineup", "matchup", "more"].map((id) => `<button data-tab="${id}"><i>${IC[id]}</i>${NAMES[id]}</button>`).join("")}</nav>`;
+  return `<div class="dock${dir === "c" ? " glass" : ""}"><nav class="pill glass" aria-label="Tabs"><span class="plate big glass"></span><span class="plate small glass"></span><div class="tabrow"><span class="mark"></span>${tabIds.map((id) => `<button class="tab" data-tab="${id}">${IC[id]}<span>${NAMES[id]}</span></button>`).join("")}</div></nav><button class="ask glass">${IC.ask}<span>Ask</span></button></div>`;
+}
+function mark(f, id = G.screen) {
+  f.querySelectorAll("[data-tab]").forEach((b) => (b.dataset.tab === id ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current")));
+  const m = f.querySelector(".mark");
+  if (m) m.style.setProperty("--i", tabIds.indexOf(id));
+}
+const compact = (f, on) => f.querySelector(".dock")?.classList.toggle("compact", on && f.dataset.dir === "b" && !still.matches);
+
+function build(dir, theme) {
+  const unit = document.createElement("section");
+  unit.className = "unit";
+  const [h, p] = TITLES[dir];
+  unit.innerHTML = `<h2>${h}${G.show === "all" ? "" : ", " + theme}</h2><p>${p}</p>
+    <div class="phone" data-dir="${dir}" data-theme="${theme}" aria-label="${h}">
+      <div class="app"><div class="status"><span>9:41</span><span>5G</span></div>
+        <div class="strip"><div class="r"><span class="logo">${ARROWS}</span><div><small>You</small><b>106.3</b></div><div><small>Riverside</small><b>62.0</b></div><span class="pct"><span class="tag">LIVE</span>62%</span></div><div class="win"><i></i></div></div>
+        <div class="view"></div><div class="behind"></div>${barHTML(dir)}</div>
+      <span class="homebar"></span></div>`;
+  const f = unit.querySelector(".phone"), view = f.querySelector(".view");
+  let last = 0, run = 0;
+  view.addEventListener("scroll", () => {
+    const y = view.scrollTop, d = y - last;
+    last = y;
+    run = Math.sign(d) === Math.sign(run) ? run + d : d;
+    if (y < 12 || run < -8) compact(f, false);
+    else if (run > 14) compact(f, true);
+  }, { passive: true });
+  f.querySelector(".dock")?.addEventListener("focusin", () => compact(f, false));
+  f.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-tab]");
+    if (e.target.closest(".ask")) return sheet(f, "ask", e.target.closest(".ask"));
+    if (e.target.closest("[data-close]")) return close(f);
+    if (!t) return;
+    compact(f, false);
+    if (t.dataset.tab === "more") return sheet(f, "more", t);
+    G.screen = document.getElementById("screen").value = t.dataset.tab;
+    document.querySelectorAll(".phone").forEach(fill);
+  });
+  f.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".grab")) return;
+    const s = f.querySelector(".sheet"), y0 = e.clientY, t0 = e.timeStamp;
+    let dy = 0;
+    const drag = (ev) => { dy = Math.max(0, ev.clientY - y0); s.getAnimations().forEach((a) => a.cancel()); s.style.transform = `translateY(${dy}px)`; };
+    const end = (ev) => {
+      removeEventListener("pointermove", drag);
+      if (dy > 80 || dy / (ev.timeStamp - t0) > 0.5) close(f, `translateY(${dy}px)`);
+      else if (dy) { s.style.transform = ""; s.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: dur(200), easing: OUT }); }
+    };
+    addEventListener("pointermove", drag);
+    addEventListener("pointerup", end, { once: true });
+  });
+  return unit;
+}
+function fill(f) {
+  const view = f.querySelector(".view");
+  view.innerHTML = content();
+  view.scrollTop = 0;
+  compact(f, false);
+  mark(f);
+}
+function sheetHTML(kind) {
+  const body = kind === "ask"
+    ? `<h3>Ask</h3><p style="color:var(--ink-lo)">The chat is not designed yet.</p><input aria-label="Ask about your team" placeholder="Ask about your team"><button class="volt">Send</button>`
+    : `<div class="league"><button class="who"><span class="tile">SL</span><span><b>Sunday League</b><small>Synced 4 min ago</small></span></button><button class="ref">${MI.Refresh}Refresh</button></div>
+       <div class="grid">${["Rankings", "Waivers", "Trades", "Accuracy", "Settings"].map((n) => `<button${n === "Settings" ? ' class="wide"' : ""}>${MI[n]}<span>${n}</span></button>`).join("")}</div><button class="link">+ Connect a league</button>`;
+  return `<div class="scrim" data-close></div><div class="sheet ${kind === "more" ? "more" : "chat"}" role="dialog" aria-modal="true" aria-label="${kind === "ask" ? "Ask" : "More"}"><button class="grab" data-close aria-label="Close"></button>${body}</div>`;
+}
+function sheet(f, kind, opener) {
+  f.querySelector(".layer")?.remove();
+  const l = document.createElement("div");
+  l.className = "layer";
+  l.innerHTML = sheetHTML(kind);
+  f.append(l);
+  f.opener = opener;
+  if (kind === "more") mark(f, "more");
+  f.querySelector(".app").inert = true;
+  const s = l.querySelector(".sheet");
+  // More waits for the marker to get there, so the sheet reads as coming from the bar
+  s.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: dur(300), easing: OUT, fill: "backwards" });
+  s.querySelector("button").focus({ preventScroll: true });
+}
+async function close(f, from = "none") {
+  const l = f.querySelector(".layer");
+  if (!l || l.dataset.closing) return;
+  l.dataset.closing = 1;
+  l.style.pointerEvents = "none";
+  f.querySelector(".app").inert = false;
+  mark(f);
+  f.opener?.focus({ preventScroll: true });
+  l.querySelector(".scrim").animate([{ opacity: 1 }, { opacity: 0 }], { duration: dur(200), fill: "forwards" });
+  await l.querySelector(".sheet").animate([{ transform: from }, { transform: "translateY(100%)" }], { duration: dur(220), easing: OUT, fill: "forwards" }).finished;
+  l.remove();
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape") document.querySelectorAll(".phone").forEach((f) => close(f)); });
+
+function settings() {
+  document.documentElement.style.setProperty("--m", G.slow ? 5 : 1);
+  document.querySelectorAll(".phone").forEach((f) => {
+    f.style.width = G.width + "px";
+    f.classList.toggle("narrow", +G.width < 390);
+    f.dataset.behind = G.behind;
+    f.dataset.askstyle = G.ask;
+    f.toggleAttribute("data-solid", G.solid);
+  });
+}
+function all() {
+  const stage = document.querySelector(".stage");
+  const list = G.show === "all" ? ["today", "a", "b", "c"].map((d) => [d, G.theme]) : [[G.show, "light"], [G.show, "dark"]];
+  stage.replaceChildren(...list.map(([d, t]) => build(d, t)));
+  document.querySelectorAll(".phone").forEach((f) => { f.classList.add("still"); fill(f); });
+  settings();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll(".phone").forEach((f) => f.classList.remove("still"))));
+}
+for (const id of Object.keys(G).filter((k) => !["solid", "slow"].includes(k))) {
+  const s = document.getElementById(id);
+  s.value = G[id];
+  s.onchange = () => {
+    G[id] = s.value;
+    if (id === "show" || id === "theme") all();
+    else if (id === "screen" || id === "state") document.querySelectorAll(".phone").forEach(fill);
+    else settings();
+  };
+}
+for (const id of ["solid", "slow"]) {
+  const b = document.getElementById(id);
+  b.setAttribute("aria-pressed", G[id]);
+  b.onclick = () => { G[id] = !G[id]; b.setAttribute("aria-pressed", G[id]); settings(); };
+}
+all();
+</script>
+</body>
+</html>
