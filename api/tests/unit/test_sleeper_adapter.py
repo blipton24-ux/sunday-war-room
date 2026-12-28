@@ -254,3 +254,55 @@ def test_two_way_player_gets_his_fantasy_position() -> None:
     assert fantasy_position("DB", ["DB", "WR"]) == "WR"  # recorded: Travis Hunter
     assert fantasy_position("QB", ["QB"]) == "QB"
     assert fantasy_position("LB", ["LB"]) is None
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        ({}, (False, 0, False, None)),
+        (
+            {"playoff_seed_type": 1, "divisions": 2, "league_average_match": 1},
+            (True, 2, True, None),
+        ),
+        ({"playoff_seed_type": 2}, (False, 0, False, "playoff seeding")),
+    ],
+)
+def test_season_rules_for_the_standings(
+    settings: dict[str, int], expected: tuple[bool, int, bool, str | None]
+) -> None:
+    r = season_rules(_LeagueSettings(**settings))
+    assert r.tiebreaker == "points_for"
+    assert (r.playoff_reseed, r.divisions, r.median_game, r.unsupported) == expected
+
+
+async def test_teams_carry_points_scored(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, _ = sleeper
+    teams = await adapter.fetch_teams(await adapter.fetch_league(LEAGUE_ID))
+    first = fx("rosters")[0]["settings"]
+    assert teams[0].points_for == first["fpts"] + first["fpts_decimal"] / 100
+    assert teams[0].division is None
+
+
+async def test_the_schedule_is_asked_week_by_week(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    league = await adapter.fetch_league(LEAGUE_ID)
+    before = len(router.calls)
+    games = await adapter.fetch_schedule(league, [8, 9])
+    assert len(router.calls) == before + 2
+    assert [g.week for g in games] == [8] * 6 + [9] * 6
+    assert (games[0].home_external_id, games[0].away_external_id) == ("1", "11")
+
+
+async def test_a_week_the_platform_has_not_paired_yet_has_no_schedule(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    router.get(f"/league/{LEAGUE_ID}/matchups/12").respond(
+        json=[{"roster_id": 1, "matchup_id": None}, {"roster_id": 2, "matchup_id": None}]
+    )
+    league = await adapter.fetch_league(LEAGUE_ID)
+    assert await adapter.fetch_schedule(league, [12]) == []

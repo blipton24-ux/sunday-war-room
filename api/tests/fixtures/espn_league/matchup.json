@@ -204,7 +204,21 @@
         ]
       },
       "playoffTeamCount": 6,
-      "playoffMatchupPeriodLength": 2
+      "playoffMatchupPeriodLength": 2,
+      "playoffReseed": true,
+      "playoffSeedingRule": "H2H_RECORD",
+      "divisions": [
+        {
+          "id": 0,
+          "name": "East",
+          "size": 2
+        },
+        {
+          "id": 1,
+          "name": "West",
+          "size": 2
+        }
+      ]
     },
     "acquisitionSettings": {
       "acquisitionType": "FAAB",
@@ -660,6 +674,106 @@
             }
           ]
         }
+      }
+    },
+    {
+      "id": 100,
+      "matchupPeriodId": 10,
+      "home": {
+        "teamId": 1
+      },
+      "away": {
+        "teamId": 3
+      }
+    },
+    {
+      "id": 101,
+      "matchupPeriodId": 10,
+      "home": {
+        "teamId": 2
+      },
+      "away": {
+        "teamId": 4
+      }
+    },
+    {
+      "id": 110,
+      "matchupPeriodId": 11,
+      "home": {
+        "teamId": 1
+      },
+      "away": {
+        "teamId": 3
+      }
+    },
+    {
+      "id": 111,
+      "matchupPeriodId": 11,
+      "home": {
+        "teamId": 2
+      },
+      "away": {
+        "teamId": 4
+      }
+    },
+    {
+      "id": 120,
+      "matchupPeriodId": 12,
+      "home": {
+        "teamId": 1
+      },
+      "away": {
+        "teamId": 3
+      }
+    },
+    {
+      "id": 121,
+      "matchupPeriodId": 12,
+      "home": {
+        "teamId": 2
+      },
+      "away": {
+        "teamId": 4
+      }
+    },
+    {
+      "id": 130,
+      "matchupPeriodId": 13,
+      "home": {
+        "teamId": 1
+      },
+      "away": {
+        "teamId": 3
+      }
+    },
+    {
+      "id": 131,
+      "matchupPeriodId": 13,
+      "home": {
+        "teamId": 2
+      },
+      "away": {
+        "teamId": 4
+      }
+    },
+    {
+      "id": 140,
+      "matchupPeriodId": 14,
+      "home": {
+        "teamId": 1
+      },
+      "away": {
+        "teamId": 3
+      }
+    },
+    {
+      "id": 141,
+      "matchupPeriodId": 14,
+      "home": {
+        "teamId": 2
+      },
+      "away": {
+        "teamId": 4
       }
     }
   ]

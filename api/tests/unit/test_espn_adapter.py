@@ -23,9 +23,12 @@ from app.adapters.espn import (
     EspnAdapter,
     EspnCredentials,
     EspnHttp,
+    _Settings,
+    _Status,
     make_credentials,
     normalize_swid,
     parse_league_link,
+    season_rules,
 )
 from app.model.scoring import check_rules, score
 from tests import espn_fixtures as fx
@@ -128,6 +131,57 @@ async def test_waivers_and_season_rules(router: Any, http: EspnHttp) -> None:
     assert w.raw["waiverHours"] == 48
     assert (s.start_week, s.playoff_week_start, s.playoff_teams) == (1, 15, 6)
     assert s.playoff_round == "two_week_rounds"
+    assert (s.tiebreaker, s.playoff_reseed, s.divisions, s.median_game) == (
+        "head_to_head",
+        True,
+        2,
+        False,
+    )
+    assert s.unsupported is None
+
+
+@pytest.mark.parametrize(
+    ("schedule", "scoring", "tiebreaker", "unsupported"),
+    [
+        ({"playoffSeedingRule": "TOTAL_POINTS_SCORED"}, {}, "points_for", None),
+        ({"playoffSeedingRule": "SOMETHING_NEW"}, {}, "points_for", "playoff tiebreaker"),
+        ({}, {"homeTeamBonus": 5}, "points_for", "home team bonus"),
+    ],
+)
+def test_rules_we_cannot_simulate_are_named(
+    schedule: dict[str, Any], scoring: dict[str, Any], tiebreaker: str, unsupported: str | None
+) -> None:
+    doc = fx.league_doc()["settings"]
+    del doc["scheduleSettings"]["playoffSeedingRule"]
+    doc["scheduleSettings"] |= schedule
+    doc["scoringSettings"] |= scoring
+    s = season_rules(_Settings.model_validate(doc), _Status(firstScoringPeriod=1))
+    assert (s.tiebreaker, s.unsupported) == (tiebreaker, unsupported)
+
+
+async def test_teams_carry_points_scored_and_division(router: Any, http: EspnHttp) -> None:
+    a = adapter(http)
+    teams = await a.fetch_teams(await league(a))
+    assert [(t.points_for, t.division) for t in teams[:2]] == [(1000.5, 0), (999.5, 1)]
+
+
+async def test_the_schedule_is_every_asked_week_from_one_request(
+    router: Any, http: EspnHttp
+) -> None:
+    a = adapter(http)
+    data = await league(a)
+    before = len(router.calls)
+    games = await a.fetch_schedule(data, [9, 10, 11])
+    assert len(router.calls) == before + 1
+    assert "scoringPeriodId" not in router.calls.last.request.url.params
+    assert [(g.week, g.home_external_id, g.away_external_id) for g in games] == [
+        (9, "1", "2"),
+        (9, "3", None),
+        (10, "1", "3"),
+        (10, "2", "4"),
+        (11, "1", "3"),
+        (11, "2", "4"),
+    ]
 
 
 async def test_scoring_rules_become_espn_keys_with_overrides_and_open_ladders(

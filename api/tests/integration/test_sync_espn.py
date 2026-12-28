@@ -15,7 +15,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.espn import EspnAdapter, EspnHttp
-from app.db.models import League, LeagueTransaction, Matchup, Player, RosterEntry, Team
+from app.db.models import (
+    League,
+    LeagueSchedule,
+    LeagueTransaction,
+    Matchup,
+    Player,
+    RosterEntry,
+    Team,
+)
 from app.model.scoring import check_rules
 from app.services.sync import refresh_live_matchups, sync_league
 from tests import espn_fixtures as fx
@@ -188,3 +196,22 @@ async def test_a_live_refresh_updates_player_points_through_the_espn_adapter(
     assert versus is not None
     all_points = {**versus.home_player_points, **versus.away_player_points}
     assert all_points[str(players["qb0"].id)] == 21.5
+
+
+async def test_the_schedule_teams_and_rules_are_saved_for_the_odds(
+    db: AsyncSession, espn: EspnAdapter
+) -> None:
+    await seed_players(db)
+    league = await sync_league(db, espn, fx.PUBLIC_LEAGUE, current_week=9)
+    weeks = (
+        await db.scalars(
+            select(LeagueSchedule.week)
+            .where(LeagueSchedule.league_id == league.id)
+            .order_by(LeagueSchedule.week)
+        )
+    ).all()
+    assert weeks == [9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 14, 14]
+    team = await db.scalar(select(Team).where(Team.league_id == league.id, Team.external_id == "2"))
+    assert team is not None and (team.points_for, team.division) == (999.5, 1)
+    assert league.season_rules["tiebreaker"] == "head_to_head"
+    assert league.season_rules["divisions"] == 2

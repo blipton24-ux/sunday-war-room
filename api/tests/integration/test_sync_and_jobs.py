@@ -14,6 +14,7 @@ from app.config import get_settings
 from app.db.models import (
     League,
     LeagueMembership,
+    LeagueSchedule,
     LeagueTransaction,
     Matchup,
     PlatformAccount,
@@ -333,3 +334,60 @@ async def test_a_failed_ingest_does_not_stop_the_next_catch_up(db: AsyncSession)
     db.add(SyncRun(kind="ingest_nflverse", status="queued", created_at=t0 + timedelta(minutes=5)))
     await db.commit()
     assert await last_counted_ingest(db) == t0 + timedelta(minutes=5)
+
+
+# --------------------------------------------------------------------------- schedule (P5)
+async def schedule(db: AsyncSession, league: League) -> dict[int, int]:
+    rows = await db.execute(
+        select(LeagueSchedule.week, func.count())
+        .where(LeagueSchedule.league_id == league.id)
+        .group_by(LeagueSchedule.week)
+    )
+    return {week: n for week, n in rows}
+
+
+async def test_sync_saves_the_regular_season_schedule_and_asks_once(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    adapter = ctx["adapters"]["sleeper"]
+    await upsert_platform_players(db, "sleeper", await adapter.fetch_players())
+    asked: list[list[int]] = []
+    real = adapter.fetch_schedule
+
+    async def spy(data: Any, weeks: Any) -> Any:
+        asked.append(list(weeks))
+        return await real(data, weeks)
+
+    adapter.fetch_schedule = spy
+    try:
+        for _ in range(2):
+            league = await sync_league(db, adapter, LEAGUE_ID, current_week=9)
+    finally:
+        adapter.fetch_schedule = real
+
+    assert asked == [list(range(1, 15))]  # playoffs start week 15; the second sync asks nothing
+    assert await schedule(db, league) == {w: 6 for w in range(1, 15)}
+    team = await db.scalar(select(Team).where(Team.league_id == league.id, Team.external_id == "1"))
+    assert team is not None and team.points_for > 0 and team.division is None
+
+
+async def test_a_changed_pairing_this_week_reads_the_schedule_again(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    adapter = ctx["adapters"]["sleeper"]
+    await upsert_platform_players(db, "sleeper", await adapter.fetch_players())
+    league = await sync_league(db, adapter, LEAGUE_ID, current_week=9)
+    teams = (await db.scalars(select(Team).where(Team.league_id == league.id))).all()
+    ids = {t.external_id: t.id for t in teams}
+    # as if the commissioner had changed this week since the schedule was saved
+    await db.execute(
+        delete(LeagueSchedule).where(
+            LeagueSchedule.league_id == league.id, LeagueSchedule.week == 9
+        )
+    )
+    db.add(LeagueSchedule(league_id=league.id, week=9, home_team_id=ids["1"], away_team_id=None))
+    await db.commit()
+
+    await sync_league(db, adapter, LEAGUE_ID, current_week=9)
+
+    assert await schedule(db, league) == {w: 6 for w in range(1, 15)}

@@ -206,7 +206,21 @@
         ]
       },
       "playoffTeamCount": 6,
-      "playoffMatchupPeriodLength": 2
+      "playoffMatchupPeriodLength": 2,
+      "playoffReseed": true,
+      "playoffSeedingRule": "H2H_RECORD",
+      "divisions": [
+        {
+          "id": 0,
+          "name": "East",
+          "size": 2
+        },
+        {
+          "id": 1,
+          "name": "West",
+          "size": 2
+        }
+      ]
     },
     "acquisitionSettings": {
       "acquisitionType": "FAAB",
@@ -236,9 +250,11 @@
         "overall": {
           "wins": 5,
           "losses": 3,
-          "ties": 0
+          "ties": 0,
+          "pointsFor": 1000.5
         }
       },
+      "divisionId": 0,
       "transactionCounter": {
         "acquisitionBudgetSpent": 0
       },
@@ -389,9 +405,11 @@
         "overall": {
           "wins": 4,
           "losses": 4,
-          "ties": 0
+          "ties": 0,
+          "pointsFor": 999.5
         }
       },
+      "divisionId": 1,
       "transactionCounter": {
         "acquisitionBudgetSpent": 10
       },
@@ -486,9 +504,11 @@
         "overall": {
           "wins": 3,
           "losses": 5,
-          "ties": 0
+          "ties": 0,
+          "pointsFor": 998.5
         }
       },
+      "divisionId": 0,
       "transactionCounter": {
         "acquisitionBudgetSpent": 20
       },
@@ -583,9 +603,11 @@
         "overall": {
           "wins": 2,
           "losses": 6,
-          "ties": 0
+          "ties": 0,
+          "pointsFor": 997.5
         }
       },
+      "divisionId": 1,
       "transactionCounter": {
         "acquisitionBudgetSpent": 30
       },

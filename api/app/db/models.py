@@ -196,6 +196,8 @@ class Team(Base):
     ties: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     waiver_position: Mapped[int | None] = mapped_column(Integer)
     waiver_budget_used: Mapped[int | None] = mapped_column(Integer)
+    points_for: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    division: Mapped[int | None] = mapped_column(Integer)
 
 
 class RosterEntry(Base):
@@ -232,6 +234,20 @@ class Matchup(Base):
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
     updated_at: Mapped[datetime | None] = mapped_column(TZ)
+
+
+class LeagueSchedule(Base):
+    """The regular season's pairings, played or not (P5, playoff odds). Kept apart from
+    `matchups`, which holds scores and is what live games and recaps read."""
+
+    __tablename__ = "league_schedule"
+    __table_args__ = (UniqueConstraint("league_id", "week", "home_team_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id", ondelete="CASCADE"), index=True)
+    week: Mapped[int] = mapped_column(Integer)
+    home_team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    away_team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
 
 
 class LineupSnapshot(Base):

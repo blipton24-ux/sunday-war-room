@@ -121,7 +121,15 @@ def league_doc(league_id: str = PUBLIC_LEAGUE, **settings_over: Any) -> dict[str
                 "owners": [OWNER_GUIDS[i]],
                 "logo": f"https://example.invalid/logo{i + 1}.png",
                 "waiverRank": i + 1,
-                "record": {"overall": {"wins": 5 - i, "losses": i + 3, "ties": 0}},
+                "record": {
+                    "overall": {
+                        "wins": 5 - i,
+                        "losses": i + 3,
+                        "ties": 0,
+                        "pointsFor": 1000.5 - i,
+                    }
+                },
+                "divisionId": i % 2,
                 "transactionCounter": {"acquisitionBudgetSpent": 10 * i},
                 "roster": {"entries": roster},
             }
@@ -158,6 +166,12 @@ def league_doc(league_id: str = PUBLIC_LEAGUE, **settings_over: Any) -> dict[str
             },
             "playoffTeamCount": 6,
             "playoffMatchupPeriodLength": 2,
+            "playoffReseed": True,
+            "playoffSeedingRule": "H2H_RECORD",
+            "divisions": [
+                {"id": 0, "name": "East", "size": 2},
+                {"id": 1, "name": "West", "size": 2},
+            ],
         },
         "acquisitionSettings": {
             "acquisitionType": "FAAB",
@@ -222,6 +236,15 @@ def matchup_doc(week: int = 9) -> dict[str, Any]:
             "away": _side(4, {"15": 80.0, "16": 55.5}, 135.5, True),
         },
     ]  # fmt: skip
+    # every other week of the season, as ESPN sends it: pairings and no lineups yet
+    for period in (10, 11, 12, 13, 14):
+        for n, (home, away) in enumerate(((1, 3), (2, 4))):
+            schedule.append(
+                {
+                    "id": period * 10 + n, "matchupPeriodId": period,
+                    "home": {"teamId": home}, "away": {"teamId": away},
+                }
+            )  # fmt: skip
     return {
         "id": int(PUBLIC_LEAGUE),
         "status": doc["status"],

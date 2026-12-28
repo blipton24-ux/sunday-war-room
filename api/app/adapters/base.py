@@ -3,6 +3,7 @@
 Everything outside `app/adapters/` sees only these types, never a platform's raw JSON.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, Protocol
@@ -57,6 +58,8 @@ class LeagueRef:
 WaiverKind = Literal["rolling", "reverse_standings", "faab", "none"]
 LeagueKind = Literal["redraft", "keeper", "dynasty"]
 PlayoffRound = Literal["one_week", "two_week_final", "two_week_rounds"]
+# How teams level on record are ordered; after head-to-head it is points scored.
+Tiebreaker = Literal["points_for", "head_to_head"]
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,12 @@ class SeasonRules:
     playoff_round: PlayoffRound = "one_week"
     trade_deadline: int | None = None  # last week trades are allowed; None = no deadline
     trades_allowed: bool = True
+    tiebreaker: Tiebreaker = "points_for"
+    divisions: int = 0  # 0: none; otherwise each division's leader is seeded first
+    playoff_reseed: bool = False  # the best seed left plays the worst each round
+    median_game: bool = False  # a second game every week, against the league's median score
+    # A rule the season simulation can't follow, in plain words; None: all of them are known.
+    unsupported: str | None = None
 
 
 @dataclass(frozen=True)
@@ -134,6 +143,8 @@ class TeamData:
     roster: list[RosterSpot] = field(default_factory=list)
     waiver_position: int | None = None  # claim order; 1 = first
     waiver_budget_used: int | None = None  # FAAB spent so far
+    points_for: float = 0.0  # fantasy points scored in the standings games so far
+    division: int | None = None
 
 
 @dataclass(frozen=True)
@@ -146,6 +157,15 @@ class MatchupData:
     roster: list[RosterSpot] = field(default_factory=list)
     # Fantasy points so far per player, scored by the platform with the league's rules.
     player_points: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ScheduledGame:
+    """One regular-season pairing, played or not."""
+
+    week: int
+    home_external_id: str
+    away_external_id: str | None  # None: a bye
 
 
 TransactionKind = Literal["waiver", "free_agent", "trade", "commissioner"]
@@ -194,6 +214,9 @@ class LeagueAdapter(Protocol):
     async def fetch_teams(self, league: LeagueData) -> list[TeamData]: ...
     async def fetch_matchups(self, league: LeagueData, week: int) -> list[MatchupData]: ...
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]: ...
+    async def fetch_schedule(
+        self, league: LeagueData, weeks: Sequence[int]
+    ) -> list[ScheduledGame]: ...
 
 
 class NflSource(Protocol):
