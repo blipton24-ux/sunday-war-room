@@ -1,0 +1,299 @@
+"""The season simulation (P5, playoff odds), on cases that can be worked out by hand.
+
+Scores are fixed here: a calibration with no spread makes every player score his projection.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+import numpy as np
+import pytest
+
+from app.adapters.base import SeasonRules
+from app.model.distribution import Calibration, PositionFit
+from app.model.season_sim import (
+    InjuryRate,
+    SimPlayer,
+    SimTeam,
+    SimulationRefused,
+    availability,
+    pick_lineups,
+    simulate_season,
+)
+from app.model.value import best_lineup
+
+POSITIONS = ("QB", "RB", "WR", "TE", "K", "DEF")
+WEEKS = range(1, 19)
+
+
+def calibration(a: float = 1.0, z: float = 0.0) -> Calibration:
+    fit = PositionFit(a=a, b=0.0, z10=-z, z50=0.0, z90=z, floor=0.0, n=1000)
+    return Calibration("test", "test", dict.fromkeys(POSITIONS, fit))
+
+
+FIXED = calibration()
+NOISY = calibration(a=10.0, z=1.2816)
+
+
+def player(pid: int, points: float | Mapping[int, float], position: str = "QB") -> SimPlayer:
+    weekly = points if isinstance(points, Mapping) else dict.fromkeys(WEEKS, float(points))
+    return SimPlayer(pid, position, weekly)
+
+
+def team(tid: int, points: float | Mapping[int, float] = 10.0, **record: Any) -> SimTeam:
+    """A one-player team (one QB slot), so its score is that player's projection."""
+    return SimTeam(tid, [player(tid * 100, points)], **record)
+
+
+def rules(**over: Any) -> SeasonRules:
+    return SeasonRules(**{"playoff_week_start": 3, "playoff_teams": 2} | over)
+
+
+def round_robin(weeks: Sequence[int]) -> list[tuple[int, int, int | None]]:
+    """Four teams: 1v2 3v4, then 1v3 2v4, then 1v4 2v3."""
+    pairs = [((1, 2), (3, 4)), ((1, 3), (2, 4)), ((1, 4), (2, 3))]
+    return [(w, h, a) for i, w in enumerate(weeks) for h, a in pairs[i % 3]]
+
+
+def run(teams: list[SimTeam], **over: Any) -> Any:
+    args: dict[str, Any] = {
+        "schedule": round_robin([1, 2]),
+        "slots": ["QB", "BN"],
+        "rules": rules(),
+        "current_week": 1,
+        "calibration": FIXED,
+        "runs": 200,
+    }
+    args |= over
+    return simulate_season(teams, **args)
+
+
+# --------------------------------------------------------------------------- standings
+def test_a_clinched_team_is_certain_and_an_eliminated_one_has_no_chance() -> None:
+    teams = [team(1, wins=10), team(2, wins=5), team(3, wins=5), team(4, wins=0, losses=10)]
+    odds = run(teams, calibration=NOISY)
+    assert odds[1].playoffs == 1.0
+    assert odds[4].playoffs == 0.0
+    assert odds[4].title == 0.0
+
+
+def test_the_odds_add_up_to_the_places_there_are() -> None:
+    teams = [team(t, 100.0 + t) for t in (1, 2, 3, 4, 5, 6)]
+    schedule = [(w, h, a) for w in (1, 2) for h, a in ((1, 2), (3, 4), (5, 6))]
+    odds = run(teams, schedule=schedule, rules=rules(playoff_teams=3), calibration=NOISY)
+    assert sum(o.playoffs for o in odds.values()) == pytest.approx(3.0)
+    assert sum(o.title for o in odds.values()) == pytest.approx(1.0)
+    assert sum(o.bye for o in odds.values()) == pytest.approx(1.0)  # 3 teams: the top seed sits
+    assert sum(o.expected_wins for o in odds.values()) == pytest.approx(6.0)
+    for o in odds.values():
+        assert sum(o.seeds) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize(("points", "expected"), [((900.0, 800.0), 1), ((800.0, 900.0), 2)])
+def test_level_on_wins_the_points_scored_decide(points: tuple[float, float], expected: int) -> None:
+    teams = [
+        team(1, wins=2, points_for=points[0]),
+        team(2, wins=2, points_for=points[1]),
+        team(3, wins=3),
+        team(4),
+    ]
+    odds = run(teams, current_week=3, schedule=[])
+    assert odds[expected].playoffs == 1.0
+    assert odds[3 - expected].playoffs == 0.0
+
+
+def test_level_on_wins_head_to_head_can_decide_before_points() -> None:
+    teams = [
+        team(1, wins=2, points_for=800.0),
+        team(2, wins=2, points_for=900.0),
+        team(3, wins=3),
+        team(4),
+    ]
+    odds = run(
+        teams,
+        current_week=3,
+        schedule=[],
+        rules=rules(tiebreaker="head_to_head"),
+        played=[(1, 2, 1.0), (3, 4, 1.0)],
+    )
+    assert (odds[1].playoffs, odds[2].playoffs) == (1.0, 0.0)
+
+
+def test_each_division_leader_is_seeded_first() -> None:
+    teams = [
+        team(1, wins=9, division=0),
+        team(2, wins=8, division=0),
+        team(3, wins=2, division=1),
+        team(4, wins=1, division=1),
+    ]
+    odds = run(teams, current_week=3, schedule=[], rules=rules(divisions=2))
+    assert [odds[t].playoffs for t in (1, 2, 3, 4)] == [1.0, 0.0, 1.0, 0.0]
+    assert odds[3].seeds[1] == 1.0
+
+
+def test_the_median_game_gives_the_top_half_a_second_win() -> None:
+    teams = [team(t, p) for t, p in ((1, 40.0), (2, 30.0), (3, 20.0), (4, 10.0))]
+    odds = run(
+        teams, schedule=round_robin([1]), rules=rules(playoff_week_start=2, median_game=True)
+    )
+    assert [odds[t].expected_wins for t in (1, 2, 3, 4)] == [2.0, 1.0, 1.0, 0.0]
+
+
+def test_the_odds_after_each_game_average_back_to_the_odds() -> None:
+    teams = [team(t, 100.0) for t in (1, 2, 3, 4)]
+    odds = run(teams, calibration=NOISY, runs=4000)
+    games = odds[1].games
+    assert [(g.week, g.opponent) for g in games] == [(1, 2), (2, 3)]
+    g = games[0]
+    assert g.odds_if_win is not None and g.odds_if_loss is not None
+    assert g.odds_if_win > odds[1].playoffs > g.odds_if_loss
+    assert g.win * g.odds_if_win + (1 - g.win) * g.odds_if_loss == pytest.approx(odds[1].playoffs)
+
+
+# --------------------------------------------------------------------------- lineups in a season
+def test_the_backup_starts_on_a_bye_and_while_the_starter_is_out() -> None:
+    hurt = SimTeam(1, [player(100, {1: 0.0, 2: 0.0}), player(101, 15.0)])
+    others = [team(2, 14.0), team(3, 16.0), team(4, 1.0)]
+    odds = run([hurt, *others], schedule=round_robin([1, 2]))
+    assert [g.win for g in odds[1].games] == [1.0, 0.0]  # beats 14, loses to 16
+
+
+def test_a_bye_in_an_odd_sized_league_is_not_a_game() -> None:
+    teams = [team(t, 10.0 * t) for t in (1, 2, 3)]
+    schedule = [(1, 1, 2), (1, 3, None), (2, 1, 3), (2, 2, None)]
+    odds = run(teams, schedule=schedule)
+    assert [(g.week, g.opponent) for g in odds[3].games] == [(2, 1)]
+    assert [odds[t].expected_wins for t in (1, 2, 3)] == [0.0, 1.0, 1.0]
+
+
+# --------------------------------------------------------------------------- the bracket
+def test_a_two_week_final_adds_both_weeks() -> None:
+    # one team is far ahead in week 3 and behind in week 4
+    teams = [team(1, {3: 100.0, 4: 0.0}, wins=3), team(2, 60.0, wins=3), team(3), team(4)]
+    one = run(teams, current_week=3, schedule=[])
+    two = run(teams, current_week=3, schedule=[], rules=rules(playoff_round="two_week_final"))
+    assert (one[1].title, two[1].title) == (1.0, 0.0)
+
+
+@pytest.mark.parametrize(("reseed", "champion"), [(False, 4), (True, 2)])
+def test_reseeding_changes_who_meets_whom(reseed: bool, champion: int) -> None:
+    # Weeks 3, 4 and 5 are the three rounds of a six-team bracket.
+    scores = {
+        1: {3: 0.0, 4: 50.0, 5: 1.0},
+        2: {3: 0.0, 4: 100.0, 5: 100.0},
+        3: {3: 1.0, 4: 1.0, 5: 1.0},
+        4: {3: 90.0, 4: 80.0, 5: 200.0},
+        5: {3: 2.0, 4: 2.0, 5: 2.0},
+        6: {3: 90.0, 4: 60.0, 5: 10.0},
+    }
+    teams = [team(t, scores[t], wins=10 - t) for t in scores]
+    odds = run(
+        teams, current_week=3, schedule=[], rules=rules(playoff_teams=6, playoff_reseed=reseed)
+    )
+    assert odds[champion].title == 1.0
+    assert [odds[t].bye for t in (1, 2, 3)] == [1.0, 1.0, 0.0]
+
+
+# --------------------------------------------------------------------------- injuries
+def draws(runs: int, weeks: int, value: float) -> np.ndarray:
+    return np.full((runs, weeks), value)
+
+
+def test_an_injury_lasts_its_length_in_games_and_a_bye_is_not_one() -> None:
+    rate = InjuryRate(onset=0.5, lengths=(0.0, 1.0), never_back=0.0)
+    points = np.array([10.0, 10.0, 0.0, 10.0, 10.0])  # week 3 is a bye
+    onset = draws(1, 5, 0.9)
+    onset[0, 1] = 0.1  # hurt in week 2: out that game and the next one
+    mask = availability(points, np.ones(5), rate, draws(1, 5, 0.5), onset, draws(1, 5, 0.5))
+    assert mask.tolist() == [[True, False, False, False, True]]
+
+
+def test_a_player_already_out_is_not_hurt_again_for_the_same_weeks() -> None:
+    rate = InjuryRate(onset=1.0, lengths=(0.0, 0.0, 1.0), never_back=0.0)
+    points = np.array([0.0, 0.0, 10.0])
+    onset = draws(1, 3, 0.0)
+    onset[0, 2] = 1.0  # nothing new the week he is back
+    mask = availability(points, np.ones(3), rate, draws(1, 3, 0.5), onset, draws(1, 3, 0.5))
+    assert mask.tolist() == [[False, False, True]]
+
+
+def test_a_doubtful_player_plays_only_as_often_as_his_chance() -> None:
+    u = np.array([[0.1, 0.1], [0.9, 0.1]])
+    mask = availability(np.array([10.0, 10.0]), np.array([0.5, 1.0]), None, u, u, u)
+    assert mask.tolist() == [[True, True], [False, True]]
+
+
+def test_future_injuries_cost_a_thin_team_more_than_a_deep_one() -> None:
+    thin = SimTeam(1, [player(100, 20.0)])
+    deep = SimTeam(2, [player(200, 20.0), player(201, 19.0)])
+    others = [team(3, 15.0), team(4, 15.0)]
+    teams = [thin, deep, *others]
+    injuries = {"QB": InjuryRate(onset=0.3, lengths=(0.0, 1.0), never_back=0.1)}
+    hurt = run(teams, injuries=injuries, runs=4000)
+    assert hurt[1].expected_wins < hurt[2].expected_wins
+
+
+# --------------------------------------------------------------------------- repeatability
+def test_the_same_seed_gives_the_same_answer_whatever_the_order() -> None:
+    teams = [team(t, 100.0 + t) for t in (1, 2, 3, 4)]
+    injuries = {"QB": InjuryRate(onset=0.05, lengths=(0.5, 0.5), never_back=0.1)}
+    a = run(teams, calibration=NOISY, injuries=injuries, seed=7, strength_sd=0.1)
+    b = run(teams[::-1], calibration=NOISY, injuries=injuries, seed=7, strength_sd=0.1)
+    c = run(teams, calibration=NOISY, injuries=injuries, seed=8, strength_sd=0.1)
+    assert a == b
+    assert a != c
+
+
+def test_uncertainty_about_team_strength_pulls_a_favourite_toward_the_rest() -> None:
+    teams = [team(1, 130.0), team(2, 100.0), team(3, 100.0), team(4, 100.0)]
+    sure = run(teams, calibration=NOISY, runs=4000)
+    unsure = run(teams, calibration=NOISY, runs=4000, strength_sd=0.3)
+    assert unsure[1].playoffs < sure[1].playoffs
+
+
+# --------------------------------------------------------------------------- refusals
+@pytest.mark.parametrize(
+    ("over", "reason"),
+    [
+        ({"schedule": [(1, 1, 2), (1, 3, 9), (2, 1, 3), (2, 2, 4)]}, "schedule"),
+        ({"schedule": round_robin([1])}, "schedule"),
+        ({"schedule": [*round_robin([1, 2]), (2, 1, 2)]}, "schedule"),
+        ({"rules": rules(unsupported="playoff tiebreaker")}, "playoff tiebreaker"),
+        ({"rules": rules(playoff_week_start=None)}, "playoffs"),
+        ({"rules": rules(playoff_teams=5)}, "playoffs"),
+        ({"current_week": 4, "schedule": []}, "under way"),
+    ],
+)
+def test_it_refuses_rather_than_guess(over: dict[str, Any], reason: str) -> None:
+    with pytest.raises(SimulationRefused, match=reason):
+        run([team(t) for t in (1, 2, 3, 4)], **over)
+
+
+# --------------------------------------------------------------------------- the lineup picker
+SLOT_MIXES = (
+    ["QB", "RB", "RB", "WR", "WR", "TE", "FLEX", "K", "DEF", "BN"],
+    ["QB", "RB", "WR", "FLEX", "FLEX", "SUPER_FLEX", "DEF"],
+    ["RB", "WR", "REC_FLEX", "WRRB_FLEX"],  # overlap without nesting
+    ["QB", "WRRB_FLEX", "REC_FLEX", "FLEX", "SUPER_FLEX"],
+)
+
+
+@pytest.mark.parametrize("slots", SLOT_MIXES)
+def test_the_fast_picker_matches_the_exact_one(slots: list[str]) -> None:
+    rng = np.random.default_rng(1)
+    for _ in range(60):
+        n = int(rng.integers(3, 15))
+        positions = [str(p) for p in rng.choice(POSITIONS, n)]
+        points = np.round(rng.uniform(-2, 25, n), 1)
+        available = rng.random((40, n)) < 0.7
+        started = pick_lineups(slots, positions, points, available)
+        assert not (started & ~available).any()
+        starting = [s for s in slots if s != "BN"]
+        for mask, chosen in zip(available, started, strict=True):
+            pairs = [
+                (p, float(v) if m else 0.0) for p, v, m in zip(positions, points, mask, strict=True)
+            ]
+            best, _ = best_lineup(starting, pairs)
+            assert points[chosen].sum() == pytest.approx(best)
