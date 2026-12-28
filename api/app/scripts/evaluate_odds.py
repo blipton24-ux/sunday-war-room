@@ -39,6 +39,7 @@ import json
 import pickle
 import time
 from collections.abc import Mapping, Sequence
+from functools import lru_cache
 from multiprocessing import Pool
 from pathlib import Path
 from typing import Any
@@ -173,11 +174,13 @@ def project_season(job: tuple[int, dict[str, dict[str, float]], Path]) -> str:
     return f"{season} done in {(time.time() - started) / 60:.1f} min"
 
 
+@lru_cache(maxsize=4)
 def load_season(runs_dir: Path, season: int) -> dict[str, Any]:
     out: dict[str, Any] = pickle.loads((runs_dir / f"proj-{season}.pkl").read_bytes())
     return out
 
 
+@lru_cache(maxsize=4)
 def ranges(runs_dir: Path, fmt: str = "half") -> Calibration:
     """Ranges fitted on the tuning seasons' week-ahead projections of players who played."""
     rows = []
@@ -339,6 +342,12 @@ def replay_league(job: tuple[str, int, int, bool, float, str]) -> list[dict[str,
     return out
 
 
+def replay_job(
+    job: tuple[str, int, int, bool, float, str],
+) -> tuple[tuple[str, int, int, bool, float, str], list[dict[str, Any]]]:
+    return job, replay_league(job)
+
+
 def replay(stage: str, runs_dir: Path, sd: float, jobs: int) -> pd.DataFrame:
     seasons = TUNE if stage == "tune" else HELD
     work = [
@@ -347,15 +356,23 @@ def replay(stage: str, runs_dir: Path, sd: float, jobs: int) -> pd.DataFrame:
         for moves in (False, True)
         for i in range(LEAGUES[stage])
     ]
+    # each league is saved as it finishes, so a stopped run carries on where it was
+    parts = runs_dir / f"{stage}-parts"
+    parts.mkdir(exist_ok=True)
+
+    def part(job: tuple[str, int, int, bool, float, str]) -> Path:
+        return parts / f"{job[1]}-{job[2]}-{int(job[3])}-{job[4]}.pkl"
+
+    waiting = [job for job in work if not part(job).exists()]
     started = time.time()
-    rows: list[dict[str, Any]] = []
     with Pool(jobs) as pool:
-        for done, result in enumerate(pool.imap_unordered(replay_league, work), 1):
-            rows += result
-            if done % 40 == 0:
-                print(f"{done}/{len(work)} leagues, {(time.time() - started) / 60:.1f} min",
+        for done, (job, result) in enumerate(pool.imap_unordered(replay_job, waiting), 1):
+            pd.DataFrame(result).to_pickle(part(job))
+            if done % 20 == 0:
+                print(f"{done}/{len(waiting)} leagues, {(time.time() - started) / 60:.1f} min",
                       flush=True)  # fmt: skip
-    frame = pd.DataFrame(rows).sort_values(["season", "moves", "league", "week", "team"])
+    rows = pd.concat([pd.read_pickle(part(job)) for job in work], ignore_index=True)
+    frame: pd.DataFrame = rows.sort_values(["season", "moves", "league", "week", "team"])
     frame.to_pickle(runs_dir / f"{stage}.pkl")
     return frame
 

@@ -49,14 +49,15 @@ def test_the_draft_takes_turns_and_respects_the_position_limits() -> None:
 def test_every_team_plays_once_a_week() -> None:
     games = round_robin([1, 2, 3, 4], range(1, 7), np.random.default_rng(0))
     for week in range(1, 7):
-        assert sorted(t for w, h, a in games if w == week for t in (h, a)) == [1, 2, 3, 4]
+        playing = [t for w, h, a in games if w == week for t in (h, a) if t is not None]
+        assert sorted(playing) == [1, 2, 3, 4]
 
 
 def test_a_lineup_is_picked_on_projections_and_scored_on_what_happened() -> None:
     positions = {"a": "QB", "b": "QB", "c": "QB"}
     projected = {"a": 20.0, "b": 18.0, "c": 5.0}
     actual = {"b": 3.0, "c": 30.0}  # a did not play
-    assert started_points(["QB"], ["a", "b", "c"], positions, projected, actual) == 3.0
+    assert started_points(["QB", "BN"], ["a", "b", "c"], positions, projected, actual) == 3.0
 
 
 def test_a_move_swaps_the_weakest_player_for_a_clearly_better_free_one() -> None:

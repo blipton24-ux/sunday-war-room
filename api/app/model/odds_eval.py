@@ -13,7 +13,7 @@ import pandas as pd
 from app.adapters.base import SeasonRules
 from app.model.distribution import Calibration, PositionFit
 from app.model.season_sim import Game, SimPlayer, SimTeam, simulate_season
-from app.model.value import best_lineup
+from app.model.value import best_lineup, starting_slots
 
 MOVE_GAIN = 10.0  # rest-of-season points a free agent must add to be worth a move
 BOOTSTRAP = 2000
@@ -101,7 +101,8 @@ def started_points(
     """What the best projected lineup of those who played really scored. `actual` holds only
     the players who took the field (inactives are named before kickoff)."""
     playing = [p for p in roster if p in actual]
-    _, used = best_lineup(slots, [(positions[p], projected.get(p, 0.0)) for p in playing])
+    pairs = [(positions[p], projected.get(p, 0.0)) for p in playing]
+    _, used = best_lineup(starting_slots(slots), pairs)
     return float(sum(actual[playing[i]] for i in used))
 
 
