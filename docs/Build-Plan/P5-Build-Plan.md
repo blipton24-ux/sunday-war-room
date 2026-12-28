@@ -9,7 +9,7 @@ tags: [build-plan, strategy]
 Answer "how do I win this season?". Scope and order: [ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md).
 
 ## Status
-2026-12-28: the floating glass tab bar ([ADR-172](../Decisions/ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md)) is **built, reviewed and tested 2026-12-28, both small fixes done and retested; merged 2026-12-28 by the glass tab bar's pull request; not deployed anywhere, and not yet in the local live app; no real iPhone yet, so V-81 to V-86 stay open**. None of the seven parts is built. Next: Shape of part 1 (playoff odds).
+2026-12-28: the floating glass tab bar ([ADR-172](../Decisions/ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md)) is **built, reviewed and tested 2026-12-28, both small fixes done and retested; merged 2026-12-28 (PR #17); not deployed anywhere, and not yet in the local live app; no real iPhone yet, so V-81 to V-86 stay open**. None of the seven parts is built. Next: Shape of part 1 (playoff odds).
 
 ## Steps
 Each part is its own run of [the loop](../Process.md).

@@ -103,7 +103,7 @@ Built, reviewed and tested 2026-12-24 on branch `p6-settings`; merged 2026-12-24
 | V-80 | **Refreshing and switching leagues during live games.** | No live games during Test | Refresh and switch leagues from More and Settings during games | By hand | Open |
 
 ## Not yet seen working: floating glass tab bar (ADR-172, 2026-12-28)
-Built, reviewed and tested 2026-12-28 in Edge and Playwright WebKit, both small fixes done and retested; merged 2026-12-28 by the glass tab bar's pull request; not deployed, and not yet in the local live app. Nothing here has been checked on a real device.
+Built, reviewed and tested 2026-12-28 in Edge and Playwright WebKit, both small fixes done and retested; merged 2026-12-28 (PR #17); not deployed, and not yet in the local live app. Nothing here has been checked on a real device.
 
 | ID | What | Why not yet | How to check | When | Status |
 |---|---|---|---|---|---|
