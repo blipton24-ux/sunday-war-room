@@ -34,6 +34,15 @@ colors:
   pos-flex: "#A3E635"
   pos-k: "#C084FC"
   pos-dst: "#22D3EE"
+glass:
+  tint: "rgb(255 255 255 / 0.72)"
+  edge: "rgb(18 20 15 / 0.14)"
+  shine: "rgb(255 255 255 / 0.9)"
+  dark-tint: "rgb(27 30 26 / 0.76)"
+  dark-edge: "rgb(255 255 255 / 0.14)"
+  dark-shine: "rgb(255 255 255 / 0.16)"
+  blur: 20px
+  saturate: 1.8
 typography:
   display:
     fontFamily: Schibsted Grotesk
@@ -106,8 +115,9 @@ components:
     textColor: "{colors.text}"
     rounded: "{rounded.md}"
   tab-active:
-    textColor: "{colors.text}"
-    indicatorColor: "{colors.brand-ink}"
+    backgroundColor: "{colors.brand}"
+    textColor: "{colors.on-brand}"
+    rounded: 27px
 ---
 
 # No Huddle
@@ -121,7 +131,7 @@ components:
 **Key characteristics:**
 - The call reads first: "Start Shakir, sit Coker" in display type on the Volt call card.
 - One electric brand color, used sparingly; everything else neutral.
-- Matte surfaces, small corners, no glow, no gradients.
+- Matte surfaces, small corners, no glow, no gradients. One exception: the phone's tab bar is glass (ADR-172).
 - Numbers line up (tabular figures) and never jump during live updates.
 - Light and dark are equals; the theme follows the phone.
 
@@ -130,7 +140,7 @@ components:
 **Strategy:** Restrained. One brand color (Volt) plus neutrals and three status colors; color always carries meaning.
 **Light or dark:** both. Managers decide on a couch in the morning, glance in a sunny stadium in the afternoon and check at night, so the app follows the phone's setting ([ADR-101](docs/Decisions/ADR-101-P6-Theme-Follows-The-Phone.md)). Light is "laminate" (cool grey ground, white surfaces); dark is "graphite" (warm near-black, never navy).
 
-- **Volt (`brand`)** appears only on: the logo mark, the call card, primary buttons, the LIVE tag, the win-chance bar, the range band in the player sheet, and the active-tab indicator. Text on Volt is always `on-brand` (14:1).
+- **Volt (`brand`)** appears only on: the logo mark, the call card, primary buttons, the LIVE tag, the win-chance bar, the range band in the player sheet, and behind the selected tab of the phone's bar. Text on Volt is always `on-brand` (14:1).
 - **`brand-ink`** is Volt's readable form for text and thin lines on light backgrounds (olive, 5.4:1 on the ground); in dark, Volt itself is readable (14:1), so `dark-brand-ink` is Volt.
 - **Status:** `success` = START / good / gains, `error` = SIT / bad, `warning` = CLOSE / caution. Each always comes with its word or an arrow, never color alone.
 - **Position colors** are fixed across the app and only appear as small slot tags.
@@ -148,7 +158,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 
 ## Layout
 
-- **Phone (≤ 640 px):** one column, 14-16 px side padding. Top: a slim score strip on every screen (logo tile, "You" and opponent scores with small labels, LIVE or PROJ tag, win chance, 5 px Volt win bar). Then the page title with the week switcher on its right and the league name under it (Home shows the title alone and always the current week, [ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)); content; bottom tabs Home · Lineup · Matchup · More ([ADR-112](docs/Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-097](docs/Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)); More opens a sheet ([ADR-166](docs/Decisions/ADR-166-P6-Phone-More-Sheet.md)). Designed at 390 × 844 points.
+- **Phone (≤ 640 px):** one column, 14-16 px side padding. Top: a slim score strip on every screen (logo tile, "You" and opponent scores with small labels, LIVE or PROJ tag, win chance, 5 px Volt win bar). Then the page title with the week switcher on its right and the league name under it (Home shows the title alone and always the current week, [ADR-121](docs/Decisions/ADR-121-P6-Home-Design.md)); content; a floating glass bar of tabs, Home, Lineup, Matchup and More ([ADR-172](docs/Decisions/ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md), [ADR-112](docs/Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-097](docs/Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)); More opens a sheet ([ADR-166](docs/Decisions/ADR-166-P6-Phone-More-Sheet.md)). Designed at 390 × 844 points.
 - **Desktop (≥ 1024 px):** left sidebar (logo, the football screens, and at the bottom the league button, whose menu holds Settings and refresh, [ADR-117](docs/Decisions/ADR-117-P6-Settings-In-League-Menu.md); Sign out is in Settings only, [ADR-163](docs/Decisions/ADR-163-P6-Sign-Out-Only-In-Settings.md)), the same score strip across the top of the main area, main column fills the space, a 380-420 px right column for the player sheet and secondary context that scrolls on its own; max width 1600 px, 32 px side padding ([ADR-104](docs/Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
 - **Density:** compact; 4 px base. Rows are 52-60 px tall with a 1 px `line` divider. Lists are plain rows under section headings; cards only for things you act on ([ADR-102](docs/Decisions/ADR-102-P6-Cards-Only-For-Things-You-Act-On.md)).
 - Every tap target is at least 44 px. Safe-area padding top and bottom.
@@ -157,12 +167,23 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 
 - Separation comes from surface steps and 1 px lines, not shadows.
 - The player sheet and menus use one shadow: `0 8px 24px rgba(0,0,0,.18)` (offset plus blur), with a 45% black scrim behind the sheet.
-- No glows, no gradients, no frosted glass.
+- No glows, no gradients, and no frosted glass except the phone's tab bar (below).
+
+### Glass: the phone's tab bar only (ADR-172)
+
+- **Where:** the floating tab bar under 1024 px (and the Ask button beside it, when it arrives). Cards, headers, sheets, banners, menus and the desktop sidebar stay flat.
+- **Values:** the `glass` tokens above: tint, then `blur(20px) saturate(1.8)` (with `-webkit-`), the player sheet's one shadow, a 1 px inset `edge` and a 1 px `shine` along the top. The tint is heavier than Apple's so labels pass AA over white and black alike.
+- **Size:** pill 62 px tall, 31 px corners, 4 px inside, at most 19rem wide and centered, at least 8 px from the sides; 12 px above the bottom, or 12 px into the home bar's safe area. Pages end with `--dock-clear` of space so the last row scrolls above it; it is sized for the largest safe-area inset, so a browser bar sliding away on Android moves the pill and not the page.
+- **Large text** (the bar's width under 12rem, about 175% text on a phone): the labels are never capped. Columns size to their labels, the pill grows taller (22 px corners, tabs 14 px), and Volt paints the selected tab itself without sliding. Spacing inside the bar is in px so it doesn't grow with the text.
+- **Selected tab:** Volt behind the whole 54 px tab (27 px corners, a 1 px `brand-ink` ring), `on-brand` icon (22 px) and label; it slides in 260 ms ease-in-out. Unselected: `text-mid`, `#3a3f36` light and `#c9cec4` dark. The focus ring sits inside the tab, in `text` (`on-brand` on the selected one).
+- **Solid fallback** (`surface`, no blur): when the browser cannot blur, and under reduced transparency or more contrast. In forced colors: system colors, a border, and `Highlight` behind the selected tab. Under reduced motion nothing slides.
+- **Press:** on this bar only, the pressed icon shrinks to 86% (120 ms, not under reduced motion). Everywhere else pressed is darker, with no shrinking.
+- **Picking a screen in More:** More stays selected until that screen shows, so the mark never goes back and forth. If it never does, the mark returns to the real screen after 20 seconds, or sooner when More is tapped or the page is shown again.
 
 ## Shapes
 
 - `sm` 4 px: tags (verdict, LIVE, position). `md` 6 px: buttons, inputs, toggles. `lg` 10 px: the call card and scoreboard. `sheet` 16 px: top corners of the player sheet. `full`: avatars only.
-- No pill buttons. Nested elements use the outer radius minus the gap.
+- No pill buttons (the tab bar is the one pill-shaped thing, ADR-172). Nested elements use the outer radius minus the gap.
 
 ## Components
 
@@ -193,6 +214,7 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 - Do pair every status color with its word or an arrow.
 - Do use tabular numbers for every score, projection and percentage, except the big scoreboard score, which uses proportional figures so the decimal point doesn't open a gap ([ADR-116](docs/Decisions/ADR-116-P6-Big-Scores-Proportional-Figures.md)).
 - Don't use navy, gradients, glows, italic or condensed display type, or pill buttons.
+- Don't put glass on anything but the phone's tab bar (ADR-172).
 - Don't box lists in cards, nest cards, or add icons in colored circles.
 - Don't use Volt for "good": good is `success` green; Volt means brand and action.
 - Don't join words with middle dots or bullets ("RB · DAL · 14.1 pts/wk"): they read as machine-made. Write a short sentence or use a comma ("RB, Dallas. Drop Allgeier."), or give each fact its own labelled column ([ADR-142](docs/Decisions/ADR-142-P6-No-Middle-Dots.md)).
@@ -226,3 +248,4 @@ Every text pairing passes WCAG AA in both themes (checked 2026-12-17: muted text
 | 2026-12-21 | Accuracy: a wall of colored posters with its own entrance motion, the one exception to the calm rules | Owner decision after three mockup rounds: a season in review should look like one (ADR-160) |
 | 2026-12-24 | Settings: docked panel in the app's cards, short confirm boxes; Sign out only in Settings | Owner decision after three mockup rounds (ADR-163, ADR-165) |
 | 2026-12-24 | Phone More menu: grouped sheet, recent leagues then All leagues, big buttons | Owner decision after two rounds, against the recommended options (ADR-166) |
+| 2026-12-28 | Phone tab bar floats as a glass pill; glass nowhere else | Owner choice (ADR-172, direction A in `mockups/p5-tab-bar.html`): look current while numbers stay on flat surfaces |

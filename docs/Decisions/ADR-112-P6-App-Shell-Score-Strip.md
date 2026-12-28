@@ -10,6 +10,8 @@ status: accepted
 
 > Amended 2026-12-24 by [ADR-166](ADR-166-P6-Phone-More-Sheet.md): the phone's More menu is a sheet with the current league and Refresh, a recent-leagues switcher and big screen buttons.
 
+> Amended 2026-12-28 by [ADR-172](ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md): the phone's bottom tabs become a floating glass pill.
+
 ## Context
 Step 1d needed the frame every screen is built in: what sits at the top, where the league and week live, and where "the call" goes. Four directions were built on the same Week 15 Lineup, phone and desktop (`mockups/p6-shell-four-directions.html`): a scoreboard strip (V1), a call bar docked above the tabs (V2), a big title with no header (V3) and a graphite band (V4). The owner liked V1's desktop strip and V2's call bar, but V2 only works if the app can make the swap. A check on 2026-12-17 found Sleeper's API is read-only and ESPN's write endpoint is unofficial, so the swap can't be made for users (backlog P-31).
 

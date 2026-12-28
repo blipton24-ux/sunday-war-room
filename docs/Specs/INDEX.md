@@ -31,6 +31,6 @@ What No Huddle is and how it's put together. Read these before building.
 - [Rankings](Rankings-Screen.md): a reference list of every player with owner filter and search
 - [Player sheet](Player-Sheet.md): opened by tapping any player: projection, reasons, season grid, usage
 - [Accuracy](Accuracy-Screen.md): the lineup-call record, then how close the projections were, as four posters (merged 2026-12-22)
-- [Settings](Settings-Screen.md): leagues first, one row each with a panel, then connections, appearance and account (built on `p6-settings`, not merged)
+- [Settings](Settings-Screen.md): leagues first, one row each with a panel, then connections, appearance and account (merged 2026-12-24)
 
 Up: [Home](../README.md)

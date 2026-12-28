@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-018: AI assistant (P3) — Claude tool-using agent + news search (RAG)
 
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md) and [ADR-170](ADR-170-P5-Ask-Button-On-Every-Screen.md): the assistant is P5's last part and opens from an Ask button on every screen.
+
 > **Moved to P5 by [ADR-049](ADR-049-Phases-Reordered-ESPN-First.md)**, together with strategy tendencies. "P3" below means the AI phase.
 
 ## Context

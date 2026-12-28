@@ -12,10 +12,10 @@ Choices nobody has made yet, and when each is needed. Each is decided by the own
 ### Still open
 | # | Question | Needed by | Notes |
 |---|---|---|---|
-| 14 | What should Trades do? | P6 step 6 | The owner deferred the Trades screen on 2026-12-20 until its features are clearer. Today's screen: ideas plus an analyzer ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)) |
-| 9 | News sources for the assistant's search (licensing, coverage) | P5 spec | Partly answered: ESPN's Rotowire notes, tagged by athlete id, have been archived for every projected player since 2026-12-01 ([ADR-083](../Decisions/ADR-083-P4-Player-News-For-Every-Player-Archived.md)). Open: whether they are enough, and whether they may be used this way in a public app |
-| 10 | Embedding model and provider for that search | P5 spec | An embedding turns text into numbers so similar notes can be found |
-| 11 | How many AI messages a day per user | P5 spec | Driven by cost |
+| 14 | What should Trades do? | P5 part 3 | The owner deferred the Trades screen on 2026-12-20 until its features are clearer. Today's screen: ideas plus an analyzer ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)). It is now [P5](../Build-Plan/P5-Build-Plan.md) part 3 |
+| 9 | News sources for the assistant's search (licensing, coverage) | P5 part 7 | Partly answered: ESPN's Rotowire notes, tagged by athlete id, have been archived for every projected player since 2026-12-01 ([ADR-083](../Decisions/ADR-083-P4-Player-News-For-Every-Player-Archived.md)). Open: whether they are enough, and whether they may be used this way in a public app |
+| 10 | Embedding model and provider for that search | P5 part 7 | An embedding turns text into numbers so similar notes can be found |
+| 11 | How many AI messages a day per user | P5 part 7 | Driven by cost |
 | 1 | Which container platform: Railway, Render or Fly.io? | P8 deploy ([ADR-042](../Decisions/ADR-042-Deploy-As-Phase-5.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)) | Verify current pricing, managed Postgres with **pgvector**, Redis, deploy-from-GitHub flow |
 | 2 | Domain name | P8 deploy | About $10-15 a year. Comes after the No Huddle name checks (domain, trademark, app stores; backlog P-30, [ADR-106](../Decisions/ADR-106-P6-Name-No-Huddle.md)) |
 | 6 | Privacy policy and terms page content | Before public launch | Google's sign-in verification needs them too |

@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-120: Three rings at the top of Home
 
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): the playoff simulation is P5 part 1, Playoff odds.
+
 ## Context
 The owner liked the three rings at the top of the WHOOP app (sleep, recovery, strain): one glance tells you how you stand. The owner asked for something similar on Home, for how good the team is and its playoff chances.
 

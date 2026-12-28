@@ -14,14 +14,14 @@ A fantasy manager on a phone first: Sunday morning, during games, and midweek. D
 ## Behaviour
 ### On every screen
 - **Score strip** on top: both scores, LIVE / PROJ / FINAL and the win chance. Tapping it opens Matchup ([ADR-112](../Decisions/ADR-112-P6-App-Shell-Score-Strip.md), [ADR-130](../Decisions/ADR-130-P6-Tapping-The-Strip-Opens-Matchup.md)).
-- **Phone:** four tabs: Home, Lineup, Matchup, More. More opens a sheet with the league switcher, Rankings, Waivers, Trades, Accuracy and Settings (below). Chat joins in P5 ([ADR-097](../Decisions/ADR-097-P6-Chat-Tab-Hidden-Until-P5.md)). Pulling down re-reads the latest saved numbers; Refresh in More (Refresh league until the new sheet is built) fetches new ones from Sleeper or ESPN.
+- **Phone:** four tabs: Home, Lineup, Matchup, More. More opens a sheet with the league switcher, Rankings, Waivers, Trades, Accuracy and Settings (below). Decided 2026-12-28, not built: the bar gains Strategy, trades and waivers sit together as Moves in More ([ADR-169](../Decisions/ADR-169-P5-Five-Button-Bar-And-Moves-In-More.md)), and an Ask button on every screen opens the chat ([ADR-170](../Decisions/ADR-170-P5-Ask-Button-On-Every-Screen.md)). Pulling down re-reads the latest saved numbers; Refresh in More fetches new ones from Sleeper or ESPN.
 - **Desktop:** a left sidebar with every football screen; Settings is in the league menu ([ADR-117](../Decisions/ADR-117-P6-Settings-In-League-Menu.md)); the player sheet opens in the right column ([ADR-104](../Decisions/ADR-104-P6-Desktop-Layout-Sidebar-And-Two-Columns.md)).
 - **Tapping a player** on Lineup, Matchup, Waivers or Rankings opens the [player sheet](Player-Sheet.md).
 - **Loading, empty, error, stale and offline** look the same everywhere ([ADR-099](../Decisions/ADR-099-P6-Shared-Screen-States.md), [ADR-115](../Decisions/ADR-115-P6-Shared-Parts-And-States.md)).
 - **An ESPN league whose sign-in expired** shows "Reconnect ESPN" instead of its data.
 
 ### The More sheet (phone)
-Built on branch `p6-settings` (2026-12-24); not merged ([ADR-166](../Decisions/ADR-166-P6-Phone-More-Sheet.md), `mockups/p6-more-r2.html`, version B with big buttons).
+Merged 2026-12-24 (PR #16) ([ADR-166](../Decisions/ADR-166-P6-Phone-More-Sheet.md), `mockups/p6-more-r2.html`, version B with big buttons).
 - A card with the current league, its sync time and **Refresh**.
 - Tapping the league opens up to three recently used leagues above it, then **All leagues** with search. The recent order is remembered on the device.
 - Big buttons: Rankings, Waivers, Trades, Accuracy, then Settings across the width; **Connect a league** last.
@@ -38,18 +38,18 @@ Built on branch `p6-settings` (2026-12-24); not merged ([ADR-166](../Decisions/A
 | Rankings | How good is he compared with everyone in my league? | [Rankings](Rankings-Screen.md) | Merged |
 | Player sheet | What do I need to know about this player? | [Player sheet](Player-Sheet.md) | Merged |
 | Accuracy | Can I trust these numbers? | [Accuracy](Accuracy-Screen.md) | Merged 2026-12-22 (PR #15): four posters, lineup calls first (ADR-160) |
-| Trades | Is this trade good for me? | None yet; below | Old layout, deferred |
-| Settings | My leagues, platforms, theme and account | [Settings](Settings-Screen.md) | Built on `p6-settings` (ADR-161 to ADR-167), reviewed and tested 2026-12-24, not merged; `main` has the old layout |
-| Sign in, Onboarding | Get in and connect a league | None yet; below | Old layout |
+| Trades | Is this trade good for me? | None yet; below | Old layout; redone in P5 part 3 |
+| Settings | My leagues, platforms, theme and account | [Settings](Settings-Screen.md) | Merged 2026-12-24 (PR #16; ADR-161 to ADR-167) |
+| Sign in, Onboarding | Get in and connect a league | None yet; below | Old layout; P8 |
 
 ### Screens P6 has not redone yet
-They already have the new colors, fonts and shell from step 1; their layouts date from P1-P3.
+They already have the new colors, fonts and shell from step 1; their layouts date from P1-P3. Trades is redone in P5, sign-in and onboarding in P8 ([ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)).
 
 **Trades (P2):** the league's trade rules in the title (this-season value only for dynasty and keeper leagues, trade deadline). "Ideas for you" with a slider for how much the other team may lose (0-3 points a week, default 1), each idea showing what I give and get and both teams' change a week, with "Open in the analyzer". The analyzer: pick any two teams and the players each gives; the result shows each team's change a week, best lineup before and after, and who has to be dropped ([ADR-048](../Decisions/ADR-048-Trades-Lineup-Impact.md)).
 
 **Accuracy (P6):** four posters: the lineup-call record, the best call, the projections against a simple guess (each player's average), and by position; past-season results before week 1 ([Accuracy screen](Accuracy-Screen.md)).
 
-**Settings (today):** connected platforms, leagues, theme (match my phone, light, dark), install, sign out, delete account; for the app's owner, a model preview switch ([ADR-081](../Decisions/ADR-081-P4-Going-Live-In-Shadow-Mode.md)). The redesign, built on `p6-settings` and not merged, is in the [Settings screen spec](Settings-Screen.md).
+**Settings:** connected platforms, leagues, theme (match device, light, dark), install, sign out, delete account; for the app's owner, a model preview switch ([ADR-081](../Decisions/ADR-081-P4-Going-Live-In-Shadow-Mode.md)). Details: [Settings screen spec](Settings-Screen.md).
 
 **Sign in:** the logo, "Sign in with Google" and "Email me a link".
 
@@ -67,6 +67,6 @@ They already have the new colors, fonts and shell from step 1; their layouts dat
 - 390 px and 360 px phones, and 320 px (200% text zoom): no sideways scroll, checked in the end-to-end tests.
 
 ## Status
-2026-12-24: Settings and the phone's More sheet built on `p6-settings`, not merged; Accuracy merged 2026-12-22. 2026-12-21: updated as each screen ships; the order of the remaining screens is in the [P6 Build Plan](../Build-Plan/P6-Build-Plan.md).
+2026-12-28: P6 closed; Settings and the phone's More sheet merged 2026-12-24, Accuracy 2026-12-22. Trades, sign-in and onboarding keep their old layout.
 
 Related: [Design System](Design-System.md) · [P6 Build Plan](../Build-Plan/P6-Build-Plan.md) · [Features by Phase](Features-by-Phase.md) · [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md) · [PWA](../Concepts/PWA.md) · [Specs index](INDEX.md)

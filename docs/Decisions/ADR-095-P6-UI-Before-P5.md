@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-095: The UI/UX overhaul (P6) comes before the AI assistant (P5)
 
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): P6 is closed. Sign in and Onboarding moved to P8; Trades, the playoff simulation and chat readiness moved to P5.
+
 ## Context
 With P4 merged (2026-12-17), the next phase in order was P5, the AI assistant and strategy tendencies ([ADR-049](ADR-049-Phases-Reordered-ESPN-First.md)). The screens, though, had grown one feature at a time since P1 (waivers, trades, live game day, ESPN, rankings, accuracy) without a design pass, and the owner judged the UI the weakest part of the app. A store app later (wrapping the web app with Capacitor, after deploy) also depends on screens that already work well on phones.
 

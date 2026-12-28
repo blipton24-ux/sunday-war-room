@@ -31,15 +31,16 @@ One record per decision: the context, the options, the choice, why, and the trad
 - [ADR-094 One loop and note templates](ADR-094-One-Loop-Process-And-Note-Templates.md): every piece of work goes Shape → Decide → Design → Build → Review → Test → Ship → Learn, one tool per step; every note starts from a template
 
 ## Phase order
-Latest first to read: ADR-050 and ADR-095 give the order in force.
+Latest first to read: ADR-168 gives the order in force (with ADR-050).
 
 - [ADR-009 Phasing](ADR-009-Phasing.md): P1-P4 (current order: ADR-049, ADR-050, ADR-095)
 - [ADR-034 Ship model v1, upgrade later](ADR-034-Ship-Model-v1-Upgrade-Later.md): P1 launched on model 1.0.0; upgrades came in P4, each gated on the backtest
 - [ADR-042 Deploy becomes Phase 5](ADR-042-Deploy-As-Phase-5.md): build locally with CI, deploy once the app is complete (now P8, ADR-050)
 - [ADR-043 Phases renumbered](ADR-043-Phases-Renumbered.md): **superseded by ADR-049**
-- [ADR-049 Phases reordered, ESPN first](ADR-049-Phases-Reordered-ESPN-First.md): P3 ESPN, P4 model, P5 AI, P6 UI; amended by ADR-050 and ADR-095
+- [ADR-049 Phases reordered, ESPN first](ADR-049-Phases-Reordered-ESPN-First.md): P3 ESPN, P4 model, P5 AI, P6 UI; amended by ADR-050, ADR-095 and ADR-168
 - [ADR-050 Yahoo is P7, deploy is P8](ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md): P3 is ESPN only; Yahoo right before deployment
 - [ADR-095 P6 UI before P5](ADR-095-P6-UI-Before-P5.md): the UI/UX overhaul runs next, phone-first, then the AI assistant; phase numbers unchanged
+- [ADR-168 P6 closed, P5 is Strategy](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): sign-in and onboarding move to P8; seven parts, chat last
 
 ## Technology
 - [ADR-012 Frontend: Next.js](ADR-012-Frontend-NextJS.md): React + TypeScript + Tailwind
@@ -199,6 +200,9 @@ Latest first to read: ADR-050 and ADR-095 give the order in force.
 - [ADR-165 Settings look](ADR-165-P6-Settings-Look-Docked-Panel.md): docked panel in the app's cards, app install card, short confirm boxes
 - [ADR-166 The phone's More sheet](ADR-166-P6-Phone-More-Sheet.md): grouped sheet, three recent leagues then All leagues, big screen buttons; amends ADR-112, ADR-115 and ADR-163
 - [ADR-167 Settings desktop columns](ADR-167-P6-Settings-Desktop-Appearance-On-The-Left.md): Appearance moves to the left column; amends ADR-165 and ADR-161
+- [ADR-169 Five-button bar](ADR-169-P5-Five-Button-Bar-And-Moves-In-More.md): Home, Lineup, Matchup, Strategy, More; Moves in More; amends ADR-025 and ADR-166
+- [ADR-170 Ask button](ADR-170-P5-Ask-Button-On-Every-Screen.md): the AI chat is a button on every screen, not a tab; amends ADR-097
+- [ADR-172 Floating glass tab bar](ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md): a glass pill with a glass Ask button beside it; glass on those two only; amends ADR-110, ADR-112, ADR-169 and ADR-170
 
 ## Replaced
 Kept for history; the entry says what replaced each one. ADR-017, ADR-028 and ADR-043 above are partly or fully replaced too.

@@ -6,7 +6,7 @@ tags: [spec, product, planning]
 # Features by Phase
 
 ## Purpose
-Phasing: [ADR-009](../Decisions/ADR-009-Phasing.md). Each phase ships working and passing CI. Order after P2 ([ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md), [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)): P3 ESPN, P4 improved model, **P6 UI/UX overhaul (in progress)**, P5 AI assistant + strategy tendencies, P7 Yahoo, P8 deploy + push alerts. P6 runs before P5; the numbers stay.
+Phasing: [ADR-009](../Decisions/ADR-009-Phasing.md). Each phase ships working and passing CI. Order after P2 ([ADR-049](../Decisions/ADR-049-Phases-Reordered-ESPN-First.md), [ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md), [ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md), [ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)): P3 ESPN, P4 improved model, P6 UI/UX overhaul (closed 2026-12-28), **P5 Strategy (next)**, P7 Yahoo, P8 deploy + push alerts. The numbers stay.
 
 ## P1 — Sleeper MVP
 Built 2026-11-09; the deploy moved to P8. This is what P1 shipped. P6 has since redone Home, Lineup and Matchup, and the 2.1.0 model replaced v1 (P4).
@@ -37,16 +37,19 @@ Plan: [P3 Build Plan](../Build-Plan/P3-Build-Plan.md).
 ## P4 — Improved model projections (built, merged 2026-12-17)
 A machine-learning projection model ([ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)): XGBoost predicts each player's stats from a table of signals known before kickoff (role, team volume, betting market, opponent, injuries and depth), and each league's own scoring turns them into points, with ranges and plain "why this number" factors. It ships only if it beats the current model on four held-out seasons and the current season's weeks ([ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)). Plan: [P4 Build Plan](../Build-Plan/P4-Build-Plan.md). Shipped as model 2.1.0 for every position ([ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md), [ADR-088](../Decisions/ADR-088-P4-Kickers-And-Defenses-2-1-0.md)), with rest-of-season projections, ranges per projection band, player news, the chance a player plays, and a **Rankings** screen ([ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md)). IDP players and dynasty/keeper value are later.
 
-## P5 — AI assistant + strategy tendencies
-- **Chat tab:** Claude agent with read-only tools over No Huddle data plus news search (RAG) ([ADR-018](../Decisions/ADR-018-AI-Agent-With-RAG.md)).
+## P5 — Strategy (next)
+How do I win this season? Widened from "AI assistant + strategy tendencies" on 2026-12-28 ([ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)). In order: playoff odds, the Strategy screen, trades, season-long waivers, the move builder, tendencies and track record, then the AI chat. Plan: [P5 Build Plan](../Build-Plan/P5-Build-Plan.md). Not built.
+
+The assistant and tendencies, as scoped earlier:
+- **Ask** (the AI chat, a button on every screen, [ADR-170](../Decisions/ADR-170-P5-Ask-Button-On-Every-Screen.md)): Claude agent with read-only tools over No Huddle data plus news search (RAG) ([ADR-018](../Decisions/ADR-018-AI-Agent-With-RAG.md)).
 - News ingestion + embeddings (pgvector); news badges on players.
 - Per-user daily message limit; conversation history.
 - **Strategy tendencies** (new scope): a manager's habits shown as badges and nudges. What it measures and where it appears are decided in the P5 plan.
 
-## P6 — UI/UX overhaul (in progress)
+## P6 — UI/UX overhaul (closed 2026-12-28)
 A full design pass over every screen, button and the theme, phone-first so a store app later needs no redesign ([ADR-095](../Decisions/ADR-095-P6-UI-Before-P5.md)). Each screen goes through [the loop](../Process.md), starting with its spec. Plan: [P6 Build Plan](../Build-Plan/P6-Build-Plan.md).
 
-| Part | What changes for the user | State (2026-12-24) |
+| Part | What changes for the user | State (2026-12-28) |
 |---|---|---|
 | Brand and shell ([Design System](Design-System.md)) | New name, logo, colors and type; a score strip on every screen; four tabs; a desktop sidebar; the theme follows the phone | Merged 2026-12-19 |
 | [Home](Home-Screen.md) | "Do I need to do anything?" across every league | Merged 2026-12-19 |
@@ -56,21 +59,21 @@ A full design pass over every screen, button and the theme, phone-first so a sto
 | [Rankings](Rankings-Screen.md) | One list with tiers, an owner filter and search | Merged 2026-12-21 |
 | [Player sheet](Player-Sheet.md) | Tap any player: projection, reasons, 18-week season grid, usage | Merged 2026-12-21 |
 | [Accuracy](Accuracy-Screen.md) | How close the projections were, then how the lineup calls did | Merged 2026-12-22 (PR #15) |
-| Trades | To be decided | Deferred by the owner ([Open Questions](Open-Questions.md) #14) |
-| [Settings](Settings-Screen.md) and the phone's More sheet | Leagues first, a docked panel on desktop, a grouped More sheet | Designed 2026-12-24, build started; not merged |
-| Sign-in, onboarding | Restyled to match | Not started |
-| Playoff chances | A season simulation behind Home's third gauge ([ADR-120](../Decisions/ADR-120-P6-Home-Rings.md)) | Not started |
+| Trades | See P5 | Moved to P5 part 3 |
+| [Settings](Settings-Screen.md) and the phone's More sheet | Leagues first, a docked panel on desktop, a grouped More sheet | Merged 2026-12-24 (PR #16) |
+| Sign-in, onboarding | Restyled to match | Moved to P8 |
+| Playoff chances | A season simulation behind Home's third gauge ([ADR-120](../Decisions/ADR-120-P6-Home-Rings.md)) | Moved to P5 part 1 |
 
 ## P7 — Yahoo
 Yahoo adapter: OAuth "Sign in with Yahoo", token refresh (stored encrypted), Yahoo scoring coverage. Built right before deployment because Yahoo's sign-in needs an https return address and a real Yahoo league to verify against ([ADR-050](../Decisions/ADR-050-Yahoo-Phase-7-Deploy-Phase-8.md)).
 
 ## P8 — Deploy + push alerts
-Push alerts (starter ruled OUT, close matchup late, big swing; needs a real HTTPS address). Hosting platform, managed or self-run Postgres and Redis, `deploy.yml` (migrate, then roll out), domain and HTTPS, Google OAuth and Resend production setup, backups, live URL and screenshots in the README. Plan: [Later Phases Outline § P8](../Build-Plan/P2-P8-Outline.md#p8--deploy--push-alerts).
+Push alerts (starter ruled OUT, close matchup late, big swing; needs a real HTTPS address). Hosting platform, managed or self-run Postgres and Redis, `deploy.yml` (migrate, then roll out), domain and HTTPS, Google OAuth and Resend production setup, backups, live URL and screenshots in the README. Also Sign in and Onboarding (with U-37), moved from P6: done before anyone other than the owner uses the app. Plan: [Later Phases Outline § P8](../Build-Plan/P2-P8-Outline.md#p8--deploy--push-alerts).
 
 ## Later / optional
 paid tier (Stripe) ([ADR-011](../Decisions/ADR-011-Monetization.md)) · AWS + Terraform migration ([ADR-022](../Decisions/ADR-022-Hosting-Container-Platform.md)).
 
 ## Status
-2026-12-24: P1-P4 built and merged into `main`. P6 in progress: the shell, six screens and the player sheet merged, Settings being built. P5, P7 and P8 not started. Nothing is deployed yet.
+2026-12-28: P1-P4 built and merged into `main`; P6 closed, everything built in it merged. P5 planned, no code yet. P7 and P8 not started. Nothing is deployed yet.
 
 Related: [Product Vision](Product-Vision.md) · [P1 Build Plan](../Build-Plan/P1-Build-Plan.md) · [Later Phases Outline](../Build-Plan/P2-P8-Outline.md)

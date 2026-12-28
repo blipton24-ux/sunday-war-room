@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-048: Trade analyzer
 
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): Trades is P5 part 3.
+
 ## Options considered
 On the same example: you give one star WR for two good RBs.
 

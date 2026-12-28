@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-166: The phone's More menu is a grouped sheet
 
+> Amended 2026-12-28 by [ADR-169](ADR-169-P5-Five-Button-Bar-And-Moves-In-More.md): trades, waivers and the move builder are to sit together as Moves in More (not built).
+
 ## Context
 The owner found the phone's More menu confusing: one list mixed screens, leagues and Refresh, 10 choices with three leagues. It also had to hold up with many leagues. Mockups: `mockups/p6-more.html`, `p6-more-final.html` and `p6-more-r2.html`.
 
