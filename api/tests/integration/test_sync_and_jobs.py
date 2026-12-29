@@ -31,6 +31,7 @@ from app.jobs import league_jobs
 from app.jobs.league_jobs import connect_sleeper, sync_all_leagues, sync_league_job
 from app.jobs.tracking import create_run, stale_after
 from app.services import home, season_odds
+from app.services.projections import projection_pool
 from app.services.sync import sync_league, upsert_platform_players
 from tests.conftest import make_user
 from tests.sleeper_fixtures import LEAGUE_ID, fx
@@ -525,6 +526,8 @@ async def test_the_odds_a_sync_just_made_count_as_current(
     await db.refresh(league)
     team_id = await db.scalar(select(Team.id).where(Team.league_id == league.id).limit(1))
 
+    assert team_id is not None
+
     odds = await home._odds(db, league, team_id, 9)  # real times: the run's and the rows'
 
     assert odds is not None and odds.playoffs is not None
@@ -536,7 +539,7 @@ async def test_a_past_league_is_marked_off_season_as_the_sync_is_saved(
     ctx["router"].get("/state/nfl").respond(json={**fx("state"), "season_type": "post"})
     league, run_id = await connected(db)
     seen: list[bool] = []
-    real_pool = league_jobs.projection_pool
+    real_pool = projection_pool
 
     async def spy(session: AsyncSession, synced: League, week: int) -> Any:
         async with ctx["sessionmaker"]() as other:  # what Home would read at this moment
