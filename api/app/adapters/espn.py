@@ -782,6 +782,12 @@ def season_rules(st: _Settings, status: _Status) -> SeasonRules:
         unsupported = "playoff tiebreaker"
     elif st.scoringSettings.homeTeamBonus:
         unsupported = "home team bonus"
+    elif any(
+        len(weeks) > 1 and int(period) <= (sched.matchupPeriodCount or 0)
+        for period, weeks in sched.matchupPeriods.items()
+    ):
+        # one result for two weeks: playing each week out would count it twice
+        unsupported = "two-week matchups"
     return SeasonRules(
         kind="redraft",
         tiebreaker=tiebreaker or "points_for",

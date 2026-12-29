@@ -147,6 +147,19 @@ async def test_waivers_and_season_rules(router: Any, http: EspnHttp) -> None:
         ({"playoffSeedingRule": "TOTAL_POINTS_SCORED"}, {}, "points_for", None),
         ({"playoffSeedingRule": "SOMETHING_NEW"}, {}, "points_for", "playoff tiebreaker"),
         ({}, {"homeTeamBonus": 5}, "points_for", "home team bonus"),
+        # two NFL weeks to one regular-season game; two weeks to a playoff game is fine
+        (
+            {"matchupPeriodCount": 2, "matchupPeriods": {"1": [1, 2], "2": [3, 4], "3": [5]}},
+            {},
+            "points_for",
+            "two-week matchups",
+        ),
+        (
+            {"matchupPeriodCount": 2, "matchupPeriods": {"1": [1], "2": [2], "3": [3, 4]}},
+            {},
+            "points_for",
+            None,
+        ),
     ],
 )
 def test_rules_we_cannot_simulate_are_named(

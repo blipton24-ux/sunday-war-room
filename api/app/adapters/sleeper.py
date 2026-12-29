@@ -341,9 +341,12 @@ class SleeperAdapter:
             feeds = [m.t1_from or {}, m.t2_from or {}]
             if m.p not in (None, 1) or any("l" in f or f.get("w") in aside for f in feeds):
                 aside.add(m.m)
-            elif m.t1 is not None and m.t2 is not None:
-                winner = None if m.w is None else str(m.w)
-                games.append(BracketGame(m.r, str(m.t1), str(m.t2), winner))
+            else:
+                named = [str(t) for t in (m.t1, m.t2) if t is not None]
+                if named:  # one name: a team with a bye, its opponent not decided yet
+                    opponent = named[1] if len(named) > 1 else None
+                    winner = None if m.w is None else str(m.w)
+                    games.append(BracketGame(m.r, named[0], opponent, winner))
         return Bracket(tuple(games))
 
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]:

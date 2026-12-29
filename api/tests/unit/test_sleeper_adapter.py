@@ -332,5 +332,6 @@ async def test_the_bracket_is_the_title_path_only(
         BracketGame(1, "4", "5", "5"),
         BracketGame(1, "3", "6", None),
         BracketGame(2, "1", "5", None),
+        BracketGame(2, "2", None, None),  # a bye team, its opponent still to be decided
     )
     assert bracket.seeds == {}
