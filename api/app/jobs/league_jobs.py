@@ -94,6 +94,25 @@ async def _mark(
         await set_status(db, account, status)
 
 
+async def playoff_odds_step(ctx: Ctx, db: AsyncSession, league: League, week: int) -> None:
+    """This week's odds, with the real bracket once the playoffs start. Never fails a sync; a
+    bracket that can't be read leaves the saved odds as they were."""
+    bracket = None
+    start = (league.season_rules or {}).get("playoff_week_start")
+    if start and week >= start:
+        league_id, external_id = league.id, league.external_id
+        try:
+            bracket = await read_league(
+                ctx, db, league, lambda adapter: adapter.fetch_bracket(external_id)
+            )
+        except Exception as exc:
+            log.warning("bracket_read_failed", league_id=league_id, error=str(exc))
+            await db.rollback()
+            return
+        await db.refresh(league)  # a refused ESPN login rolls back and expires it
+    await season_odds_safely(db, league, week, bracket)
+
+
 def season_week(state: NflState) -> tuple[int, int]:
     """The week to treat as 'current'. Off-season/preseason clamps to week 1."""
     week = state.week if state.season_type == "regular" else 1
@@ -267,7 +286,7 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         await log_lineups_safely(db, synced, week)  # the advice just changed (ADR-156)
         fill = bool(await past_weeks.weeks_to_fill(db, synced))
         synced_id = synced.id
-        await season_odds_safely(db, synced, week)  # last: nothing else depends on it
+        await playoff_odds_step(ctx, db, synced, week)  # last: nothing else depends on it
         return {"league_id": synced_id, "week": week, **projected, "rest_of_season": ros,
                 "fill_in": fill}  # fmt: skip
 

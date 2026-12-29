@@ -67,6 +67,24 @@ Result = tuple[int, int, float]  # one meeting: team, opponent, the team's resul
 
 
 @dataclass(frozen=True)
+class PlayoffGame:
+    """One real game of the title bracket. Consolation and placing games are not listed."""
+
+    round: int  # 1 = the first playoff round
+    team: int
+    opponent: int | None  # None: a bye
+    winner: int | None  # None: not decided, or the platform hasn't said yet
+
+
+@dataclass(frozen=True)
+class Playoffs:
+    """The real bracket so far, and the platform's final places where it names them."""
+
+    games: Sequence[PlayoffGame]
+    seeds: Mapping[int, int] = field(default_factory=dict)  # team id -> seed
+
+
+@dataclass(frozen=True)
 class GameOdds:
     week: int
     opponent: int
@@ -83,6 +101,8 @@ class TeamOdds:
     expected_wins: float
     seeds: tuple[float, ...]  # the chance of each final place, first place first
     games: tuple[GameOdds, ...]
+    out: str | None = None  # out for good: "missed" the playoffs, or "knocked" out of them
+    out_round: int | None = None  # the playoff round he lost in
 
 
 # --------------------------------------------------------------------------- availability
@@ -280,16 +300,26 @@ def _bracket_places(size: int) -> list[int]:
 
 
 def _champions(
-    order: np.ndarray, field_size: int, round_scores: Sequence[np.ndarray], reseed: bool
-) -> np.ndarray:
-    """The champion's team index in each run. A seed past the field is a bye; an exact tie
-    goes to the better seed."""
+    order: np.ndarray,
+    field_size: int,
+    round_scores: Sequence[np.ndarray],
+    reseed: bool,
+    real: Sequence[Sequence[tuple[int, int, int | None]]] = (),
+    finished: int = 0,
+) -> tuple[np.ndarray, dict[int, int]]:
+    """The champion's team index in each run, and the teams already knocked out (index -> round,
+    from 1). A seed past the field is a bye; an exact tie goes to the better seed.
+
+    `real`: per round, the bracket's games as (team, opponent, winner) by index. `finished`: how
+    many rounds are wholly in the past, so their scores are final.
+    """
     runs = len(order)
     size = 2 ** len(round_scores)
     rows = np.arange(runs)[:, None]
     start = range(1, size + 1) if reseed else _bracket_places(size)
     alive = np.tile(np.array(start), (runs, 1))  # seed numbers
-    for scores in round_scores:
+    knocked: dict[int, int] = {}
+    for number, scores in enumerate(round_scores):
         half = alive.shape[1] // 2
         if reseed:  # best left against worst left
             a, b = alive[:, :half], alive[:, ::-1][:, :half]
@@ -298,12 +328,27 @@ def _champions(
         high, low = np.minimum(a, b), np.maximum(a, b)
         team_high = order[rows, high - 1]
         team_low = order[rows, np.minimum(low, field_size) - 1]
-        upset = (low <= field_size) & (scores[rows, team_low] > scores[rows, team_high])
+        played = low <= field_size
+        upset = played & (scores[rows, team_low] > scores[rows, team_high])
+        decided = np.full(upset.shape, number < finished) & played
+        for team, other, winner in real[number] if number < len(real) else ():
+            high_is = (team_high == team) & (team_low == other) & played
+            low_is = (team_high == other) & (team_low == team) & played
+            if not (high_is | low_is).any(axis=1).all():
+                raise SimulationRefused("this league's playoff bracket isn't one we can follow yet")
+            if winner is not None:
+                upset = np.where(high_is, winner == other, upset)
+                upset = np.where(low_is, winner == team, upset)
+                decided |= high_is | low_is
         alive = np.where(upset, low, high)
+        losers = np.where(upset, team_high, team_low)
+        for game in range(half):  # out in every run, in a game that is already settled
+            if decided[:, game].all() and (losers[:, game] == losers[0, game]).all():
+                knocked[int(losers[0, game])] = number + 1
         if reseed:
             alive = np.sort(alive, axis=1)
     champions: np.ndarray = order[rows[:, 0], alive[:, 0] - 1]
-    return champions
+    return champions, knocked
 
 
 def simulate_season(
@@ -319,12 +364,17 @@ def simulate_season(
     seed: int = 0,
     runs: int = RUNS,
     strength_sd: float = 0.0,
+    playoffs: Playoffs | None = None,
+    banked: Mapping[int, Mapping[int, float]] | None = None,
 ) -> dict[int, TeamOdds]:
     """Odds per team id, from `current_week` (not yet counted in any record) to the title.
 
     `played`: meetings already played, needed only for a head-to-head tiebreaker.
     `strength_sd`: how unsure we are of each team's level, as a share of its scores; one draw
     per team and run, the same all season.
+
+    Once the playoffs start, `playoffs` is the real bracket and `banked` (team id -> week ->
+    points) the scores of playoff weeks already over.
     """
     if rules.unsupported:
         raise SimulationRefused(f"we don't support this league's {rules.unsupported} yet")
@@ -333,7 +383,8 @@ def simulate_season(
     n = len(teams)
     playoff_rounds = _playoff_weeks(rules, n)
     assert rules.playoff_week_start is not None and rules.playoff_teams is not None
-    if current_week > rules.playoff_week_start:
+    under_way = current_week >= rules.playoff_week_start
+    if current_week > rules.playoff_week_start and playoffs is None:
         raise SimulationRefused("the playoffs are already under way")
     games = _remaining(ids, schedule, rules, current_week)
 
@@ -347,6 +398,9 @@ def simulate_season(
             level = np.maximum(1.0 + strength_sd * rng.standard_normal(runs), 0.0)
             total *= level[:, None]
         scores[:, :, i] = total
+        for k, week in enumerate(weeks):
+            if week < current_week:  # over: what he really scored
+                scores[:, k, i] = (banked or {}).get(team.team_id, {}).get(week, 0.0)
 
     index = {team_id: i for i, team_id in enumerate(ids)}
     wins = np.tile([t.wins + 0.5 * t.ties for t in teams], (runs, 1)).astype(float)
@@ -388,6 +442,11 @@ def simulate_season(
 
     divisions = [t.division for t in teams] if rules.divisions else None
     order = _standings(wins, points_for, head_to_head, divisions)
+    if under_way and playoffs is not None and playoffs.seeds:
+        if not set(ids) <= set(playoffs.seeds):
+            raise SimulationRefused("this league's playoff bracket isn't one we can follow yet")
+        by_seed = sorted(range(n), key=lambda i: playoffs.seeds[ids[i]])
+        order = np.tile(by_seed, (runs, 1))
     place = np.empty_like(order)
     place[np.arange(runs)[:, None], order] = np.arange(n)
     field_size = rules.playoff_teams
@@ -397,12 +456,35 @@ def simulate_season(
         scores[:, [weeks.index(w) for w in round_weeks], :].sum(axis=1)
         for round_weeks in playoff_rounds
     ]
-    champions = _champions(order, field_size, round_scores, rules.playoff_reseed)
+    real: list[list[tuple[int, int, int | None]]] = [[] for _ in playoff_rounds]
+    finished = sum(round_weeks[-1] < current_week for round_weeks in playoff_rounds)
+    if under_way and playoffs is not None:
+        for g in playoffs.games:
+            if g.opponent is not None and 1 <= g.round <= len(real):
+                winner = None if g.winner is None else index[g.winner]
+                real[g.round - 1].append((index[g.team], index[g.opponent], winner))
+        for number, round_weeks in enumerate(playoff_rounds[:finished]):
+            unmarked = {t for a, b, w in real[number] if w is None for t in (a, b)}
+            past = [w for w in round_weeks if w < current_week]
+            have = banked or {}
+            if any(w not in have.get(ids[t], {}) for t in unmarked for w in past):
+                raise SimulationRefused("the playoff results aren't in yet")
+    champions, knocked = _champions(
+        order, field_size, round_scores, rules.playoff_reseed, real, finished
+    )
 
     out = {}
     for i, team_id in enumerate(ids):
         in_it = made[:, i]
+        status, lost_in = None, None
+        if under_way:
+            if not in_it.any():
+                status = "missed"
+            elif i in knocked:
+                status, lost_in = "knocked", knocked[i]
         out[team_id] = TeamOdds(
+            out=status,
+            out_round=lost_in,
             playoffs=float(in_it.mean()),
             bye=float((place[:, i] < byes).mean()),
             title=float((champions == i).mean()),

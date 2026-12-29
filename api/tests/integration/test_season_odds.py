@@ -8,8 +8,10 @@ from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.base import Bracket, BracketGame
 from app.db.models import RestOfSeasonProjection, SeasonOdds, Team
 from app.services import home, season_odds
+from app.services.projections import compute_rest_of_season, projection_pool
 from tests.conftest import auth_headers
 
 pytestmark = pytest.mark.integration
@@ -127,3 +129,32 @@ async def test_home_still_shows_when_the_odds_cannot_be_read(
     monkeypatch.setattr(home, "saved_odds", broken)
 
     assert await home_odds(client, projected["user"].id) is None
+
+
+async def test_in_the_playoffs_the_real_bracket_decides_who_is_out(
+    db: AsyncSession, projected: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    league = projected["league"]
+    league.season_rules = {**league.season_rules, "playoff_week_start": 9}
+    await db.commit()
+    # a season ending three weeks from now needs its own rest-of-season projections
+    await compute_rest_of_season(db, league, 9, await projection_pool(db, league, 9))
+    teams = list(
+        await db.scalars(select(Team).where(Team.league_id == league.id).order_by(Team.id))
+    )
+    ext = [t.external_id for t in teams]  # seeded in this order; 8 make it
+    pairs = [(0, 7), (3, 4), (2, 5), (1, 6)]
+    bracket = Bracket(
+        tuple(BracketGame(1, ext[a], ext[b], ext[a]) for a, b in pairs),
+        {external: seed for seed, external in enumerate(ext, start=1)},
+    )
+
+    assert await season_odds.compute_season_odds(db, league, 9, bracket) == 12
+
+    rows = {r.team_id: r for r in await saved(db, league.id)}
+    out = [(rows[t.id].out, rows[t.id].out_round) for t in teams]
+    assert out[:4] == [(None, None)] * 4
+    assert out[4:8] == [("knocked", 1)] * 4
+    assert out[8:] == [("missed", None)] * 4
+    assert sum(rows[t.id].title or 0 for t in teams[:4]) == pytest.approx(1)
+    assert (await home_odds(client, projected["user"].id))["in_playoffs"] is True

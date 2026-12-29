@@ -168,6 +168,22 @@ class ScheduledGame:
     away_external_id: str | None  # None: a bye
 
 
+@dataclass(frozen=True)
+class BracketGame:
+    """One game on the way to the title. Consolation and placing games are not listed."""
+
+    round: int  # 1 = the first playoff round
+    team_external_id: str
+    opponent_external_id: str | None  # None: a bye
+    winner_external_id: str | None  # None: not decided yet
+
+
+@dataclass(frozen=True)
+class Bracket:
+    games: tuple[BracketGame, ...]
+    seeds: dict[str, int] = field(default_factory=dict)  # where the platform names them
+
+
 TransactionKind = Literal["waiver", "free_agent", "trade", "commissioner"]
 
 
@@ -214,6 +230,10 @@ class LeagueAdapter(Protocol):
     async def fetch_teams(self, league: LeagueData) -> list[TeamData]: ...
     async def fetch_matchups(self, league: LeagueData, week: int) -> list[MatchupData]: ...
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]: ...
+    async def fetch_bracket(self, league_id: str) -> Bracket:
+        """The playoff title bracket as it stands."""
+        ...
+
     async def fetch_schedule(
         self, league: LeagueData, weeks: Sequence[int]
     ) -> list[ScheduledGame]: ...

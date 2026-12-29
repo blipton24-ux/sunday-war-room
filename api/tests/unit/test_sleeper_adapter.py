@@ -12,6 +12,7 @@ import respx
 from app.adapters.base import (
     AdapterError,
     AdapterSchemaError,
+    BracketGame,
     LeagueAdapter,
     NotFoundOnPlatform,
 )
@@ -306,3 +307,30 @@ async def test_a_week_the_platform_has_not_paired_yet_has_no_schedule(
     )
     league = await adapter.fetch_league(LEAGUE_ID)
     assert await adapter.fetch_schedule(league, [12]) == []
+
+
+async def test_the_bracket_is_the_title_path_only(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    router.get(f"/league/{LEAGUE_ID}/winners_bracket").respond(
+        json=[
+            {"r": 1, "m": 1, "t1": 4, "t2": 5, "w": 5, "l": 4},
+            {"r": 1, "m": 2, "t1": 3, "t2": 6, "w": None, "l": None},
+            {"r": 2, "m": 3, "t1": 1, "t2": 5, "t2_from": {"w": 1}},
+            {"r": 2, "m": 4, "t1": 2, "t2": None, "t2_from": {"w": 2}},
+            {"r": 2, "m": 5, "t1": 4, "t2": None, "t1_from": {"l": 1}, "t2_from": {"l": 2}},
+            {"r": 3, "m": 6, "p": 1, "t1": None, "t2": None, "t1_from": {"w": 3}},
+            {"r": 3, "m": 7, "p": 3, "t1": 1, "t2": 2, "t1_from": {"l": 3}},
+            {"r": 3, "m": 8, "p": 5, "t1": 4, "t2": 6, "t1_from": {"w": 5}},
+        ]
+    )
+
+    bracket = await adapter.fetch_bracket(LEAGUE_ID)
+
+    assert bracket.games == (
+        BracketGame(1, "4", "5", "5"),
+        BracketGame(1, "3", "6", None),
+        BracketGame(2, "1", "5", None),
+    )
+    assert bracket.seeds == {}

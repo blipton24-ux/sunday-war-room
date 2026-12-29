@@ -15,9 +15,12 @@ from app.adapters.base import SeasonRules
 from app.model.distribution import Calibration, PositionFit
 from app.model.season_sim import (
     InjuryRate,
+    PlayoffGame,
+    Playoffs,
     SimPlayer,
     SimTeam,
     SimulationRefused,
+    TeamOdds,
     availability,
     pick_lineups,
     simulate_season,
@@ -297,3 +300,105 @@ def test_the_fast_picker_matches_the_exact_one(slots: list[str]) -> None:
             ]
             best, _ = best_lineup(starting, pairs)
             assert points[chosen].sum() == pytest.approx(best)
+
+
+# --------------------------------------------------------------------------- playoffs under way
+def seeded(points: Sequence[float]) -> list[SimTeam]:
+    """Team 1 finished first, team 2 second and so on; `points` is what each scores a week."""
+    return [team(i + 1, p, wins=9 - i, losses=i) for i, p in enumerate(points)]
+
+
+def playoffs(
+    teams: list[SimTeam], games: Sequence[PlayoffGame], week: int, **over: Any
+) -> dict[int, TeamOdds]:
+    args: dict[str, Any] = {
+        "schedule": [],
+        "rules": rules(playoff_teams=4),
+        "current_week": week,
+        "playoffs": Playoffs(tuple(games)),
+    }
+    odds: dict[int, TeamOdds] = run(teams, **args | over)
+    return odds
+
+
+FIRST_ROUND = [PlayoffGame(1, 1, 4, 4), PlayoffGame(1, 2, 3, 2)]
+
+
+def test_a_beaten_team_is_out_and_the_title_comes_from_who_is_left() -> None:
+    teams = seeded([99, 20, 10, 10, 10])
+    banked = {t.team_id: {3: 0.0} for t in teams}
+
+    odds = playoffs(teams, FIRST_ROUND, 4, banked=banked)
+
+    assert (odds[1].out, odds[1].out_round, odds[1].title) == ("knocked", 1, 0.0)
+    assert (odds[3].out, odds[3].title) == ("knocked", 0.0)
+    assert (odds[5].out, odds[5].playoffs, odds[5].title) == ("missed", 0.0, 0.0)
+    assert (odds[2].out, odds[2].playoffs, odds[2].title) == (None, 1.0, 1.0)
+    assert (odds[4].out, odds[4].title) == (None, 0.0)
+
+
+def test_a_finished_round_the_platform_has_not_marked_is_decided_by_its_scores() -> None:
+    teams = seeded([10, 10, 10, 10])
+    banked = {1: {3: 50.0}, 2: {3: 40.0}, 3: {3: 90.0}, 4: {3: 80.0}}
+    games = [PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, None)]
+
+    odds = playoffs(teams, games, 4, banked=banked)
+
+    assert [odds[i].out for i in (1, 2, 3, 4)] == ["knocked", "knocked", None, None]
+
+
+def test_it_will_not_guess_a_finished_round_without_its_scores() -> None:
+    with pytest.raises(SimulationRefused, match="results"):
+        playoffs(seeded([10] * 4), [PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, 2)], 4)
+
+
+def test_nobody_is_out_while_the_first_round_is_still_being_played() -> None:
+    games = [PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, None)]
+    odds = playoffs(seeded([30, 20, 10, 10, 5]), games, 3)
+    assert [odds[i].out for i in range(1, 6)] == [None, None, None, None, "missed"]
+    assert odds[1].title == 1.0
+
+
+def test_the_first_week_of_a_two_week_round_counts() -> None:
+    teams = seeded([60, 10])
+    odds = playoffs(
+        teams,
+        [PlayoffGame(1, 1, 2, None)],
+        4,
+        rules=rules(playoff_teams=2, playoff_round="two_week_rounds"),
+        banked={1: {3: 0.0}, 2: {3: 100.0}},
+    )
+    assert (odds[2].title, odds[1].out) == (1.0, None)
+
+
+def test_the_platforms_seeds_count_over_the_standings() -> None:
+    odds = playoffs(
+        seeded([10, 10, 10, 10, 10]),
+        [],
+        3,
+        playoffs=Playoffs((), {5: 1, 1: 2, 2: 3, 3: 4, 4: 5}),
+    )
+    assert (odds[5].out, odds[4].out) == (None, "missed")
+
+
+def test_a_bye_is_not_a_game_to_match() -> None:
+    games = [PlayoffGame(1, 1, None, None), PlayoffGame(1, 2, 3, 3)]
+    odds = playoffs(
+        seeded([30, 20, 25]),
+        games,
+        4,
+        rules=rules(playoff_teams=3),
+        banked={2: {3: 20.0}, 3: {3: 25.0}},
+    )
+    assert (odds[1].title, odds[2].out, odds[3].out) == (1.0, "knocked", None)
+
+
+def test_a_bracket_that_does_not_fit_is_refused() -> None:
+    games = [PlayoffGame(1, 1, 2, 1), PlayoffGame(1, 3, 4, 3)]
+    with pytest.raises(SimulationRefused, match="bracket"):
+        playoffs(seeded([10] * 4), games, 4, banked={i: {3: 1.0} for i in (1, 2, 3, 4)})
+
+
+def test_nobody_is_called_out_during_the_regular_season() -> None:
+    teams = [team(1, wins=10), team(2, wins=5), team(3, wins=5), team(4, wins=0, losses=10)]
+    assert {o.out for o in run(teams).values()} == {None}

@@ -32,6 +32,8 @@ from app.adapters.base import (
     AdapterError,
     AdapterSchemaError,
     AuthRequired,
+    Bracket,
+    BracketGame,
     CredentialsInvalid,
     LeagueData,
     LeagueRef,
@@ -290,6 +292,29 @@ class _MatchupDoc(_Raw):
     settings: _Settings
     status: _Status = _Status()
     schedule: list[_ScheduleItem] = Field(default_factory=list)
+
+
+class _BracketItem(_Raw):
+    matchupPeriodId: int
+    playoffTierType: str | None = None
+    winner: str | None = None
+    home: _Side
+    away: _Side | None = None
+
+
+class _SeededTeam(_Raw):
+    id: int
+    playoffSeed: int | None = None
+
+
+class _BracketSettings(_Raw):
+    scheduleSettings: _Schedule
+
+
+class _BracketDoc(_Raw):
+    settings: _BracketSettings
+    teams: list[_SeededTeam] = Field(default_factory=list)
+    schedule: list[_BracketItem] = Field(default_factory=list)
 
 
 class _TxItem(_Raw):
@@ -605,6 +630,32 @@ class EspnAdapter:
             if week in weeks
         ]
         return sorted(games, key=lambda g: g.week)
+
+    async def fetch_bracket(self, league_id: str) -> Bracket:
+        data = await self._http.get(
+            self._league_url(league_id),
+            [("view", "mSettings"), ("view", "mTeam"), ("view", "mMatchupScore")],
+            self._credentials,
+            what="bracket",
+        )
+        doc: _BracketDoc = _parse(_BracketDoc, data, "bracket")
+        regular = doc.settings.scheduleSettings.matchupPeriodCount or 0
+        games = [
+            BracketGame(
+                item.matchupPeriodId - regular,
+                str(item.home.teamId),
+                str(item.away.teamId) if item.away else None,
+                str(item.home.teamId)
+                if item.winner == "HOME"
+                else str(item.away.teamId)
+                if item.winner == "AWAY" and item.away
+                else None,
+            )
+            for item in doc.schedule
+            if item.playoffTierType == "WINNERS_BRACKET"
+        ]
+        seeds = {str(t.id): t.playoffSeed for t in doc.teams if t.playoffSeed}
+        return Bracket(tuple(sorted(games, key=lambda g: g.round)), seeds)
 
     # -- transactions --------------------------------------------------------
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]:

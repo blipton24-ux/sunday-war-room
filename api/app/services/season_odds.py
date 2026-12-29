@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.adapters.base import SeasonRules
+from app.adapters.base import Bracket, SeasonRules
 from app.db.models import (
     League,
     LeagueSchedule,
@@ -27,9 +27,12 @@ from app.logging import get_logger
 from app.model.distribution import load_ranges
 from app.model.injury_rates import load_injury_rates
 from app.model.ml.train import METHOD_VERSION
+from app.model.rest_of_season import last_fantasy_week
 from app.model.scoring import scoring_key
 from app.model.season_sim import (
     STRENGTH_SD,
+    PlayoffGame,
+    Playoffs,
     Result,
     SimPlayer,
     SimTeam,
@@ -109,6 +112,45 @@ async def _played(db: AsyncSession, league: League, before: int, start: int) -> 
     return out
 
 
+async def _banked(
+    db: AsyncSession, league: League, start: int, before: int
+) -> dict[int, dict[int, float]]:
+    """team -> week -> points scored in the playoff weeks already over."""
+    rows = await db.scalars(
+        select(Matchup).where(
+            Matchup.league_id == league.id, Matchup.week >= start, Matchup.week < before
+        )
+    )
+    out: dict[int, dict[int, float]] = {}
+    for m in rows:
+        sides = ((m.home_team_id, m.home_score), (m.away_team_id, m.away_score))
+        for team_id, score in sides:
+            if team_id is not None and score is not None:
+                out.setdefault(team_id, {})[m.week] = score
+    return out
+
+
+def _playoffs(bracket: Bracket, teams: list[Team]) -> Playoffs:
+    """The platform's bracket with our team ids; a game naming a team we lack is refused."""
+    ids = {t.external_id: t.id for t in teams}
+    try:
+        games = [
+            PlayoffGame(
+                g.round,
+                ids[g.team_external_id],
+                ids[g.opponent_external_id] if g.opponent_external_id else None,
+                ids[g.winner_external_id] if g.winner_external_id else None,
+            )
+            for g in bracket.games
+        ]
+        seeds = {ids[external]: seed for external, seed in bracket.seeds.items()}
+    except KeyError as exc:
+        raise SimulationRefused(
+            "this league's playoff bracket isn't one we can follow yet"
+        ) from exc
+    return Playoffs(games, seeds)
+
+
 def _row(odds: TeamOdds) -> dict[str, object]:
     return {
         "playoffs": odds.playoffs,
@@ -117,18 +159,23 @@ def _row(odds: TeamOdds) -> dict[str, object]:
         "expected_wins": odds.expected_wins,
         "seeds": list(odds.seeds),
         "games": [asdict(g) for g in odds.games],
+        "out": odds.out,
+        "out_round": odds.out_round,
         "reason": None,
     }
 
 
-async def compute_season_odds(db: AsyncSession, league: League, week: int) -> int:
+async def compute_season_odds(
+    db: AsyncSession, league: League, week: int, bracket: Bracket | None = None
+) -> int:
     """Work out and save this week's odds for every team. Returns the teams saved; 0 while
     there is nothing to work them out from."""
     teams = list(await db.scalars(select(Team).where(Team.league_id == league.id)))
     rules = league_rules(league)
     current = first_unplayed_week(rules, teams, week)
     sim_teams = await _sim_teams(db, league, teams, week)
-    if not any(t.players for t in sim_teams):
+    last = last_fantasy_week(rules.playoff_week_start, rules.playoff_teams, rules.playoff_round)
+    if current <= last and not any(t.players for t in sim_teams):
         return 0
     schedule = [
         (s.week, s.home_team_id, s.away_team_id)
@@ -136,9 +183,13 @@ async def compute_season_odds(db: AsyncSession, league: League, week: int) -> in
             select(LeagueSchedule).where(LeagueSchedule.league_id == league.id)
         )
     ]
-    played = await _played(db, league, current, rules.start_week)
+    start = rules.playoff_week_start
+    played = await _played(db, league, min(current, start or current), rules.start_week)
+    banked = await _banked(db, league, start, current) if start else {}
 
-    empty = dict.fromkeys(("playoffs", "title", "bye", "expected_wins", "seeds", "games"))
+    empty = dict.fromkeys(
+        ("playoffs", "title", "bye", "expected_wins", "seeds", "games", "out", "out_round")
+    )
     rows: dict[int, dict[str, object]]
     try:
         result = await asyncio.to_thread(
@@ -153,6 +204,8 @@ async def compute_season_odds(db: AsyncSession, league: League, week: int) -> in
             played=played,
             seed=league.id,  # the same all season, so odds don't flicker
             strength_sd=STRENGTH_SD,
+            playoffs=None if bracket is None else _playoffs(bracket, teams),
+            banked=banked,
         )
         rows = {team_id: _row(odds) for team_id, odds in result.items()}
     except SimulationRefused as exc:
@@ -175,11 +228,13 @@ async def compute_season_odds(db: AsyncSession, league: League, week: int) -> in
     return len(rows)
 
 
-async def season_odds_safely(db: AsyncSession, league: League, week: int) -> None:
+async def season_odds_safely(
+    db: AsyncSession, league: League, week: int, bracket: Bracket | None = None
+) -> None:
     """`compute_season_odds` for the sync: a failure is logged, never passed on."""
     league_id = league.id  # read now: a rollback expires the object
     try:
-        saved = await compute_season_odds(db, league, week)
+        saved = await compute_season_odds(db, league, week, bracket)
     except Exception as exc:
         log.warning("season_odds_failed", league_id=league_id, week=week, error=str(exc))
         await db.rollback()

@@ -14,6 +14,7 @@ from app.adapters.base import (
     AdapterError,
     AdapterSchemaError,
     AuthRequired,
+    BracketGame,
     CredentialsInvalid,
     LeagueAdapter,
     NotFoundOnPlatform,
@@ -429,3 +430,36 @@ def test_a_league_link_or_bare_id_is_understood(
 def test_a_link_without_a_league_id_is_explained() -> None:
     with pytest.raises(ValueError, match="leagueId"):
         parse_league_link("https://fantasy.espn.com/football/")
+
+
+async def test_the_bracket_is_the_winners_games_with_seeds(http: EspnHttp) -> None:
+    def side(team: int) -> dict[str, int]:
+        return {"teamId": team}
+
+    def game(period: int, tier: str, home: int, away: int | None, winner: str) -> dict[str, Any]:
+        item: dict[str, Any] = {"matchupPeriodId": period, "playoffTierType": tier,
+                                "home": side(home), "winner": winner}  # fmt: skip
+        return item if away is None else item | {"away": side(away)}
+
+    doc = {
+        "settings": {"scheduleSettings": {"matchupPeriodCount": 14}},
+        "teams": [{"id": 1, "playoffSeed": 2}, {"id": 2, "playoffSeed": 1}],
+        "schedule": [
+            game(14, "NONE", 1, 2, "HOME"),
+            game(15, "WINNERS_BRACKET", 2, None, "UNDECIDED"),
+            game(15, "WINNERS_BRACKET", 1, 3, "AWAY"),
+            game(15, "LOSERS_CONSOLATION_LADDER", 7, 8, "HOME"),
+            game(16, "WINNERS_BRACKET", 2, 3, "UNDECIDED"),
+            game(16, "WINNERS_CONSOLATION_LADDER", 1, 4, "HOME"),
+        ],
+    }
+    with respx.mock() as r:
+        r.get(url__regex=fx.BASE).mock(return_value=httpx.Response(200, json=doc))
+        bracket = await adapter(http).fetch_bracket("424242")
+
+    assert bracket.games == (
+        BracketGame(1, "2", None, None),
+        BracketGame(1, "1", "3", "3"),
+        BracketGame(2, "2", "3", None),
+    )
+    assert bracket.seeds == {"1": 2, "2": 1}

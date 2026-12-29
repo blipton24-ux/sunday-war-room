@@ -166,6 +166,45 @@ async def test_odds_that_fail_never_fail_the_sync(
     assert await count(db, SeasonOdds) == 0
 
 
+def playoffs_from_week_9(ctx: dict[str, Any], **bracket: Any) -> Any:
+    """The fixture league, but already in its playoffs; returns the bracket's route."""
+    league = fx("league")
+    league["settings"] = {**league["settings"], "playoff_week_start": 9}
+    ctx["router"].get(f"/league/{LEAGUE_ID}").respond(json=league)
+    return ctx["router"].get(f"/league/{LEAGUE_ID}/winners_bracket").respond(**bracket)
+
+
+async def test_in_the_playoffs_the_sync_reads_the_bracket(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    route = playoffs_from_week_9(ctx, json=[])
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    await sync_league_job(ctx, run.id, league.id)
+
+    assert route.called
+    assert await count(db, SeasonOdds, SeasonOdds.out == "missed") == 4  # 8 of 12 make it
+
+
+async def test_a_bracket_that_cannot_be_read_leaves_the_sync_done(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    playoffs_from_week_9(ctx, status_code=404)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    await sync_league_job(ctx, run.id, league.id)
+
+    await db.refresh(run)
+    assert run.status == "done"
+    assert await count(db, SeasonOdds) == 0
+
+
 async def test_sync_job_refetches_past_weeks_not_synced_after_they_ended(
     db: AsyncSession, ctx: dict[str, Any]
 ) -> None:

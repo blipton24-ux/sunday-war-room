@@ -22,6 +22,8 @@ from app.adapters.base import (
     TAXI,
     AdapterError,
     AdapterSchemaError,
+    Bracket,
+    BracketGame,
     LeagueData,
     LeagueKind,
     LeagueRef,
@@ -134,6 +136,17 @@ class _Matchup(_Raw):
 
 class _TxSettings(_Raw):
     waiver_bid: int | None = None
+
+
+class _BracketMatch(_Raw):
+    r: int
+    m: int
+    t1: int | None = None
+    t2: int | None = None
+    w: int | None = None
+    p: int | None = None
+    t1_from: dict[str, int] | None = None
+    t2_from: dict[str, int] | None = None
 
 
 class _Transaction(_Raw):
@@ -316,6 +329,22 @@ class SleeperAdapter:
                 away = str(ids[1]) if len(ids) > 1 else None
                 games.append(ScheduledGame(week, str(ids[0]), away))
         return games
+
+    async def fetch_bracket(self, league_id: str) -> Bracket:
+        """Sleeper's winners bracket also holds placing games: those fed by a loser, and those
+        with a place other than first."""
+        data = await self._get(f"/league/{league_id}/winners_bracket") or []
+        rows: list[_BracketMatch] = _parse(list[_BracketMatch], data, "winners bracket")
+        aside: set[int] = set()
+        games: list[BracketGame] = []
+        for m in sorted(rows, key=lambda r: (r.r, r.m)):
+            feeds = [m.t1_from or {}, m.t2_from or {}]
+            if m.p not in (None, 1) or any("l" in f or f.get("w") in aside for f in feeds):
+                aside.add(m.m)
+            elif m.t1 is not None and m.t2 is not None:
+                winner = None if m.w is None else str(m.w)
+                games.append(BracketGame(m.r, str(m.t1), str(m.t2), winner))
+        return Bracket(tuple(games))
 
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]:
         """Adds, drops, claims and trades processed in one week ("leg") of the league."""
