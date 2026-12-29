@@ -1,5 +1,6 @@
 """Saved playoff and title odds (P5 steps 5 and 6): sync job to Home."""
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
@@ -9,7 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.base import Bracket, BracketGame
-from app.db.models import RestOfSeasonProjection, SeasonOdds, Team
+from app.db.models import League, RestOfSeasonProjection, SeasonOdds, SyncRun, Team
 from app.services import home, season_odds
 from app.services.projections import compute_rest_of_season, projection_pool
 from tests.conftest import auth_headers
@@ -52,7 +53,7 @@ async def test_odds_are_saved_for_every_team_and_stay_the_same(
         await db.refresh(row)
     assert {r.team_id: (r.playoffs, r.title) for r in await saved(db, league.id)} == first
     row = (await saved(db, league.id))[0]
-    assert row.week == 9 and row.reason is None and row.out is None
+    assert row.week == 9 and row.reason is None and row.result is None
     assert row.expected_wins is not None and row.seeds and row.games
 
 
@@ -98,9 +99,10 @@ async def test_home_reads_my_teams_odds(
         "playoffs": mine.playoffs,
         "title": mine.title,
         "in_playoffs": False,
-        "out": None,
+        "result": None,
         "out_round": None,
         "reason": None,
+        "off_season": False,
     }
 
 
@@ -152,9 +154,111 @@ async def test_in_the_playoffs_the_real_bracket_decides_who_is_out(
     assert await season_odds.compute_season_odds(db, league, 9, bracket) == 12
 
     rows = {r.team_id: r for r in await saved(db, league.id)}
-    out = [(rows[t.id].out, rows[t.id].out_round) for t in teams]
+    out = [(rows[t.id].result, rows[t.id].out_round) for t in teams]
     assert out[:4] == [(None, None)] * 4
     assert out[4:8] == [("knocked", 1)] * 4
     assert out[8:] == [("missed", None)] * 4
     assert sum(rows[t.id].title or 0 for t in teams[:4]) == pytest.approx(1)
     assert (await home_odds(client, projected["user"].id))["in_playoffs"] is True
+
+
+async def in_playoffs_from_week_9(db: AsyncSession, league: League) -> list[Team]:
+    league.season_rules = {**league.season_rules, "playoff_week_start": 9}
+    await db.commit()
+    await compute_rest_of_season(db, league, 9, await projection_pool(db, league, 9))
+    return list(await db.scalars(select(Team).where(Team.league_id == league.id).order_by(Team.id)))
+
+
+async def test_results_still_show_when_the_bracket_does_not_fit(
+    db: AsyncSession, projected: dict[str, Any]
+) -> None:
+    league = projected["league"]
+    teams = await in_playoffs_from_week_9(db, league)
+    ext = [t.external_id for t in teams]
+    pairs = [(0, 1), (2, 3), (4, 5), (6, 7)]  # not how seeds pair
+    bracket = Bracket(
+        tuple(BracketGame(1, ext[a], ext[b], ext[a]) for a, b in pairs),
+        {external: seed for seed, external in enumerate(ext, start=1)},
+    )
+
+    await season_odds.compute_season_odds(db, league, 9, bracket)
+
+    rows = {r.team_id: r for r in await saved(db, league.id)}
+    assert "bracket" in (rows[teams[0].id].reason or "")
+    assert rows[teams[0].id].title is None and rows[teams[0].id].result is None
+    assert (rows[teams[1].id].result, rows[teams[1].id].out_round) == ("knocked", 1)
+    assert rows[teams[8].id].result == "missed"
+
+
+async def test_an_older_week_is_never_written_over(
+    db: AsyncSession, projected: dict[str, Any]
+) -> None:
+    league = projected["league"]
+    await forget(db)
+    await season_odds.compute_season_odds(db, league, 9)
+
+    assert await season_odds.compute_season_odds(db, league, 1) == 0
+    assert {r.week for r in await saved(db, league.id)} == {9}
+
+
+async def test_after_the_season_home_keeps_only_a_settled_result(
+    db: AsyncSession, projected: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    league, team, user = projected["league"], projected["team"], projected["user"]
+    await forget(db)
+    await season_odds.compute_season_odds(db, league, 9)
+    league.off_season = True  # the NFL season is over
+    await db.commit()
+
+    odds = await home_odds(client, user.id)
+    assert odds["off_season"] is True and odds["playoffs"] is None
+
+    [mine] = [r for r in await saved(db, league.id) if r.team_id == team.id]
+    mine.result = "champion"
+    await db.commit()
+    odds = await home_odds(client, user.id)
+    assert (odds["result"], odds["off_season"]) == ("champion", True)
+
+
+async def test_a_finished_season_with_nothing_saved_is_just_the_record(
+    db: AsyncSession, projected: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    league, user = projected["league"], projected["user"]
+    await forget(db)
+    league.off_season = True
+    await db.commit()
+
+    assert (await home_odds(client, user.id))["off_season"] is True
+
+
+@pytest.mark.parametrize(("status", "shown"), [("done", False), ("running", True)])
+async def test_odds_older_than_the_last_finished_sync_are_not_current(
+    db: AsyncSession,
+    projected: dict[str, Any],
+    client: httpx.AsyncClient,
+    status: str,
+    shown: bool,
+) -> None:
+    league, user = projected["league"], projected["user"]
+    await forget(db)
+    await season_odds.compute_season_odds(db, league, 9)
+    later = datetime.now(UTC) + timedelta(hours=1)
+    db.add(SyncRun(kind="sync_league", league_id=league.id, status=status, started_at=later))
+    await db.commit()
+
+    odds = await home_odds(client, user.id)
+
+    assert ((odds or {}).get("playoffs") is not None) is shown
+
+
+async def test_in_the_playoffs_with_nothing_saved_home_says_so(
+    db: AsyncSession, projected: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    league = projected["league"]
+    await forget(db)
+    league.season_rules = {**league.season_rules, "playoff_week_start": 9}
+    await db.commit()
+
+    odds = await home_odds(client, projected["user"].id)
+
+    assert odds["in_playoffs"] is True and odds["title"] is None

@@ -35,7 +35,7 @@ from app.schemas import (
     WaiverPlayer,
 )
 from app.services.credentials import require_working_access
-from app.services.season_odds import saved_odds
+from app.services.season_odds import saved_odds, settled_odds, synced_since
 from app.services.trades import (
     LeagueTrades,
     _season_flags,
@@ -250,21 +250,34 @@ def _gauges(
 async def _odds(db: AsyncSession, league: League, team_id: int, week: int) -> HomeOdds | None:
     """The saved odds; Home shows without them rather than failing."""
     start = (league.season_rules or {}).get("playoff_week_start")
+    stale = False
     try:
         async with db.begin_nested():
-            row = await saved_odds(db, team_id, week)
+            if league.off_season:
+                row = await settled_odds(db, team_id)
+            else:
+                row = await saved_odds(db, team_id, week)
+                stale = row is not None and await synced_since(db, league.id, row.computed_at)
     except SQLAlchemyError as exc:
         log.warning("home_odds_failed", team_id=team_id, error=str(exc))
         return None
-    if row is None:
+    result = row.result if row else None
+    if league.off_season:
+        in_playoffs = result in ("champion", "knocked")
+    else:
+        in_playoffs = bool(start and week >= start)
+    # with nothing to show, the screen still needs to know the playoffs are on, or are over
+    if row is None and not (in_playoffs or league.off_season):
         return None
+    current = None if stale or league.off_season else row
     return HomeOdds(
-        playoffs=row.playoffs,
-        title=row.title,
-        in_playoffs=bool(start and week >= start),
-        out=row.out,
-        out_round=row.out_round,
-        reason=row.reason,
+        playoffs=current.playoffs if current else None,
+        title=current.title if current else None,
+        in_playoffs=in_playoffs,
+        result=result,
+        out_round=row.out_round if row else None,
+        reason=current.reason if current else None,
+        off_season=league.off_season,
     )
 
 

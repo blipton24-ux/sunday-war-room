@@ -546,9 +546,10 @@ class HomeOdds(Schema):
     playoffs: float | None  # 0..1; None with a `reason`
     title: float | None
     in_playoffs: bool  # the league's playoffs have started: title odds lead
-    out: Literal["missed", "knocked"] | None  # out of it for good
+    result: Literal["champion", "knocked", "missed"] | None  # out of it for good
     out_round: int | None  # the playoff round he was knocked out in
     reason: str | None  # why there are no odds for this league
+    off_season: bool  # no odds to expect: the result, else the record
 
 
 class HomeGauges(Schema):

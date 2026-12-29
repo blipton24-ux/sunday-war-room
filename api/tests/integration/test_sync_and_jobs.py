@@ -10,6 +10,7 @@ from arq.worker import Worker
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.base import ScheduledGame
 from app.config import get_settings
 from app.db.models import (
     League,
@@ -162,7 +163,8 @@ async def test_odds_that_fail_never_fail_the_sync(
 
     assert result["computed"] > 0
     await db.refresh(run)
-    assert run.status == "done"
+    await db.refresh(league)
+    assert run.status == "done" and league.off_season
     assert await count(db, SeasonOdds) == 0
 
 
@@ -193,6 +195,54 @@ async def test_a_bracket_that_cannot_be_read_leaves_the_sync_done(
     db: AsyncSession, ctx: dict[str, Any]
 ) -> None:
     playoffs_from_week_9(ctx, status_code=404)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    await sync_league_job(ctx, run.id, league.id)
+
+    await db.refresh(run)
+    assert run.status == "done"
+    assert await count(db, SeasonOdds) == 0
+
+
+@pytest.mark.parametrize("fault", ["a week keeps failing", "unknown team", "a team twice"])
+async def test_a_schedule_that_cannot_be_saved_costs_only_the_schedule(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    adapter = ctx["adapters"]["sleeper"]
+    if fault == "a week keeps failing":
+        ctx["router"].get(f"/league/{LEAGUE_ID}/matchups/12").respond(500)
+    else:
+        second = "999" if fault == "unknown team" else "3"
+        away = [ScheduledGame(1, "1", "2"), ScheduledGame(1, "1", second)]
+
+        async def bad(*_: Any) -> list[ScheduledGame]:
+            return away
+
+        monkeypatch.setattr(adapter, "fetch_schedule", bad)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    result = await sync_league_job(ctx, run.id, league.id)
+
+    assert result["computed"] > 0
+    await db.refresh(run)
+    await db.refresh(league)
+    assert run.status == "done" and league.last_synced_at is not None
+    assert await count(db, RosterEntry, RosterEntry.week == 9) > 0
+    assert await count(db, Matchup, Matchup.week == 8) == 6
+    assert await count(db, LeagueSchedule) == 0
+
+
+@pytest.mark.parametrize("season_type", ["post", "off", "pre"])
+async def test_no_odds_outside_the_nfl_regular_season(
+    db: AsyncSession, ctx: dict[str, Any], season_type: str
+) -> None:
+    ctx["router"].get("/state/nfl").respond(json={**fx("state"), "season_type": season_type})
     league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
     db.add(league)
     await db.commit()

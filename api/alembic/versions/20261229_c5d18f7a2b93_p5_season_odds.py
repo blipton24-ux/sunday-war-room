@@ -1,4 +1,4 @@
-"""P5: saved playoff and title odds, one row per team per week
+"""P5: saved playoff and title odds (one row per team per week) and the off-season mark
 
 Revision ID: c5d18f7a2b93
 Revises: b7e3a9c15d40
@@ -17,6 +17,10 @@ depends_on: str | Sequence[str] | None = None
 
 
 def upgrade() -> None:
+    op.add_column(
+        "leagues",
+        sa.Column("off_season", sa.Boolean(), server_default=sa.text("false"), nullable=False),
+    )
     op.create_table(
         "season_odds",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -31,7 +35,7 @@ def upgrade() -> None:
         sa.Column("expected_wins", sa.Float()),
         sa.Column("seeds", postgresql.JSONB()),
         sa.Column("games", postgresql.JSONB()),
-        sa.Column("out", sa.String(8)),
+        sa.Column("result", sa.String(8)),
         sa.Column("out_round", sa.Integer()),
         sa.Column("reason", sa.String(200)),
         sa.Column("computed_at", sa.DateTime(timezone=True), server_default=sa.func.now(),
@@ -43,3 +47,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("season_odds")
+    op.drop_column("leagues", "off_season")

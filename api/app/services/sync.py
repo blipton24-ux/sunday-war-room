@@ -355,10 +355,6 @@ async def sync_league(
                 )
         await _upsert_matchups(db, league.id, w, rows, team_ids, player_ids)
 
-    await _sync_schedule(
-        db, adapter, data, league.id, (current_week, matchups_by_week[current_week]), team_ids
-    )
-
     # Waiver status needs recent drops; claim windows are a few days, so this and last week.
     tx_weeks = sorted({w for w in (current_week - 1, current_week) if w >= 1})
     transactions = [t for w in tx_weeks for t in await adapter.fetch_transactions(data, w)]
@@ -368,6 +364,18 @@ async def sync_league(
     if history:
         league.final_through_week = max(league.final_through_week or 0, max(history))
     await db.commit()
+    # The schedule only feeds the playoff odds: saved on its own, so nothing wrong with it (a
+    # week the platform won't serve, a team it names that we don't have) costs the sync.
+    league_id = league.id
+    try:
+        async with db.begin_nested():
+            await _sync_schedule(
+                db, adapter, data, league_id,
+                (current_week, matchups_by_week[current_week]), team_ids,
+            )  # fmt: skip
+        await db.commit()
+    except Exception as exc:
+        log.warning("schedule_sync_failed", league_id=league_id, error=str(exc))
     log.info(
         "league_synced",
         league_id=league.id,

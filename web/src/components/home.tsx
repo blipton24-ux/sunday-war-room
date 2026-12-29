@@ -87,7 +87,10 @@ export function HomeGauges({ data }: { data: Schemas["HomeGauges"] }) {
               <Dial g={g} />
               <span className="stat absolute inset-x-0 bottom-0 leading-none">
                 {g.over && <small className="block text-[0.66rem] font-extrabold">{g.over}</small>}
-                <b className="block text-[1.2rem]">{g.value}</b>
+                {/* a word has to sit inside the arc: smaller than a number */}
+                <b className={cn("block", g.value === "Champion" ? "pb-0.5 text-[0.8rem]" : "text-[1.2rem]")}>
+                  {g.value}
+                </b>
               </span>
             </div>
             <h4 className="mt-1.5 flex items-center justify-center gap-1 font-display text-[0.82rem] font-extrabold">

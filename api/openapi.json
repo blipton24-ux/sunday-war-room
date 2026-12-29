@@ -2867,20 +2867,21 @@
             "type": "boolean",
             "title": "In Playoffs"
           },
-          "out": {
+          "result": {
             "anyOf": [
               {
                 "type": "string",
                 "enum": [
-                  "missed",
-                  "knocked"
+                  "champion",
+                  "knocked",
+                  "missed"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Out"
+            "title": "Result"
           },
           "out_round": {
             "anyOf": [
@@ -2903,6 +2904,10 @@
               }
             ],
             "title": "Reason"
+          },
+          "off_season": {
+            "type": "boolean",
+            "title": "Off Season"
           }
         },
         "type": "object",
@@ -2910,9 +2915,10 @@
           "playoffs",
           "title",
           "in_playoffs",
-          "out",
+          "result",
           "out_round",
-          "reason"
+          "reason",
+          "off_season"
         ],
         "title": "HomeOdds",
         "description": "The saved playoff and title odds for my team (P5, ADR-178)."

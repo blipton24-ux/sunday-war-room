@@ -23,6 +23,7 @@ from app.model.season_sim import (
     TeamOdds,
     availability,
     pick_lineups,
+    real_results,
     simulate_season,
 )
 from app.model.value import best_lineup
@@ -330,11 +331,11 @@ def test_a_beaten_team_is_out_and_the_title_comes_from_who_is_left() -> None:
 
     odds = playoffs(teams, FIRST_ROUND, 4, banked=banked)
 
-    assert (odds[1].out, odds[1].out_round, odds[1].title) == ("knocked", 1, 0.0)
-    assert (odds[3].out, odds[3].title) == ("knocked", 0.0)
-    assert (odds[5].out, odds[5].playoffs, odds[5].title) == ("missed", 0.0, 0.0)
-    assert (odds[2].out, odds[2].playoffs, odds[2].title) == (None, 1.0, 1.0)
-    assert (odds[4].out, odds[4].title) == (None, 0.0)
+    assert (odds[1].result, odds[1].out_round, odds[1].title) == ("knocked", 1, 0.0)
+    assert (odds[3].result, odds[3].title) == ("knocked", 0.0)
+    assert (odds[5].result, odds[5].playoffs, odds[5].title) == ("missed", 0.0, 0.0)
+    assert (odds[2].result, odds[2].playoffs, odds[2].title) == (None, 1.0, 1.0)
+    assert (odds[4].result, odds[4].title) == (None, 0.0)
 
 
 def test_a_finished_round_the_platform_has_not_marked_is_decided_by_its_scores() -> None:
@@ -344,7 +345,7 @@ def test_a_finished_round_the_platform_has_not_marked_is_decided_by_its_scores()
 
     odds = playoffs(teams, games, 4, banked=banked)
 
-    assert [odds[i].out for i in (1, 2, 3, 4)] == ["knocked", "knocked", None, None]
+    assert [odds[i].result for i in (1, 2, 3, 4)] == ["knocked", "knocked", None, None]
 
 
 def test_it_will_not_guess_a_finished_round_without_its_scores() -> None:
@@ -355,7 +356,7 @@ def test_it_will_not_guess_a_finished_round_without_its_scores() -> None:
 def test_nobody_is_out_while_the_first_round_is_still_being_played() -> None:
     games = [PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, None)]
     odds = playoffs(seeded([30, 20, 10, 10, 5]), games, 3)
-    assert [odds[i].out for i in range(1, 6)] == [None, None, None, None, "missed"]
+    assert [odds[i].result for i in range(1, 6)] == [None, None, None, None, "missed"]
     assert odds[1].title == 1.0
 
 
@@ -368,7 +369,7 @@ def test_the_first_week_of_a_two_week_round_counts() -> None:
         rules=rules(playoff_teams=2, playoff_round="two_week_rounds"),
         banked={1: {3: 0.0}, 2: {3: 100.0}},
     )
-    assert (odds[2].title, odds[1].out) == (1.0, None)
+    assert (odds[2].title, odds[1].result) == (1.0, None)
 
 
 def test_the_platforms_seeds_count_over_the_standings() -> None:
@@ -378,7 +379,7 @@ def test_the_platforms_seeds_count_over_the_standings() -> None:
         3,
         playoffs=Playoffs((), {5: 1, 1: 2, 2: 3, 3: 4, 4: 5}),
     )
-    assert (odds[5].out, odds[4].out) == (None, "missed")
+    assert (odds[5].result, odds[4].result) == (None, "missed")
 
 
 def test_a_bye_is_not_a_game_to_match() -> None:
@@ -390,7 +391,7 @@ def test_a_bye_is_not_a_game_to_match() -> None:
         rules=rules(playoff_teams=3),
         banked={2: {3: 20.0}, 3: {3: 25.0}},
     )
-    assert (odds[1].title, odds[2].out, odds[3].out) == (1.0, "knocked", None)
+    assert (odds[1].title, odds[2].result, odds[3].result) == (1.0, "knocked", None)
 
 
 def test_a_bracket_that_does_not_fit_is_refused() -> None:
@@ -401,4 +402,78 @@ def test_a_bracket_that_does_not_fit_is_refused() -> None:
 
 def test_nobody_is_called_out_during_the_regular_season() -> None:
     teams = [team(1, wins=10), team(2, wins=5), team(3, wins=5), team(4, wins=0, losses=10)]
-    assert {o.out for o in run(teams).values()} == {None}
+    assert {o.result for o in run(teams).values()} == {None}
+
+
+# --------------------------------------------------------------------------- champion and results
+SEMIS_DONE = [PlayoffGame(1, 1, 4, 1), PlayoffGame(1, 2, 3, 2)]
+
+
+def test_the_platforms_winner_of_the_final_is_the_champion() -> None:
+    odds = playoffs(seeded([10] * 4), [*SEMIS_DONE, PlayoffGame(2, 1, 2, 2)], 4)
+    assert [odds[i].result for i in (1, 2, 3, 4)] == ["knocked", "champion", "knocked", "knocked"]
+    assert (odds[2].title, odds[2].out_round) == (1.0, None)
+    assert odds[1].out_round == 2
+
+
+def test_final_scores_crown_a_champion_the_platform_has_not_marked() -> None:
+    banked = {1: {3: 1.0, 4: 90.0}, 2: {3: 1.0, 4: 80.0}, 3: {3: 0.0}, 4: {3: 0.0}}
+    games = [*SEMIS_DONE, PlayoffGame(2, 1, 2, None)]
+    odds = playoffs(seeded([10] * 4), games, 5, banked=banked)
+    assert (odds[1].result, odds[2].result) == ("champion", "knocked")
+
+
+def test_a_final_still_being_played_has_no_champion_however_lopsided() -> None:
+    games = [*SEMIS_DONE, PlayoffGame(2, 1, 2, None)]
+    odds = playoffs(seeded([99, 1, 1, 1]), games, 4)
+    assert (odds[1].title, odds[1].result) == (1.0, None)
+
+
+def test_the_first_week_of_a_two_week_round_needs_its_scores() -> None:
+    with pytest.raises(SimulationRefused, match="results"):
+        playoffs(
+            seeded([60, 10]),
+            [PlayoffGame(1, 1, 2, None)],
+            4,
+            rules=rules(playoff_teams=2, playoff_round="two_week_rounds"),
+            banked={1: {3: 50.0}},
+        )
+
+
+@pytest.mark.parametrize("games", [[], [PlayoffGame(1, 1, 4, 1)]])
+def test_a_finished_round_with_games_missing_is_refused(games: list[PlayoffGame]) -> None:
+    with pytest.raises(SimulationRefused, match="results"):
+        playoffs(seeded([10] * 4), games, 4)
+
+
+def test_a_bye_team_the_standings_left_out_does_not_fit() -> None:
+    games = [PlayoffGame(1, 4, None, None), PlayoffGame(1, 2, 3, None)]
+    with pytest.raises(SimulationRefused, match="bracket"):
+        playoffs(seeded([10] * 4), games, 3, rules=rules(playoff_teams=3))
+
+
+def test_results_stand_on_their_own_when_the_bracket_does_not_fit_our_seeding() -> None:
+    # 1 v 2 and 3 v 4 is not how we would pair them; who lost is still plain
+    games = (PlayoffGame(1, 1, 2, 2), PlayoffGame(1, 3, 4, 3), PlayoffGame(2, 2, 3, 3))
+    found = real_results(Playoffs(games), rules(playoff_teams=4), [1, 2, 3, 4, 5], 4, {})
+    assert found == {
+        1: ("knocked", 1),
+        2: ("knocked", 2),
+        3: ("champion", None),
+        4: ("knocked", 1),
+        5: ("missed", None),
+    }
+
+
+def test_scores_alone_crown_no_one_under_rules_we_do_not_support() -> None:
+    games = (PlayoffGame(1, 1, 2, None),)
+    scores = {1: {3: 90.0}, 2: {3: 10.0}}
+    found = real_results(
+        Playoffs(games), rules(playoff_teams=2, unsupported="home team bonus"), [1, 2], 4, scores
+    )
+    assert found == {}
+
+
+def test_there_are_no_results_before_the_playoffs() -> None:
+    games = (PlayoffGame(1, 1, 2, 2),)
+    assert real_results(Playoffs(games), rules(), [1, 2, 3], 2, {}) == {}

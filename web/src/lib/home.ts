@@ -83,12 +83,12 @@ function percent(p: number): { over?: "over" | "under"; value: string } {
 
 /** In the playoffs and title odds lead; a team that missed them is still about the playoffs. */
 function playingForTitle(odds: Gauges["odds"]): boolean {
-  return !!odds?.in_playoffs && odds.out !== "missed";
+  return !!odds?.in_playoffs && odds.result !== "missed";
 }
 
 /** The league's name over the dials, marked once its playoffs are on. */
 export function leagueHeading(name: string, odds: Gauges["odds"]): string {
-  return playingForTitle(odds) ? `${name}, playoffs` : name;
+  return playingForTitle(odds) && !odds?.off_season ? `${name}, playoffs` : name;
 }
 
 /** The third dial: playoff odds, then title odds once the playoffs start (ADR-178, ADR-179). */
@@ -96,29 +96,38 @@ function oddsGauge(g: Gauges, rankFill: (rank: number) => number): Gauge {
   const wl = record(g);
   const cut = g.playoff_teams ? `top ${g.playoff_teams} make it` : null;
   const odds = g.odds;
-  const dial = { tone: "ink" as const, tick: null, soft: false, trophy: false };
+  const dial = { tone: "ink" as const, tick: null, soft: false, trophy: false, note: undefined };
 
-  if (odds?.reason) {
-    const standing = `${ordinal(g.place)} of ${g.teams}`;
-    const note = `No odds: ${odds.reason}.`;
-    return {
-      ...dial,
-      title: "Playoffs",
-      value: wl,
-      caption: cut ?? standing,
-      fill: rankFill(g.place),
-      // between the last team in and the first team out
-      tick: g.playoff_teams && g.teams ? (g.teams - g.playoff_teams + 0.5) / g.teams : null,
-      note,
-      label: `Playoffs: ${wl}. ${note}`,
-    };
-  }
+  // the record against the cut, for a league with no odds to show
+  const standing = `${ordinal(g.place)} of ${g.teams}`;
+  const plain = {
+    ...dial,
+    title: "Playoffs",
+    value: wl,
+    caption: cut ?? standing,
+    fill: rankFill(g.place),
+    // between the last team in and the first team out
+    tick: g.playoff_teams && g.teams ? (g.teams - g.playoff_teams + 0.5) / g.teams : null,
+  };
+  const onScreen = `Playoffs: ${wl}, ${plain.caption}.`;
   const titled = playingForTitle(odds);
   const title = titled ? "Title odds" : "Playoff odds";
   const head = { ...dial, title, trophy: titled };
-  if (odds?.out) {
+
+  // what is settled for good comes before anything about the odds
+  if (odds?.result === "champion") {
+    return {
+      ...head,
+      value: "Champion",
+      over: undefined,
+      caption: `record ${wl}`,
+      fill: 1,
+      label: `${title}: Champion. You won the title. Record ${wl}.`,
+    };
+  }
+  if (odds?.result) {
     const [caption, why] =
-      odds.out === "missed"
+      odds.result === "missed"
         ? ["missed", "You missed the playoffs."]
         : ["knocked out", `Knocked out in round ${odds.out_round}.`];
     return {
@@ -129,6 +138,11 @@ function oddsGauge(g: Gauges, rankFill: (rank: number) => number): Gauge {
       label: `${title}: out. ${why} Record ${wl}.`,
     };
   }
+  if (odds?.reason) {
+    const note = `No odds: ${odds.reason}.`;
+    return { ...plain, note, label: `${onScreen} ${note}` };
+  }
+  if (odds?.off_season) return { ...plain, label: onScreen };
   const share = titled ? odds?.title : odds?.playoffs;
   if (share == null) {
     return {

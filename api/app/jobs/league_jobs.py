@@ -44,7 +44,7 @@ from app.services.projections import (
     compute_rest_of_season,
     projection_pool,
 )
-from app.services.season_odds import season_odds_safely
+from app.services.season_odds import recover, season_odds_safely
 from app.services.sync import players_are_stale, sync_league, upsert_platform_players
 from app.sources.espn_scoreboard import fetch_week
 
@@ -105,11 +105,11 @@ async def playoff_odds_step(ctx: Ctx, db: AsyncSession, league: League, week: in
             bracket = await read_league(
                 ctx, db, league, lambda adapter: adapter.fetch_bracket(external_id)
             )
+            await db.refresh(league)  # a refused ESPN login rolls back and expires it
         except Exception as exc:
             log.warning("bracket_read_failed", league_id=league_id, error=str(exc))
-            await db.rollback()
+            await recover(db, league)
             return
-        await db.refresh(league)  # a refused ESPN login rolls back and expires it
     await season_odds_safely(db, league, week, bracket)
 
 
@@ -286,7 +286,12 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         await log_lineups_safely(db, synced, week)  # the advice just changed (ADR-156)
         fill = bool(await past_weeks.weeks_to_fill(db, synced))
         synced_id = synced.id
-        await playoff_odds_step(ctx, db, synced, week)  # last: nothing else depends on it
+        # Past the NFL regular season there is no week to work odds out for (`week` is only a
+        # stand-in), and Home keeps what the season settled.
+        synced.off_season = state.season_type != "regular" or season != synced.season
+        await db.commit()
+        if not synced.off_season:
+            await playoff_odds_step(ctx, db, synced, week)  # last: nothing else depends on it
         return {"league_id": synced_id, "week": week, **projected, "rest_of_season": ros,
                 "fill_in": fill}  # fmt: skip
 

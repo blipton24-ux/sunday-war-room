@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import asdict, fields
+from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -21,6 +22,7 @@ from app.db.models import (
     Player,
     Projection,
     SeasonOdds,
+    SyncRun,
     Team,
 )
 from app.logging import get_logger
@@ -38,6 +40,7 @@ from app.model.season_sim import (
     SimTeam,
     SimulationRefused,
     TeamOdds,
+    real_results,
     simulate_season,
 )
 from app.services.projections import league_horizon
@@ -151,6 +154,22 @@ def _playoffs(bracket: Bracket, teams: list[Team]) -> Playoffs:
     return Playoffs(games, seeds)
 
 
+def _settled(
+    bracket: Bracket | None,
+    teams: list[Team],
+    rules: SeasonRules,
+    week: int,
+    banked: dict[int, dict[int, float]],
+) -> dict[int, tuple[str, int | None]]:
+    """The real results, when the bracket can be read at all."""
+    if bracket is None:
+        return {}
+    try:
+        return real_results(_playoffs(bracket, teams), rules, [t.id for t in teams], week, banked)
+    except SimulationRefused:
+        return {}
+
+
 def _row(odds: TeamOdds) -> dict[str, object]:
     return {
         "playoffs": odds.playoffs,
@@ -159,7 +178,7 @@ def _row(odds: TeamOdds) -> dict[str, object]:
         "expected_wins": odds.expected_wins,
         "seeds": list(odds.seeds),
         "games": [asdict(g) for g in odds.games],
-        "out": odds.out,
+        "result": odds.result,
         "out_round": odds.out_round,
         "reason": None,
     }
@@ -169,7 +188,12 @@ async def compute_season_odds(
     db: AsyncSession, league: League, week: int, bracket: Bracket | None = None
 ) -> int:
     """Work out and save this week's odds for every team. Returns the teams saved; 0 while
-    there is nothing to work them out from."""
+    there is nothing to work them out from, or for a week older than one already saved."""
+    latest = await db.scalar(
+        select(func.max(SeasonOdds.week)).where(SeasonOdds.league_id == league.id)
+    )
+    if latest is not None and latest > week:
+        return 0
     teams = list(await db.scalars(select(Team).where(Team.league_id == league.id)))
     rules = league_rules(league)
     current = first_unplayed_week(rules, teams, week)
@@ -188,7 +212,7 @@ async def compute_season_odds(
     banked = await _banked(db, league, start, current) if start else {}
 
     empty = dict.fromkeys(
-        ("playoffs", "title", "bye", "expected_wins", "seeds", "games", "out", "out_round")
+        ("playoffs", "title", "bye", "expected_wins", "seeds", "games", "result", "out_round")
     )
     rows: dict[int, dict[str, object]]
     try:
@@ -209,7 +233,13 @@ async def compute_season_odds(
         )
         rows = {team_id: _row(odds) for team_id, odds in result.items()}
     except SimulationRefused as exc:
-        rows = {t.id: {**empty, "reason": str(exc)[:200]} for t in teams}
+        # no odds, but what the real bracket has settled is still true
+        settled = _settled(bracket, teams, rules, current, banked)
+        rows = {}
+        for t in teams:
+            result_of, lost_in = settled.get(t.id, (None, None))
+            refused = {"reason": str(exc)[:200], "result": result_of, "out_round": lost_in}
+            rows[t.id] = {**empty, **refused}
 
     stmt = insert(SeasonOdds).values(
         [
@@ -228,6 +258,16 @@ async def compute_season_odds(
     return len(rows)
 
 
+async def recover(db: AsyncSession, league: League) -> None:
+    """Clear a failed odds step off the session. A database too broken for that is logged: the
+    sync it follows has already been saved."""
+    try:
+        await db.rollback()
+        await db.refresh(league)
+    except Exception as exc:
+        log.warning("odds_recovery_failed", error=str(exc))
+
+
 async def season_odds_safely(
     db: AsyncSession, league: League, week: int, bracket: Bracket | None = None
 ) -> None:
@@ -237,8 +277,7 @@ async def season_odds_safely(
         saved = await compute_season_odds(db, league, week, bracket)
     except Exception as exc:
         log.warning("season_odds_failed", league_id=league_id, week=week, error=str(exc))
-        await db.rollback()
-        await db.refresh(league)
+        await recover(db, league)
     else:
         log.info("season_odds_computed", league_id=league_id, week=week, teams=saved)
 
@@ -247,3 +286,25 @@ async def saved_odds(db: AsyncSession, team_id: int, week: int) -> SeasonOdds | 
     return await db.scalar(
         select(SeasonOdds).where(SeasonOdds.team_id == team_id, SeasonOdds.week == week)
     )
+
+
+async def settled_odds(db: AsyncSession, team_id: int) -> SeasonOdds | None:
+    """The latest week that says how the team's season ended."""
+    return await db.scalar(
+        select(SeasonOdds)
+        .where(SeasonOdds.team_id == team_id, SeasonOdds.result.is_not(None))
+        .order_by(SeasonOdds.week.desc())
+        .limit(1)
+    )
+
+
+async def synced_since(db: AsyncSession, league_id: int, moment: datetime) -> bool:
+    """Whether a sync that began after `moment` has finished. Its odds step is its last work, so
+    odds from before it are ones it failed to replace."""
+    newer = select(SyncRun.id).where(
+        SyncRun.kind == "sync_league",
+        SyncRun.league_id == league_id,
+        SyncRun.status == "done",
+        SyncRun.started_at > moment,
+    )
+    return await db.scalar(newer.limit(1)) is not None

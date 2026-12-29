@@ -738,12 +738,14 @@ export interface components {
             title: number | null;
             /** In Playoffs */
             in_playoffs: boolean;
-            /** Out */
-            out: ("missed" | "knocked") | null;
+            /** Result */
+            result: ("champion" | "knocked" | "missed") | null;
             /** Out Round */
             out_round: number | null;
             /** Reason */
             reason: string | null;
+            /** Off Season */
+            off_season: boolean;
         };
         /**
          * HomeOut

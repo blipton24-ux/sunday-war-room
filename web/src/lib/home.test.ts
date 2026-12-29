@@ -65,7 +65,7 @@ describe("gauges", () => {
 });
 
 describe("the odds dial (ADR-178, ADR-179)", () => {
-  const none = { playoffs: null, title: null, in_playoffs: false, out: null, out_round: null, reason: null };
+  const none = { playoffs: null, title: null, in_playoffs: false, result: null, out_round: null, reason: null, off_season: false };
   const third = (odds: Partial<NonNullable<(typeof g)["odds"]>> | null, over: Partial<typeof g> = {}) =>
     gauges({ ...g, ...over, odds: odds && { ...none, ...odds } })[2];
 
@@ -102,7 +102,7 @@ describe("the odds dial (ADR-178, ADR-179)", () => {
     });
   });
   it("out is out: knocked out, or never in", () => {
-    expect(third({ playoffs: 1, title: 0, in_playoffs: true, out: "knocked", out_round: 1 })).toMatchObject({
+    expect(third({ playoffs: 1, title: 0, in_playoffs: true, result: "knocked", out_round: 1 })).toMatchObject({
       title: "Title odds",
       value: "Out",
       fill: 0,
@@ -110,7 +110,7 @@ describe("the odds dial (ADR-178, ADR-179)", () => {
       caption: "knocked out, 6–3",
       label: "Title odds: out. Knocked out in round 1. Record 6–3.",
     });
-    expect(third({ playoffs: 0, title: 0, in_playoffs: true, out: "missed" })).toMatchObject({
+    expect(third({ playoffs: 0, title: 0, in_playoffs: true, result: "missed" })).toMatchObject({
       title: "Playoff odds",
       value: "Out",
       trophy: false,
@@ -125,10 +125,37 @@ describe("the odds dial (ADR-178, ADR-179)", () => {
       value: "6–3",
       caption: "top 6 make it",
       note: "No odds: we don't support this league's home team bonus yet.",
-      label: "Playoffs: 6–3. No odds: we don't support this league's home team bonus yet.",
+      label: "Playoffs: 6–3, top 6 make it. No odds: we don't support this league's home team bonus yet.",
     });
     expect(d.tick).toBeCloseTo(6.5 / 12);
     expect(third({ reason: "x" }, { playoff_teams: null }).caption).toBe("2nd of 12");
+  });
+  it("a champion is named, not given odds", () => {
+    expect(third({ playoffs: 1, title: 1, in_playoffs: true, result: "champion" })).toMatchObject({
+      title: "Title odds",
+      value: "Champion",
+      over: undefined,
+      fill: 1,
+      trophy: true,
+      caption: "record 6–3",
+      label: "Title odds: Champion. You won the title. Record 6–3.",
+    });
+  });
+  it("a settled result shows even when the odds were refused", () => {
+    const d = third({ in_playoffs: true, result: "knocked", out_round: 2, reason: "x" });
+    expect(d).toMatchObject({ title: "Title odds", value: "Out", note: undefined });
+  });
+  it("after the season, with no result, it is just the record", () => {
+    expect(third({ off_season: true })).toMatchObject({
+      title: "Playoffs",
+      value: "6–3",
+      caption: "top 6 make it",
+      note: undefined,
+      label: "Playoffs: 6–3, top 6 make it.",
+    });
+  });
+  it("in the playoffs with nothing saved it already says title odds", () => {
+    expect(third({ in_playoffs: true })).toMatchObject({ title: "Title odds", value: "–", trophy: true });
   });
   it("not calculated yet", () => {
     expect(third(null)).toMatchObject({
@@ -142,13 +169,16 @@ describe("the odds dial (ADR-178, ADR-179)", () => {
 });
 
 describe("leagueHeading", () => {
-  const odds = { playoffs: 1, title: 0.3, in_playoffs: true, out: null, out_round: null, reason: null };
+  const odds = { playoffs: 1, title: 0.3, in_playoffs: true, result: null, out_round: null, reason: null, off_season: false };
   it("says playoffs only while the team is, or was, in them", () => {
     expect(leagueHeading("Sunday", odds)).toBe("Sunday, playoffs");
-    expect(leagueHeading("Sunday", { ...odds, out: "knocked" })).toBe("Sunday, playoffs");
-    expect(leagueHeading("Sunday", { ...odds, out: "missed" })).toBe("Sunday");
+    expect(leagueHeading("Sunday", { ...odds, result: "knocked" })).toBe("Sunday, playoffs");
+    expect(leagueHeading("Sunday", { ...odds, result: "missed" })).toBe("Sunday");
     expect(leagueHeading("Sunday", { ...odds, in_playoffs: false })).toBe("Sunday");
     expect(leagueHeading("Sunday", null)).toBe("Sunday");
+    expect(leagueHeading("Sunday", { ...odds, result: "champion", off_season: true })).toBe(
+      "Sunday",
+    );
   });
 });
 

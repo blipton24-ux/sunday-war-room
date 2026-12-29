@@ -178,6 +178,8 @@ class League(Base):
     season_rules: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
+    # set by each sync: the NFL regular season this league belongs to isn't being played
+    off_season: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
 
 
 class Team(Base):
@@ -267,7 +269,7 @@ class SeasonOdds(Base):
     expected_wins: Mapped[float | None] = mapped_column(Float)
     seeds: Mapped[list[float] | None] = mapped_column(JSONB)  # chance of each place, first first
     games: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)  # odds after each game
-    out: Mapped[str | None] = mapped_column(String(8))  # "missed" / "knocked"
+    result: Mapped[str | None] = mapped_column(String(8))  # "champion" / "knocked" / "missed"
     out_round: Mapped[int | None] = mapped_column(Integer)  # the playoff round he lost in
     reason: Mapped[str | None] = mapped_column(String(200))  # why there are no odds
     computed_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
