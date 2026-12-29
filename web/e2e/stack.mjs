@@ -19,6 +19,7 @@ const env = {
   REDIS_PORT: String(PORTS.redis),
   API_PORT: String(PORTS.api),
   WEB_PORT: String(PORTS.web),
+  WEB_BIND: "127.0.0.1", // the test stack stays on this machine, whatever .env says
   BETTER_AUTH_URL: `http://localhost:${PORTS.web}`,
 };
 const compose = [
