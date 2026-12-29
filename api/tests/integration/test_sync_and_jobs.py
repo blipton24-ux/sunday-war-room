@@ -164,7 +164,7 @@ async def test_odds_that_fail_never_fail_the_sync(
     assert result["computed"] > 0
     await db.refresh(run)
     await db.refresh(league)
-    assert run.status == "done" and league.off_season
+    assert run.status == "done"
     assert await count(db, SeasonOdds) == 0
 
 
@@ -188,7 +188,7 @@ async def test_in_the_playoffs_the_sync_reads_the_bracket(
     await sync_league_job(ctx, run.id, league.id)
 
     assert route.called
-    assert await count(db, SeasonOdds, SeasonOdds.out == "missed") == 4  # 8 of 12 make it
+    assert await count(db, SeasonOdds, SeasonOdds.result == "missed") == 4  # 8 of 12 make it
 
 
 async def test_a_bracket_that_cannot_be_read_leaves_the_sync_done(
@@ -251,7 +251,8 @@ async def test_no_odds_outside_the_nfl_regular_season(
     await sync_league_job(ctx, run.id, league.id)
 
     await db.refresh(run)
-    assert run.status == "done"
+    await db.refresh(league)
+    assert run.status == "done" and league.off_season
     assert await count(db, SeasonOdds) == 0
 
 
