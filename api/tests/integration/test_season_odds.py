@@ -1,5 +1,8 @@
 """Saved playoff and title odds (P5 steps 5 and 6): sync job to Home."""
 
+import asyncio
+import threading
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -7,10 +10,18 @@ import httpx
 import pytest
 from sqlalchemy import delete, select
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.base import Bracket, BracketGame
-from app.db.models import League, RestOfSeasonProjection, SeasonOdds, SyncRun, Team
+from app.db.models import (
+    League,
+    LeagueSchedule,
+    RestOfSeasonProjection,
+    SeasonOdds,
+    SyncRun,
+    Team,
+)
+from app.model.season_sim import SimulationRefused
 from app.services import home, season_odds
 from app.services.projections import compute_rest_of_season, projection_pool
 from tests.conftest import auth_headers
@@ -193,12 +204,13 @@ async def test_results_still_show_when_the_bracket_does_not_fit(
 async def test_an_older_week_is_never_written_over(
     db: AsyncSession, projected: dict[str, Any]
 ) -> None:
-    league = projected["league"]
+    league, team = projected["league"], projected["team"]
     await forget(db)
-    await season_odds.compute_season_odds(db, league, 9)
+    db.add(SeasonOdds(league_id=league.id, team_id=team.id, week=14, title=0.5))
+    await db.commit()
 
-    assert await season_odds.compute_season_odds(db, league, 1) == 0
-    assert {r.week for r in await saved(db, league.id)} == {9}
+    assert await season_odds.compute_season_odds(db, league, 9) == 0
+    assert [(r.week, r.title) for r in await saved(db, league.id)] == [(14, 0.5)]
 
 
 async def test_after_the_season_home_keeps_only_a_settled_result(
@@ -262,3 +274,99 @@ async def test_in_the_playoffs_with_nothing_saved_home_says_so(
     odds = await home_odds(client, projected["user"].id)
 
     assert odds["in_playoffs"] is True and odds["title"] is None
+
+
+# --------------------------------------------------------------------------- second review
+async def settle(db: AsyncSession, team_id: int, week: int, **values: Any) -> None:
+    row = await db.scalar(
+        select(SeasonOdds).where(SeasonOdds.team_id == team_id, SeasonOdds.week == week)
+    )
+    assert row is not None
+    for name, value in values.items():
+        setattr(row, name, value)
+    await db.commit()
+
+
+@pytest.mark.parametrize(("result", "lost_in"), [("knocked", 1), ("champion", None)])
+async def test_a_settled_result_carries_into_a_week_with_no_odds(
+    db: AsyncSession,
+    projected: dict[str, Any],
+    client: httpx.AsyncClient,
+    result: str,
+    lost_in: int | None,
+) -> None:
+    league, team, user = projected["league"], projected["team"], projected["user"]
+    await forget(db)
+    await season_odds.compute_season_odds(db, league, 9)
+    await settle(db, team.id, 9, result=result, out_round=lost_in)
+    league.season_rules = {**league.season_rules, "playoff_week_start": 8}
+    league.current_week = 10  # this week's bracket read failed: nothing saved for it
+    await db.commit()
+
+    odds = await home_odds(client, user.id)
+
+    assert (odds["result"], odds["out_round"], odds["title"]) == (result, lost_in, None)
+
+
+async def test_a_bracket_we_cannot_read_keeps_what_was_settled(
+    db: AsyncSession, projected: dict[str, Any]
+) -> None:
+    league, team = projected["league"], projected["team"]
+    teams = await in_playoffs_from_week_9(db, league)
+    await forget(db)
+    await season_odds.compute_season_odds(db, league, 9)
+    await settle(db, team.id, 9, result="champion")
+    # a week into the playoffs, where a bracket with nothing in it can't be right
+    league.season_rules = {**league.season_rules, "playoff_week_start": 8}
+    await db.commit()
+
+    for bracket in (Bracket(()), Bracket((BracketGame(1, "nobody", teams[0].external_id, None),))):
+        await season_odds.compute_season_odds(db, league, 9, bracket)
+        [mine] = [r for r in await saved(db, league.id) if r.team_id == team.id]
+        await db.refresh(mine)
+        assert mine.result == "champion"
+
+
+async def test_a_league_with_no_saved_schedule_is_just_not_ready(
+    db: AsyncSession, projected: dict[str, Any], client: httpx.AsyncClient
+) -> None:
+    league, user = projected["league"], projected["user"]
+    await forget(db)
+    await db.execute(delete(LeagueSchedule).where(LeagueSchedule.league_id == league.id))
+    await db.commit()
+
+    assert await season_odds.compute_season_odds(db, league, 9) == 0
+    assert await saved(db, league.id) == []
+    assert await home_odds(client, user.id) is None
+
+
+async def test_only_so_many_simulations_run_at_once(
+    db: AsyncSession, projected: dict[str, Any], monkeypatch: pytest.MonkeyPatch, engine: Any
+) -> None:
+    league = projected["league"]
+    running, most = 0, 0
+    lock = threading.Lock()
+
+    def slow(*_: Any, **__: Any) -> dict[int, Any]:
+        nonlocal running, most
+        with lock:
+            running += 1
+            most = max(most, running)
+        time.sleep(0.15)
+        with lock:
+            running -= 1
+        raise SimulationRefused("enough")
+
+    monkeypatch.setattr(season_odds, "simulate_season", slow)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def one() -> None:
+        async with sessions() as session:
+            mine = await session.get(League, league.id)
+            assert mine is not None
+            await season_odds.compute_season_odds(session, mine, 9)
+
+    await forget(db)
+    await asyncio.gather(*(one() for _ in range(5)))
+
+    assert 1 <= most <= season_odds.SIMULATIONS_AT_ONCE

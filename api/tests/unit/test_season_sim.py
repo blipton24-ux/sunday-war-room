@@ -477,3 +477,37 @@ def test_scores_alone_crown_no_one_under_rules_we_do_not_support() -> None:
 def test_there_are_no_results_before_the_playoffs() -> None:
     games = (PlayoffGame(1, 1, 2, 2),)
     assert real_results(Playoffs(games), rules(), [1, 2, 3], 2, {}) == {}
+
+
+# --------------------------------------------------------------------------- second review
+def test_a_team_a_game_names_is_never_marked_missed() -> None:
+    # the commissioner put seed 5 in seed 4's place; the platform's seeds still say 1-4
+    games = (PlayoffGame(1, 1, 5, None), PlayoffGame(1, 2, 3, None))
+    seeds = {t: t for t in range(1, 7)}
+    found = real_results(Playoffs(games, seeds), rules(playoff_teams=4), list(seeds), 3, {})
+    assert 5 not in found
+    assert found[6] == ("missed", None)
+
+
+def test_a_later_round_says_who_won_an_unmarked_tie() -> None:
+    games = (PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, 2), PlayoffGame(2, 4, 2, None))
+    banked = {t: {3: 50.0} for t in (1, 2, 3, 4)}
+    found = real_results(Playoffs(games), rules(playoff_teams=4), [1, 2, 3, 4], 4, banked)
+    assert found == {1: ("knocked", 1), 3: ("knocked", 1)}
+
+    odds = playoffs(seeded([10, 10, 10, 30]), games, 4, banked=banked)
+    assert (odds[1].result, odds[1].title) == ("knocked", 0.0)
+    assert odds[4].title > 0
+
+
+@pytest.mark.parametrize(
+    ("games", "week"),
+    [
+        ([*SEMIS_DONE, PlayoffGame(2, 1, 2, None)], 5),  # a level final
+        ([PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, 2)], 4),  # a level semi-final
+    ],
+)
+def test_an_unmarked_tie_is_never_decided_by_us(games: list[PlayoffGame], week: int) -> None:
+    banked = {t: {3: 50.0, 4: 50.0} for t in (1, 2, 3, 4)}
+    with pytest.raises(SimulationRefused, match="results"):
+        playoffs(seeded([10] * 4), games, week, banked=banked)

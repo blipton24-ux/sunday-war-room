@@ -180,6 +180,8 @@ class League(Base):
     )
     # set by each sync: the NFL regular season this league belongs to isn't being played
     off_season: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # when the bracket was last asked how the season ended (after the NFL regular season)
+    results_read_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
 class Team(Base):

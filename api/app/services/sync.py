@@ -215,39 +215,46 @@ def _pairings(games: Iterable[tuple[int, int | None]]) -> set[frozenset[int]]:
     return {frozenset(t for t in game if t is not None) for game in games}
 
 
-async def _sync_schedule(
+async def _forget_changed_schedule(
     db: AsyncSession,
-    adapter: LeagueAdapter,
-    data: LeagueData,
     league_id: int,
     current: tuple[int, Sequence[MatchupData]],
     team_ids: dict[str, int],
 ) -> None:
-    """Save the regular season's pairings. The platform is only asked for weeks not saved yet,
-    or for all of them when this week's pairings no longer match what was saved."""
-    rules = data.season_rules
-    if rules.playoff_week_start is None:
-        return
-    regular = range(rules.start_week, rules.playoff_week_start)
-    saved: dict[int, list[tuple[int, int | None]]] = defaultdict(list)
+    """Drop the saved pairings when this week's no longer match what is being played: better no
+    schedule (and no odds) than the old one, should reading it again fail."""
+    current_week, matchups = current
     rows = await db.execute(
-        select(LeagueSchedule.week, LeagueSchedule.home_team_id, LeagueSchedule.away_team_id).where(
-            LeagueSchedule.league_id == league_id
+        select(LeagueSchedule.home_team_id, LeagueSchedule.away_team_id).where(
+            LeagueSchedule.league_id == league_id, LeagueSchedule.week == current_week
         )
     )
-    for week, home, away in rows:
-        saved[week].append((home, away))
-
-    current_week, matchups = current
+    saved = [(home, away) for home, away in rows]
     keyed: dict[str, list[int]] = defaultdict(list)
     for m in matchups:
         if m.matchup_key is not None:
             keyed[m.matchup_key].append(team_ids[m.team_external_id])
     played = {frozenset(ids) for ids in keyed.values()}
-    changed = (
-        current_week in saved and bool(played) and not played <= _pairings(saved[current_week])
+    if saved and played and not played <= _pairings(saved):
+        await db.execute(delete(LeagueSchedule).where(LeagueSchedule.league_id == league_id))
+
+
+async def _sync_schedule(
+    db: AsyncSession,
+    adapter: LeagueAdapter,
+    data: LeagueData,
+    league_id: int,
+    team_ids: dict[str, int],
+) -> None:
+    """Save the regular season's pairings, asking the platform only for weeks not saved yet."""
+    rules = data.season_rules
+    if rules.playoff_week_start is None:
+        return
+    regular = range(rules.start_week, rules.playoff_week_start)
+    saved = set(
+        await db.scalars(select(LeagueSchedule.week).where(LeagueSchedule.league_id == league_id))
     )
-    wanted = [w for w in regular if changed or w not in saved]
+    wanted = [w for w in regular if w not in saved]
     if not wanted:
         return
     games = await adapter.fetch_schedule(data, wanted)
@@ -283,10 +290,12 @@ async def sync_league(
     *,
     current_week: int,
     history_weeks: Iterable[int] = (),
+    off_season: bool | None = None,
 ) -> League:
     """Pull one league's settings, teams, rosters and matchups into the database.
 
     `current_week`: rosters come from the live roster endpoint (reflects today's moves).
+    `off_season`: saved with the rest, so no screen sees one without the other.
     `history_weeks`: past weeks, rebuilt from that week's matchup lineups and final scores.
     """
     data = await adapter.fetch_league(external_id)
@@ -360,6 +369,12 @@ async def sync_league(
     transactions = [t for w in tx_weeks for t in await adapter.fetch_transactions(data, w)]
     await upsert_transactions(db, league.id, transactions)
 
+    await _forget_changed_schedule(
+        db, league.id, (current_week, matchups_by_week[current_week]), team_ids
+    )
+
+    if off_season is not None:
+        league.off_season = off_season
     league.last_synced_at = datetime.now(UTC)
     if history:
         league.final_through_week = max(league.final_through_week or 0, max(history))
@@ -369,10 +384,7 @@ async def sync_league(
     league_id = league.id
     try:
         async with db.begin_nested():
-            await _sync_schedule(
-                db, adapter, data, league_id,
-                (current_week, matchups_by_week[current_week]), team_ids,
-            )  # fmt: skip
+            await _sync_schedule(db, adapter, data, league_id, team_ids)
         await db.commit()
     except Exception as exc:
         log.warning("schedule_sync_failed", league_id=league_id, error=str(exc))
@@ -448,3 +460,16 @@ async def refresh_live_matchups(
     await _upsert_matchups(db, league.id, week, rows, team_ids, player_ids)
     await db.commit()
     return len(rows)
+
+
+async def week_scores(
+    adapter: LeagueAdapter, external_id: str, weeks: Iterable[int]
+) -> dict[str, dict[int, float]]:
+    """team -> week -> points, read from the platform and not saved."""
+    data = await adapter.fetch_league(external_id)
+    out: dict[str, dict[int, float]] = defaultdict(dict)
+    for week in weeks:
+        for m in await adapter.fetch_matchups(data, week):
+            if m.points is not None:
+                out[m.team_external_id][week] = m.points
+    return out

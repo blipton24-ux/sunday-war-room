@@ -35,7 +35,7 @@ from app.schemas import (
     WaiverPlayer,
 )
 from app.services.credentials import require_working_access
-from app.services.season_odds import saved_odds, settled_odds, synced_since
+from app.services.season_odds import latest_odds, saved_odds, synced_since
 from app.services.trades import (
     LeagueTrades,
     _season_flags,
@@ -253,29 +253,29 @@ async def _odds(db: AsyncSession, league: League, team_id: int, week: int) -> Ho
     stale = False
     try:
         async with db.begin_nested():
-            if league.off_season:
-                row = await settled_odds(db, team_id)
-            else:
-                row = await saved_odds(db, team_id, week)
-                stale = row is not None and await synced_since(db, league.id, row.computed_at)
+            row = None if league.off_season else await saved_odds(db, team_id, week)
+            stale = row is not None and await synced_since(db, league.id, row.computed_at)
+            # no row for this week (off-season, or the bracket read failed): what was settled
+            # still stands
+            held = row or await latest_odds(db, team_id)
     except SQLAlchemyError as exc:
         log.warning("home_odds_failed", team_id=team_id, error=str(exc))
         return None
-    result = row.result if row else None
+    result = held.result if held else None
     if league.off_season:
         in_playoffs = result in ("champion", "knocked")
     else:
         in_playoffs = bool(start and week >= start)
     # with nothing to show, the screen still needs to know the playoffs are on, or are over
-    if row is None and not (in_playoffs or league.off_season):
+    if row is None and not (result or in_playoffs or league.off_season):
         return None
-    current = None if stale or league.off_season else row
+    current = None if stale else row
     return HomeOdds(
         playoffs=current.playoffs if current else None,
         title=current.title if current else None,
         in_playoffs=in_playoffs,
         result=result,
-        out_round=row.out_round if row else None,
+        out_round=held.out_round if held else None,
         reason=current.reason if current else None,
         off_season=league.off_season,
     )

@@ -21,6 +21,7 @@ def upgrade() -> None:
         "leagues",
         sa.Column("off_season", sa.Boolean(), server_default=sa.text("false"), nullable=False),
     )
+    op.add_column("leagues", sa.Column("results_read_at", sa.DateTime(timezone=True)))
     op.create_table(
         "season_odds",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -47,4 +48,5 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("season_odds")
+    op.drop_column("leagues", "results_read_at")
     op.drop_column("leagues", "off_season")

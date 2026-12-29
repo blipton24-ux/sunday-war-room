@@ -7,8 +7,11 @@ The sync job works them out; screens only read what is saved. The simulation its
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, fields
 from datetime import datetime
+from functools import partial
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -29,7 +32,7 @@ from app.logging import get_logger
 from app.model.distribution import load_ranges
 from app.model.injury_rates import load_injury_rates
 from app.model.ml.train import METHOD_VERSION
-from app.model.rest_of_season import last_fantasy_week
+from app.model.rest_of_season import LAST_NFL_WEEK, last_fantasy_week
 from app.model.scoring import scoring_key
 from app.model.season_sim import (
     STRENGTH_SD,
@@ -48,6 +51,10 @@ from app.services.versions import CURRENT_VERSION
 from app.services.waivers import league_rosters, weekly_points
 
 log = get_logger("season_odds")
+
+# Ten leagues can sync at once and a simulation holds hundreds of MB: take them a few at a time.
+SIMULATIONS_AT_ONCE = 2
+_SIMULATORS = ThreadPoolExecutor(max_workers=SIMULATIONS_AT_ONCE, thread_name_prefix="odds")
 
 
 def league_rules(league: League) -> SeasonRules:
@@ -160,14 +167,71 @@ def _settled(
     rules: SeasonRules,
     week: int,
     banked: dict[int, dict[int, float]],
-) -> dict[int, tuple[str, int | None]]:
-    """The real results, when the bracket can be read at all."""
+) -> dict[int, tuple[str, int | None]] | None:
+    """The real results; None when there is a bracket we can't read."""
     if bracket is None:
         return {}
+    if not bracket.games:
+        return None
     try:
         return real_results(_playoffs(bracket, teams), rules, [t.id for t in teams], week, banked)
     except SimulationRefused:
-        return {}
+        return None
+
+
+async def _latest_results(db: AsyncSession, league: League) -> dict[int, tuple[str, int | None]]:
+    """What the latest saved week had settled, team by team."""
+    rows = await db.scalars(
+        select(SeasonOdds).where(SeasonOdds.league_id == league.id).order_by(SeasonOdds.week)
+    )
+    latest = {r.team_id: (r.result, r.out_round) for r in rows}
+    return {team_id: (result, lost) for team_id, (result, lost) in latest.items() if result}
+
+
+async def champion_known(db: AsyncSession, league_id: int) -> bool:
+    won = select(SeasonOdds.id).where(
+        SeasonOdds.league_id == league_id, SeasonOdds.result == "champion"
+    )
+    return await db.scalar(won.limit(1)) is not None
+
+
+async def record_results(
+    db: AsyncSession, league: League, bracket: Bracket, scores: Mapping[str, Mapping[int, float]]
+) -> int:
+    """Save how the season ended, with no odds, once the NFL weeks are all over. `scores`:
+    platform team -> week -> points. Returns the teams saved."""
+    teams = list(await db.scalars(select(Team).where(Team.league_id == league.id)))
+    rules = league_rules(league)
+    banked = {t.id: dict(scores.get(t.external_id, {})) for t in teams}
+    settled = _settled(bracket, teams, rules, LAST_NFL_WEEK + 1, banked)
+    if not settled:
+        return 0
+    latest = await db.scalar(
+        select(func.max(SeasonOdds.week)).where(SeasonOdds.league_id == league.id)
+    )
+    final = last_fantasy_week(rules.playoff_week_start, rules.playoff_teams, rules.playoff_round)
+    week = max(latest or 0, final)
+    stmt = insert(SeasonOdds).values(
+        [
+            {
+                "league_id": league.id,
+                "team_id": t.id,
+                "week": week,
+                "result": settled.get(t.id, (None, None))[0],
+                "out_round": settled.get(t.id, (None, None))[1],
+            }
+            for t in teams
+        ]
+    )
+    columns = ("result", "out_round", "computed_at")
+    await db.execute(
+        stmt.on_conflict_do_update(
+            index_elements=[SeasonOdds.team_id, SeasonOdds.week],
+            set_={name: getattr(stmt.excluded, name) for name in columns},
+        )
+    )
+    await db.commit()
+    return len(teams)
 
 
 def _row(odds: TeamOdds) -> dict[str, object]:
@@ -208,6 +272,10 @@ async def compute_season_odds(
         )
     ]
     start = rules.playoff_week_start
+    paired = {week for week, _, _ in schedule}
+    to_play = range(max(current, rules.start_week), start or 0)
+    if not rules.unsupported and any(w not in paired for w in to_play):
+        return 0  # the schedule isn't saved (yet): not ready, rather than a mismatch
     played = await _played(db, league, min(current, start or current), rules.start_week)
     banked = await _banked(db, league, start, current) if start else {}
 
@@ -216,7 +284,7 @@ async def compute_season_odds(
     )
     rows: dict[int, dict[str, object]]
     try:
-        result = await asyncio.to_thread(
+        simulate = partial(
             simulate_season,
             sim_teams,
             schedule,
@@ -231,10 +299,13 @@ async def compute_season_odds(
             playoffs=None if bracket is None else _playoffs(bracket, teams),
             banked=banked,
         )
+        result = await asyncio.get_running_loop().run_in_executor(_SIMULATORS, simulate)
         rows = {team_id: _row(odds) for team_id, odds in result.items()}
     except SimulationRefused as exc:
         # no odds, but what the real bracket has settled is still true
         settled = _settled(bracket, teams, rules, current, banked)
+        if settled is None:  # a bracket we can't read unsettles nothing
+            settled = await _latest_results(db, league)
         rows = {}
         for t in teams:
             result_of, lost_in = settled.get(t.id, (None, None))
@@ -288,11 +359,11 @@ async def saved_odds(db: AsyncSession, team_id: int, week: int) -> SeasonOdds | 
     )
 
 
-async def settled_odds(db: AsyncSession, team_id: int) -> SeasonOdds | None:
-    """The latest week that says how the team's season ended."""
+async def latest_odds(db: AsyncSession, team_id: int) -> SeasonOdds | None:
+    """The team's latest saved week: how its season stands until a newer read says otherwise."""
     return await db.scalar(
         select(SeasonOdds)
-        .where(SeasonOdds.team_id == team_id, SeasonOdds.result.is_not(None))
+        .where(SeasonOdds.team_id == team_id)
         .order_by(SeasonOdds.week.desc())
         .limit(1)
     )

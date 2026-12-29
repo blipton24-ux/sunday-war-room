@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from itertools import combinations
 
 import numpy as np
@@ -303,6 +303,20 @@ BRACKET_MISFIT = "this league's playoff bracket isn't one we can follow yet"
 NO_RESULTS = "the playoff results aren't in yet"
 
 
+def _advanced(games: Sequence[PlayoffGame]) -> list[PlayoffGame]:
+    """The games with winners filled in where a later round says who went through: the platform
+    can name a team there without ever marking the tie that sent him."""
+    out = []
+    for g in games:
+        if g.winner is None and g.opponent is not None:
+            later = {t for n in games if n.round > g.round for t in (n.team, n.opponent)}
+            through = [t for t in (g.team, g.opponent) if t in later]
+            if len(through) == 1:
+                g = replace(g, winner=through[0])
+        out.append(g)
+    return out
+
+
 def real_results(
     playoffs: Playoffs,
     rules: SeasonRules,
@@ -324,10 +338,10 @@ def real_results(
     field_size = rules.playoff_teams or 0
     named = {t for g in playoffs.games for t in (g.team, g.opponent) if t is not None}
     seeded = {t for t, seed in playoffs.seeds.items() if seed <= field_size}
-    in_it = seeded if playoffs.seeds else named
+    in_it = seeded | named  # a game he is in outranks a seed that says he missed
     if playoffs.seeds or playoffs.games:
         out = {t: ("missed", None) for t in teams if t not in in_it}
-    for g in playoffs.games:
+    for g in _advanced(playoffs.games):
         if g.opponent is None or not 1 <= g.round <= len(rounds):
             continue
         winner = g.winner
@@ -506,7 +520,7 @@ def simulate_season(
     results: dict[int, tuple[str, int | None]] = {}
     if under_way and playoffs is not None:
         have = banked or {}
-        for g in playoffs.games:
+        for g in _advanced(playoffs.games):
             if not 1 <= g.round <= len(real):
                 continue
             named = [t for t in (g.team, g.opponent) if t is not None]
@@ -517,6 +531,13 @@ def simulate_season(
             past = [w for w in playoff_rounds[g.round - 1] if w < current_week]
             if g.winner is None and any(w not in have.get(t, {}) for t in named for w in past):
                 raise SimulationRefused(NO_RESULTS)
+            over = playoff_rounds[g.round - 1][-1] < current_week
+            if (
+                g.winner is None
+                and over
+                and len({sum(have[t][w] for w in past) for t in named}) < 2
+            ):
+                raise SimulationRefused(NO_RESULTS)  # level and unmarked: not ours to decide
             winner = None if g.winner is None else index[g.winner]
             real[g.round - 1].append((index[g.team], index[g.opponent], winner))
         results = real_results(playoffs, rules, ids, current_week, have)

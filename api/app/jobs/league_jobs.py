@@ -7,8 +7,9 @@ Adapters are looked up through app.adapters.registry, never by reaching into ctx
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Awaitable, Callable
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -19,6 +20,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.adapters.base import (
     AuthRequired,
+    Bracket,
     CredentialsInvalid,
     LeagueAdapter,
     NflState,
@@ -29,6 +31,7 @@ from app.adapters.registry import adapter_for, espn_for, nfl_source, sleeper_dis
 from app.db.models import League, LeagueMembership, PlatformAccount, SyncRun
 from app.jobs.tracking import ACTIVE, create_run, expire_stale_runs, run_tracked
 from app.logging import get_logger
+from app.model.rest_of_season import last_fantasy_week
 from app.services import late_injuries, news, past_weeks, return_dates
 from app.services.credentials import (
     NEEDS_RECONNECT,
@@ -44,8 +47,19 @@ from app.services.projections import (
     compute_rest_of_season,
     projection_pool,
 )
-from app.services.season_odds import recover, season_odds_safely
-from app.services.sync import players_are_stale, sync_league, upsert_platform_players
+from app.services.season_odds import (
+    champion_known,
+    league_rules,
+    record_results,
+    recover,
+    season_odds_safely,
+)
+from app.services.sync import (
+    players_are_stale,
+    sync_league,
+    upsert_platform_players,
+    week_scores,
+)
 from app.sources.espn_scoreboard import fetch_week
 
 log = get_logger("league_jobs")
@@ -94,6 +108,51 @@ async def _mark(
         await set_status(db, account, status)
 
 
+# The bracket is extra: a platform that is slow with it shouldn't hold a sync open.
+BRACKET_SECONDS = 15.0
+
+
+async def _bracket(ctx: Ctx, db: AsyncSession, league: League, external_id: str) -> Bracket:
+    return await read_league(
+        ctx,
+        db,
+        league,
+        lambda adapter: asyncio.wait_for(adapter.fetch_bracket(external_id), BRACKET_SECONDS),
+    )
+
+
+async def final_results_step(
+    ctx: Ctx, db: AsyncSession, league: League, *, postseason: bool
+) -> None:
+    """After the NFL regular season a final played in its last week is still unread: read the
+    bracket for results only. Once; then once a day through the NFL postseason while the
+    champion is unknown. Never fails a sync."""
+    rules = league_rules(league)
+    start, asked = rules.playoff_week_start, league.results_read_at
+    now = datetime.now(UTC)
+    if start is None or (asked and (not postseason or now - asked < timedelta(days=1))):
+        return
+    if await champion_known(db, league.id):
+        return
+    league_id, external_id = league.id, league.external_id
+    try:
+        league.results_read_at = now  # before asking: a failure waits its turn too
+        await db.commit()
+        bracket = await _bracket(ctx, db, league, external_id)
+        last = last_fantasy_week(start, rules.playoff_teams, rules.playoff_round)
+        scores = await read_league(
+            ctx,
+            db,
+            league,
+            lambda adapter: week_scores(adapter, external_id, range(start, last + 1)),
+        )
+        await db.refresh(league)
+        await record_results(db, league, bracket, scores)
+    except Exception as exc:
+        log.warning("final_results_failed", league_id=league_id, error=str(exc))
+        await recover(db, league)
+
+
 async def playoff_odds_step(ctx: Ctx, db: AsyncSession, league: League, week: int) -> None:
     """This week's odds, with the real bracket once the playoffs start. Never fails a sync; a
     bracket that can't be read leaves the saved odds as they were."""
@@ -102,9 +161,7 @@ async def playoff_odds_step(ctx: Ctx, db: AsyncSession, league: League, week: in
     if start and week >= start:
         league_id, external_id = league.id, league.external_id
         try:
-            bracket = await read_league(
-                ctx, db, league, lambda adapter: adapter.fetch_bracket(external_id)
-            )
+            bracket = await _bracket(ctx, db, league, external_id)
             await db.refresh(league)  # a refused ESPN login rolls back and expires it
         except Exception as exc:
             log.warning("bracket_read_failed", league_id=league_id, error=str(exc))
@@ -272,12 +329,23 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         done = league.final_through_week or 0
         history = sorted(set(range(done + 1, week)) | {w for w in (week - 1,) if w})
         external_id = league.external_id  # read now: a failed attempt's rollback expires `league`
+        # Past the NFL regular season there is no week to work odds out for (`week` is only a
+        # stand-in), and Home keeps what the season settled.
+        off_season = state.season_type != "regular" or season != league.season
+        over = season > league.season or (
+            season == league.season and state.season_type in ("post", "off")
+        )
         synced = await read_league(
             ctx,
             db,
             league,
             lambda adapter: sync_league(
-                db, adapter, external_id, current_week=week, history_weeks=history
+                db,
+                adapter,
+                external_id,
+                current_week=week,
+                history_weeks=history,
+                off_season=off_season,
             ),
         )
         pool = await projection_pool(db, synced, week)
@@ -286,12 +354,12 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         await log_lineups_safely(db, synced, week)  # the advice just changed (ADR-156)
         fill = bool(await past_weeks.weeks_to_fill(db, synced))
         synced_id = synced.id
-        # Past the NFL regular season there is no week to work odds out for (`week` is only a
-        # stand-in), and Home keeps what the season settled.
-        synced.off_season = state.season_type != "regular" or season != synced.season
-        await db.commit()
-        if not synced.off_season:
-            await playoff_odds_step(ctx, db, synced, week)  # last: nothing else depends on it
+        # last: nothing else depends on the odds
+        if not off_season:
+            await playoff_odds_step(ctx, db, synced, week)
+        elif over:
+            postseason = state.season_type == "post"
+            await final_results_step(ctx, db, synced, postseason=postseason)
         return {"league_id": synced_id, "week": week, **projected, "rest_of_season": ros,
                 "fill_in": fill}  # fmt: skip
 
