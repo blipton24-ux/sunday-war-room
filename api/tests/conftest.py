@@ -24,7 +24,7 @@ from sqlalchemy.ext.asyncio import (
 from app.db.models import User
 
 TEST_DATABASE_URL = os.environ.get(
-    "TEST_DATABASE_URL", "postgresql+asyncpg://swr:swr@localhost:5432/swr_test"
+    "TEST_DATABASE_URL", "postgresql+asyncpg://swr:swr@127.0.0.1:5432/swr_test"
 )
 # Make the app (settings, session factory) point at the test database too.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL

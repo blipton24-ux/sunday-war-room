@@ -18,8 +18,8 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     log_level: str = "INFO"
 
-    database_url: str = "postgresql+asyncpg://swr:swr@localhost:5432/swr"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = "postgresql+asyncpg://swr:swr@127.0.0.1:5432/swr"
+    redis_url: str = "redis://127.0.0.1:6379/0"
 
     # Shared with Next.js: it signs the API token, FastAPI verifies it (ADR-017).
     api_jwt_secret: str = Field(default=DEV_JWT_SECRET, min_length=32)
