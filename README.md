@@ -38,6 +38,7 @@ Open **http://localhost:3000**. With no email service configured, **"Email me a 
 sign-in link in the web container's log** (`docker compose logs web`); then connect your Sleeper
 username. The first start also loads NFL history in the background (about 10 seconds); the projection model trains from it in the worker.
 Settings and real credentials (Google, Resend): [.env.example](.env.example).
+The app and its data services are published on this machine only (`127.0.0.1`).
 
 Developing the code natively instead: [api/README.md](api/README.md) and [web/README.md](web/README.md).
 
