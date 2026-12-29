@@ -21,7 +21,7 @@ test.describe("Home (ADR-118 to ADR-122)", () => {
     await expect(page.getByRole("button", { name: /^Week \d+$/ })).toHaveCount(0);
     await expect(page.getByRole("img", { name: /^Lineup: \d+\/\d+ slots at their best, 2 swaps to make$/ })).toBeVisible();
     await expect(page.getByRole("img", { name: /^Strength: \d+(st|nd|rd|th) of \d+ for the rest of the season$/ })).toBeVisible();
-    await expect(page.getByRole("img", { name: /^Playoffs: \d+–\d+(–\d+)?, \d+(st|nd|rd|th) of \d+/ })).toBeVisible();
+    await expect(page.getByRole("img", { name: /^(Playoff|Title) odds: / })).toBeVisible();
 
     const now = page.locator("section", { has: page.getByRole("heading", { name: "Before kickoff" }) });
     await expect(now.getByText("2 swaps")).toBeVisible();

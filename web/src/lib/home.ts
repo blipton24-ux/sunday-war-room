@@ -68,6 +68,93 @@ export interface Gauge {
   tone: "good" | "warn" | "ink";
   tick: number | null; // a mark on the dial (the playoff cut), 0..1
   label: string; // the whole gauge in words, for screen readers
+  over?: "over" | "under"; // a small word above the number
+  soft?: boolean; // a dashed arc: barely more than a guess
+  trophy?: boolean;
+  note?: string; // a line under the dials
+}
+
+/** A share as words: whole numbers, and never a flat 0 or 100 (ADR-177). */
+function percent(p: number): { over?: "over" | "under"; value: string } {
+  if (p > 0.99) return { over: "over", value: "99%" };
+  if (p < 0.01) return { over: "under", value: "1%" };
+  return { over: undefined, value: `${Math.round(p * 100)}%` };
+}
+
+/** In the playoffs and title odds lead; a team that missed them is still about the playoffs. */
+function playingForTitle(odds: Gauges["odds"]): boolean {
+  return !!odds?.in_playoffs && odds.out !== "missed";
+}
+
+/** The league's name over the dials, marked once its playoffs are on. */
+export function leagueHeading(name: string, odds: Gauges["odds"]): string {
+  return playingForTitle(odds) ? `${name}, playoffs` : name;
+}
+
+/** The third dial: playoff odds, then title odds once the playoffs start (ADR-178, ADR-179). */
+function oddsGauge(g: Gauges, rankFill: (rank: number) => number): Gauge {
+  const wl = record(g);
+  const cut = g.playoff_teams ? `top ${g.playoff_teams} make it` : null;
+  const odds = g.odds;
+  const dial = { tone: "ink" as const, tick: null, soft: false, trophy: false };
+
+  if (odds?.reason) {
+    const standing = `${ordinal(g.place)} of ${g.teams}`;
+    const note = `No odds: ${odds.reason}.`;
+    return {
+      ...dial,
+      title: "Playoffs",
+      value: wl,
+      caption: cut ?? standing,
+      fill: rankFill(g.place),
+      // between the last team in and the first team out
+      tick: g.playoff_teams && g.teams ? (g.teams - g.playoff_teams + 0.5) / g.teams : null,
+      note,
+      label: `Playoffs: ${wl}. ${note}`,
+    };
+  }
+  const titled = playingForTitle(odds);
+  const title = titled ? "Title odds" : "Playoff odds";
+  const head = { ...dial, title, trophy: titled };
+  if (odds?.out) {
+    const [caption, why] =
+      odds.out === "missed"
+        ? ["missed", "You missed the playoffs."]
+        : ["knocked out", `Knocked out in round ${odds.out_round}.`];
+    return {
+      ...head,
+      value: "Out",
+      caption: `${caption}, ${wl}`,
+      fill: 0,
+      label: `${title}: out. ${why} Record ${wl}.`,
+    };
+  }
+  const share = titled ? odds?.title : odds?.playoffs;
+  if (share == null) {
+    return {
+      ...head,
+      value: "–",
+      caption: `${wl}, not ready yet`,
+      fill: 0,
+      label: `${title}: not calculated yet. Odds show after the next sync. Record ${wl}.`,
+    };
+  }
+  const early = !titled && g.wins + g.losses + g.ties === 0;
+  const words = percent(share);
+  const spoken = [words.over, words.value].filter(Boolean).join(" ");
+  const line = early
+    ? "No games yet. Everyone is close to even."
+    : titled
+      ? `You're in the playoffs. Record ${wl}.`
+      : [`Record ${wl}.`, cut && `${cut.charAt(0).toUpperCase()}${cut.slice(1)}.`].filter(Boolean).join(" ");
+  return {
+    ...head,
+    ...words,
+    soft: early,
+    caption: early ? `${wl}, too early` : `record ${wl}`,
+    fill: words.over === "over" ? 1 : words.over === "under" ? 0.01 : share,
+    label: `${title}: ${spoken}. ${line}`,
+  };
 }
 
 export function gauges(g: Gauges): [Gauge, Gauge, Gauge] {
@@ -101,20 +188,7 @@ export function gauges(g: Gauges): [Gauge, Gauge, Gauge] {
         : `Strength: ${ordinal(g.strength_rank)} of ${g.teams} for the rest of the season`,
   };
 
-  const wl = record(g);
-  const standing = `${ordinal(g.place)} of ${g.teams}`;
-  const cut = g.playoff_teams ? `top ${g.playoff_teams} make it` : null;
-  const playoffs: Gauge = {
-    title: "Playoffs",
-    value: wl,
-    caption: cut ?? standing,
-    fill: rankFill(g.place),
-    tone: "ink",
-    // between the last team in and the first team out
-    tick: g.playoff_teams && g.teams ? (g.teams - g.playoff_teams + 0.5) / g.teams : null,
-    label: `Playoffs: ${wl}, ${standing}${cut ? `, ${cut}` : ""}`,
-  };
-  return [lineup, strength, playoffs];
+  return [lineup, strength, oddsGauge(g, rankFill)];
 }
 
 /** Why a swap helps, from the player who comes out: on bye, ruled out, or nothing to say. */
