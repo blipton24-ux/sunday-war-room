@@ -23,6 +23,7 @@ const g = {
   ties: 0,
   place: 2,
   playoff_teams: 6,
+  odds: null,
 };
 
 describe("phoneOrder (ADR-121)", () => {

@@ -44,6 +44,7 @@ from app.services.projections import (
     compute_rest_of_season,
     projection_pool,
 )
+from app.services.season_odds import season_odds_safely
 from app.services.sync import players_are_stale, sync_league, upsert_platform_players
 from app.sources.espn_scoreboard import fetch_week
 
@@ -265,7 +266,9 @@ async def sync_league_job(ctx: Ctx, run_id: int, league_id: int) -> dict[str, An
         ros = await compute_rest_of_season(db, synced, week, pool)
         await log_lineups_safely(db, synced, week)  # the advice just changed (ADR-156)
         fill = bool(await past_weeks.weeks_to_fill(db, synced))
-        return {"league_id": synced.id, "week": week, **projected, "rest_of_season": ros,
+        synced_id = synced.id
+        await season_odds_safely(db, synced, week)  # last: nothing else depends on it
+        return {"league_id": synced_id, "week": week, **projected, "rest_of_season": ros,
                 "fill_in": fill}  # fmt: skip
 
     result = await run_tracked(ctx["sessionmaker"], run_id, body, job_try=ctx.get("job_try", 1))

@@ -540,6 +540,17 @@ class TradeSuggestionsOut(Schema):
 
 
 # --------------------------------------------------------------------------- P6: Home
+class HomeOdds(Schema):
+    """The saved playoff and title odds for my team (P5, ADR-178)."""
+
+    playoffs: float | None  # 0..1; None with a `reason`
+    title: float | None
+    in_playoffs: bool  # the league's playoffs have started: title odds lead
+    out: Literal["missed", "knocked"] | None  # out of it for good
+    out_round: int | None  # the playoff round he was knocked out in
+    reason: str | None  # why there are no odds for this league
+
+
 class HomeGauges(Schema):
     """The three gauges (ADR-120, ADR-121)."""
 
@@ -552,6 +563,7 @@ class HomeGauges(Schema):
     ties: int
     place: int  # standing: wins (a tie is half), then points for
     playoff_teams: int | None  # how many teams make the playoffs; None: unknown
+    odds: HomeOdds | None  # None: not worked out yet
 
 
 class HomeNewsItem(Schema):

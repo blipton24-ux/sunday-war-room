@@ -250,6 +250,29 @@ class LeagueSchedule(Base):
     away_team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
 
 
+class SeasonOdds(Base):
+    """A team's playoff and title odds as worked out in one week (P5). One row per team per
+    week, so the odds keep a history; a league that can't be simulated stores why instead."""
+
+    __tablename__ = "season_odds"
+    __table_args__ = (UniqueConstraint("team_id", "week"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id", ondelete="CASCADE"), index=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    week: Mapped[int] = mapped_column(Integer)
+    playoffs: Mapped[float | None] = mapped_column(Float)  # 0..1; None with a `reason`
+    title: Mapped[float | None] = mapped_column(Float)
+    bye: Mapped[float | None] = mapped_column(Float)
+    expected_wins: Mapped[float | None] = mapped_column(Float)
+    seeds: Mapped[list[float] | None] = mapped_column(JSONB)  # chance of each place, first first
+    games: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)  # odds after each game
+    out: Mapped[str | None] = mapped_column(String(8))  # "missed" / "knocked"
+    out_round: Mapped[int | None] = mapped_column(Integer)  # the playoff round he lost in
+    reason: Mapped[str | None] = mapped_column(String(200))  # why there are no odds
+    computed_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
+
+
 class LineupSnapshot(Base):
     """A team's lineup and the calls the app made on it, at one moment (ADR-156). Only ever added
     to: a new row when something changed. What each call was worth is worked out when grading."""

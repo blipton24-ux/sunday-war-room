@@ -677,6 +677,7 @@ export interface components {
             place: number;
             /** Playoff Teams */
             playoff_teams: number | null;
+            odds: components["schemas"]["HomeOdds"] | null;
         };
         /** HomeLeague */
         HomeLeague: {
@@ -725,6 +726,24 @@ export interface components {
              * Format: date-time
              */
             published: string;
+        };
+        /**
+         * HomeOdds
+         * @description The saved playoff and title odds for my team (P5, ADR-178).
+         */
+        HomeOdds: {
+            /** Playoffs */
+            playoffs: number | null;
+            /** Title */
+            title: number | null;
+            /** In Playoffs */
+            in_playoffs: boolean;
+            /** Out */
+            out: ("missed" | "knocked") | null;
+            /** Out Round */
+            out_round: number | null;
+            /** Reason */
+            reason: string | null;
         };
         /**
          * HomeOut

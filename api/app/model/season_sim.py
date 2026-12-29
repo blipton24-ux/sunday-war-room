@@ -26,6 +26,7 @@ from app.model.rest_of_season import LAST_NFL_WEEK
 from app.model.value import best_lineup, starting_slots
 
 RUNS = 10_000
+STRENGTH_SD = 0.1  # how unsure we are of a team's level, tuned on 2022-2023 (replay)
 NEVER = 1_000  # games: an absence that outlasts any season
 
 

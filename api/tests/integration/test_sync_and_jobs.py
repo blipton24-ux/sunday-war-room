@@ -21,11 +21,13 @@ from app.db.models import (
     Player,
     PlayerWeekStats,
     RosterEntry,
+    SeasonOdds,
     SyncRun,
     Team,
 )
 from app.jobs.league_jobs import connect_sleeper, sync_all_leagues, sync_league_job
 from app.jobs.tracking import create_run, stale_after
+from app.services import season_odds
 from app.services.sync import sync_league, upsert_platform_players
 from tests.conftest import make_user
 from tests.sleeper_fixtures import LEAGUE_ID, fx
@@ -141,6 +143,27 @@ async def test_sync_job_first_run_backfills_history(db: AsyncSession, ctx: dict[
     assert sorted(weeks) == list(range(1, 10))
     await db.refresh(run)
     assert run.status == "done"
+    assert await count(db, SeasonOdds, SeasonOdds.week == 9) == 12
+
+
+async def test_odds_that_fail_never_fail_the_sync(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any, **__: Any) -> Any:
+        raise RuntimeError("no odds today")
+
+    monkeypatch.setattr(season_odds, "simulate_season", broken)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    result = await sync_league_job(ctx, run.id, league.id)
+
+    assert result["computed"] > 0
+    await db.refresh(run)
+    assert run.status == "done"
+    assert await count(db, SeasonOdds) == 0
 
 
 async def test_sync_job_refetches_past_weeks_not_synced_after_they_ended(
