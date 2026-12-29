@@ -43,7 +43,7 @@ function Dial({ g }: { g: Gauge }) {
   const [x1, y1] = at(1);
   const [xp, yp] = at(Math.min(Math.max(g.fill, 0), 1));
   return (
-    <svg viewBox="0 0 96 56" className="h-14 w-24" aria-hidden>
+    <svg viewBox="0 0 96 56" className="size-full" aria-hidden>
       <path
         d={`M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}`}
         fill="none"
@@ -79,16 +79,24 @@ export function HomeGauges({ data }: { data: Schemas["HomeGauges"] }) {
   const note = all.find((g) => g.note)?.note;
   return (
     <Card className="@container overflow-hidden p-0">
-      {/* large text: one dial per row */}
-      <div className="grid grid-cols-3 gap-1.5 px-2 py-3 text-center @max-[19em]:grid-cols-1 @max-[19em]:gap-4">
+      {/* three across, down to a 320px phone; large text: one dial per row */}
+      <div className="grid grid-cols-3 gap-1.5 px-2 py-3 text-center @max-[16em]:grid-cols-1 @max-[16em]:gap-4">
         {all.map((g) => (
           <div key={g.title} role="img" aria-label={g.label} className="min-w-0">
-            <div className="relative mx-auto h-14 w-24 max-w-full">
+            <div className="relative mx-auto aspect-[96/56] w-24 max-w-full">
               <Dial g={g} />
               <span className="stat absolute inset-x-0 bottom-0 leading-none">
                 {g.over && <small className="block text-[0.66rem] font-extrabold">{g.over}</small>}
                 {/* a word has to sit inside the arc: smaller than a number */}
-                <b className={cn("block", g.value === "Champion" ? "pb-0.5 text-[0.8rem]" : "text-[1.2rem]")}>
+                <b
+                  className={cn(
+                    "block",
+                    // the longest value: shrinks with a narrow card, not when stacked
+                    g.value === "Champion"
+                      ? "pb-0.5 text-[min(0.8rem,4cqw)] @max-[16em]:text-[0.8rem]"
+                      : "text-[1.2rem]",
+                  )}
+                >
                   {g.value}
                 </b>
               </span>

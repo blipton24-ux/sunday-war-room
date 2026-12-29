@@ -163,7 +163,7 @@ describe("the odds dial (ADR-178, ADR-179)", () => {
       value: "–",
       fill: 0,
       caption: "6–3, not ready yet",
-      label: "Playoff odds: not calculated yet. Odds show after the next sync. Record 6–3.",
+      label: "Playoff odds: not calculated yet. Odds show once they can be worked out. Record 6–3.",
     });
   });
 });

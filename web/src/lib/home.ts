@@ -150,7 +150,7 @@ function oddsGauge(g: Gauges, rankFill: (rank: number) => number): Gauge {
       value: "–",
       caption: `${wl}, not ready yet`,
       fill: 0,
-      label: `${title}: not calculated yet. Odds show after the next sync. Record ${wl}.`,
+      label: `${title}: not calculated yet. Odds show once they can be worked out. Record ${wl}.`,
     };
   }
   const early = !titled && g.wins + g.losses + g.ties === 0;

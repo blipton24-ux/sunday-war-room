@@ -696,3 +696,68 @@ test.describe("the floating tab bar at 200% text", () => {
     });
   }
 });
+
+// The three dials stay side by side on the narrowest phone, "Champion" included; only larger
+// text stacks them.
+test.describe("Home's dials at 320px", () => {
+  test.use({ viewport: { width: 320, height: 640 } });
+
+  const DIALS = /^(Lineup|Strength|Playoffs|Playoff odds|Title odds):/;
+
+  async function champion(page: Page): Promise<void> {
+    await page.route("**/api/v1/home*", async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      for (const league of body.leagues) {
+        if (!league.gauges) continue;
+        league.gauges.odds = {
+          playoffs: 1, title: 1, in_playoffs: true, result: "champion",
+          out_round: null, reason: null, off_season: false,
+        };
+      }
+      await route.fulfill({ response, json: body });
+    });
+  }
+
+  for (const state of ["odds", "champion"] as const) {
+    test(`three across at normal text (${state})`, async ({ page }) => {
+      if (state === "champion") await champion(page);
+      await page.goto("/");
+      const dials = page.getByRole("img", { name: DIALS });
+      await expect(dials).toHaveCount(3);
+      if (state === "champion") await expect(dials.nth(2)).toContainText("Champion");
+      const boxes = await Promise.all((await dials.all()).map((d) => d.boundingBox()));
+      expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(1);
+      for (const dial of await dials.all()) {
+        const fit = await dial.evaluate((el) => {
+          const box = el.getBoundingClientRect();
+          const arc = el.querySelector("svg")!.getBoundingClientRect();
+          const word = el.querySelector("b")!;
+          const range = document.createRange();
+          range.selectNodeContents(word);
+          const value = range.getBoundingClientRect();
+          const title = el.querySelector("h4")!;
+          return {
+            // the inside edge of the arc: 71 of the drawing's 96 units
+            room: (arc.width * 71) / 96 - value.width,
+            title: box.width - title.scrollWidth,
+          };
+        });
+        expect(fit.room).toBeGreaterThanOrEqual(0);
+        expect(fit.title).toBeGreaterThanOrEqual(-1);
+      }
+      expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+      await shot(page, `home-320-${state}`);
+    });
+  }
+
+  test("one under another at 200% text", async ({ page }) => {
+    await page.goto("/");
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    const dials = page.getByRole("img", { name: DIALS });
+    await expect(dials).toHaveCount(3);
+    const boxes = await Promise.all((await dials.all()).map((d) => d.boundingBox()));
+    expect(new Set(boxes.map((b) => Math.round(b!.y))).size).toBe(3);
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
