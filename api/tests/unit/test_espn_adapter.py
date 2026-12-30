@@ -17,6 +17,8 @@ from app.adapters.base import (
     BracketGame,
     CredentialsInvalid,
     LeagueAdapter,
+    LeagueData,
+    LeagueRef,
     NotFoundOnPlatform,
     UnsupportedLeague,
 )
@@ -277,10 +279,27 @@ async def test_a_two_week_round_reports_only_the_weeks_own_points(
     assert week16 == {"1": 31.0, "4": 55.5}  # not the 121.0 / 135.5 round totals
 
 
-async def test_a_week_with_no_matchup_period_fails_loudly(router: Any, http: EspnHttp) -> None:
-    a = adapter(http)
-    with pytest.raises(AdapterSchemaError, match="no matchup period"):
-        await a.fetch_matchups(await league(a), 30)
+def season_of(periods: dict[str, list[int]]) -> dict[str, Any]:
+    doc = fx.matchup_doc()
+    doc["settings"]["scheduleSettings"]["matchupPeriods"] = periods
+    return doc
+
+
+async def test_a_week_missing_inside_the_season_fails_loudly(http: EspnHttp) -> None:
+    doc = season_of({"9": [9], "10": [11]})  # nothing says which game week 10 belongs to
+    with respx.mock() as r:
+        r.get(url__regex=fx.BASE).mock(return_value=httpx.Response(200, json=doc))
+        data = LeagueData(LeagueRef("espn", "424242", fx.SEASON, "x"), None, {}, [], "in_season")
+        with pytest.raises(AdapterSchemaError, match="no matchup period"):
+            await adapter(http).fetch_matchups(data, 10)
+
+
+async def test_a_week_after_the_last_matchup_period_has_no_matchups(http: EspnHttp) -> None:
+    doc = season_of({"9": [9], "10": [10, 11]})
+    with respx.mock() as r:
+        r.get(url__regex=fx.BASE).mock(return_value=httpx.Response(200, json=doc))
+        data = LeagueData(LeagueRef("espn", "424242", fx.SEASON, "x"), None, {}, [], "in_season")
+        assert await adapter(http).fetch_matchups(data, 12) == []
 
 
 async def test_the_matchup_request_asks_for_the_scoring_period(router: Any, http: EspnHttp) -> None:

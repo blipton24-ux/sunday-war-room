@@ -594,6 +594,8 @@ class EspnAdapter:
             what=f"matchups week {week}",
         )
         doc: _MatchupDoc = _parse(_MatchupDoc, data, "matchups")
+        if season_over(doc.settings.scheduleSettings, week):
+            return []
         period = matchup_period_for(doc.settings.scheduleSettings, week, doc.status)
         rows: list[MatchupData] = []
         for item in doc.schedule:
@@ -816,6 +818,12 @@ _TIEBREAKERS: dict[str, Tiebreaker] = {
     "TOTAL_POINTS_SCORED": "points_for",
     "H2H_RECORD": "head_to_head",
 }
+
+
+def season_over(sched: _Schedule, week: int) -> bool:
+    """True past the league's last matchup period, such as NFL week 18."""
+    weeks = [w for period in sched.matchupPeriods.values() for w in period]
+    return bool(weeks) and week > max(weeks)
 
 
 def matchup_period_for(sched: _Schedule, week: int, status: _Status) -> int:
