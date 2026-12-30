@@ -103,7 +103,7 @@ Built, reviewed and tested 2026-12-24 on branch `p6-settings`; merged 2026-12-24
 | V-80 | **Refreshing and switching leagues during live games.** | No live games during Test | Refresh and switch leagues from More and Settings during games | By hand | Open |
 
 ## Not yet seen working: floating glass tab bar (ADR-172, 2026-12-28)
-Built, reviewed and tested 2026-12-28 in Edge and Playwright WebKit, both small fixes done and retested; merged 2026-12-28 (PR #17); not deployed, and not yet in the local live app. Nothing here has been checked on a real device.
+Built, reviewed and tested 2026-12-28 in Edge and Playwright WebKit, both small fixes done and retested; merged 2026-12-28 (PR #17); in the local live app 2026-12-29 (with PR #18); not deployed publicly. Nothing here has been checked on a real device.
 
 | ID | What | Why not yet | How to check | When | Status |
 |---|---|---|---|---|---|
@@ -166,6 +166,23 @@ Everything ESPN-shaped was written from earlier knowledge of the API and tested 
 | V-45 | **Betting lines kept fresh by the daily ingest.** The lines were back-filled by hand for 2021-2026 (all games to week 10 of 2026 have one); the scheduled job now writes them too, but its run has not been watched. Lines move during the week, so a projection uses whatever was stored at its last compute. | The daily job runs at its own time | After the next 10:00 UTC run, check `nfl_games.spread_line` for next week's games | Worker log, `nfl_games` | Open |
 | V-47 | Late injuries on a real Sunday (P4 step 10d, ADR-074): `late_injury_job` sees inactives for teams kicking off within two hours, sets the game-day status, and the recomputed projections show 0 before kickoff; the Sleeper fetch runs at 11:45 Eastern | ESPN's feed was seen carrying inactives 71-80 minutes before kickoff (2026-11-29) and reading it works (2026-12-01); the poll itself is tested only with recorded shapes | Run the worker through a Sunday; compare game-day statuses with the announced inactives | A game Sunday, worker running | Open |
 | V-48 | Player news on the screens through a game week (P4 step 10f, ADR-083): `news_job` on the worker's schedule archives new notes every 3 hours, midweek practice notes show as this week's news, and a player's line switches to the next week's note after his game | One real refresh run by hand (701 players, 6,196 notes) and tests on recorded shapes; the schedule and the screens (10g) not yet seen | Run the worker through a game week and look at the lines in the browser | A game week, worker running | Open |
+
+## Not yet seen working: playoff odds (P5 part 1, 2026-12-28)
+
+| ID | What isn't verified | Why not | How to test | Where | Status |
+|---|---|---|---|---|---|
+| V-87 | **Playoff odds through a real regular season.** | All saved leagues are already in their playoffs, so the proof is from replays only | Watch the odds week by week and compare with who got in | A real regular season, September 2027 on | Open |
+| V-88 | **An ESPN median-game field.** None was seen, so an ESPN league's weekly game against the median may be missed. | Not confirmed by the builder's read-only check against real replies, 2026-12-28 | Read the settings of a league that plays the median | A real ESPN league with it on | Open |
+| V-89 | **Sleeper's division fields.** | Not confirmed by the builder's read-only check against real replies, 2026-12-28 | Sync a league with divisions and compare each team's | A real Sleeper league with divisions | Open |
+| V-90 | **What Sleeper's playoff seed-type values mean** (1 is treated as reseed). | Not confirmed by the builder's read-only check against real replies, 2026-12-28 | Compare the setting with the league's real bracket | A real Sleeper league in its playoffs, per value | Open |
+| V-91 | **Whether Sleeper returns pairings for future regular-season weeks.** | Not confirmed by the builder's read-only check against real replies, 2026-12-28 | Ask for a later week during a regular season | A real Sleeper league, September 2027 on | Open |
+| V-93 | **"Champion" and "Out" on Home for a real finished league.** | Built, not yet watched | Sync a finished league and compare with its real bracket | A real league after its final | Open |
+| V-94 | **The odds dial on a real phone.** | No real-device check | Open Home on an iPhone and an Android phone, in each state reachable | By hand, real phone | Open |
+| V-95 | **The bracket while Sleeper's records lag its week.** A made-up bracket was refused when rosters showed fewer games than the week implied. | Only a stand-in was used | Sync on the Tuesday the playoffs start and compare records with the week | A real Sleeper league | Open |
+| V-96 | **The "Champion" dial in Safari and with fallback fonts.** About 1 px to spare in Verdana. | Only checked in Edge | Open Home for a champion team on an iPhone | By hand, real phone | Open |
+| V-97 | **Odds sync time and memory with many real leagues.** | Measured only with 10 copies of one fixture league | Time a sync of many different leagues and watch the sync process's memory | Before many users (P8) | Open |
+| V-98 | **ESPN's third-place game is assumed to be labelled as a consolation game.** | Not checked against a real reply | Read a finished ESPN league's final week and check the label | A real ESPN league after its final | Open |
+| V-99 | **The end-of-season read when one ESPN follower's login is refused,** on a real league. | Fixed (`db21ce8`) with tests only | After a final, check the champion is saved for a league where one follower needs to reconnect | A real ESPN league | Open |
 
 ## Verified
 | ID | What | When | How |

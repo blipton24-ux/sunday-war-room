@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Huddle Home: playoff and title odds</title>
+<link rel="icon" href="data:,">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700;800;900&family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+/* tokens: same names and values as web/src/app/globals.css (the checker compares them) */
+:root,[data-theme=dark]{--base:#101210;--raised:#1b1e1a;--overlay:#252923;--high:#2e332b;--ink-hi:#eef1ea;--ink-mid:#c9cec4;--ink-lo:#9aa196;--line:#33382f;--line-strong:#444a3f;--brand:#c8f031;--on-brand:#12140f;--accent:#c8f031;--good:#4cd486;--bad:#ff7a6b;--warn:#f2b445;--scrim:rgb(0 0 0 / 0.45);--pop:0 8px 24px rgb(0 0 0 / 0.18);color-scheme:dark}
+[data-theme=light]{--base:#eef0ea;--raised:#ffffff;--overlay:#f6f7f3;--high:#e7eae2;--ink-hi:#12140f;--ink-mid:#3a3f36;--ink-lo:#5b6157;--line:#d8dcd3;--line-strong:#c3c8bd;--brand:#c8f031;--on-brand:#12140f;--accent:#4f6a00;--good:#0b7a3e;--bad:#c2261b;--warn:#a15c00;--scrim:rgb(0 0 0 / 0.45);--pop:0 8px 24px rgb(0 0 0 / 0.18);color-scheme:light}
+:root{--out:cubic-bezier(.16,1,.3,1);--move:cubic-bezier(.65,0,.35,1);--m:1;--disp:"Schibsted Grotesk","Source Sans 3",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:400 1rem/1.45 "Source Sans 3",system-ui,sans-serif;background:#d4d7cf;color:#12140f;padding-bottom:40px}
+button,select,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;text-align:left}
+:is(button,select,input):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* mockup toolbar (not part of the app) */
+.bar{position:sticky;top:0;z-index:20;background:#12140f;color:#eef1ea;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:8px 16px}
+.bar h1{font:800 1rem var(--disp);margin-right:auto}
+.bar label{display:flex;align-items:center;gap:8px;font-weight:700;font-size:.84rem}
+.bar :is(select,button){height:44px;min-width:44px;border:1px solid #444a3f;border-radius:6px;background:#1b1e1a;color:#eef1ea;padding:0 12px;font-weight:700}
+.bar [aria-pressed=true]{background:#c8f031;color:#12140f}
+.stage{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;padding:24px 0}
+
+:root,[data-theme=dark]{--glass:rgb(27 30 26/.76);--glass-edge:rgb(255 255 255/.14);--glass-shine:rgb(255 255 255/.16)}
+[data-theme=light]{--glass:rgb(255 255 255/.72);--glass-edge:rgb(18 20 15/.14);--glass-shine:rgb(255 255 255/.9)}
+.stage{display:flex;flex-wrap:wrap;gap:32px;justify-content:center;align-items:flex-start;padding:24px 0}
+.about{width:100%;text-align:center;font-weight:700;padding:0 16px}
+/* frames: everything inside is in em, so the text size switch behaves like the phone's own */
+.phone,.desk{font-size:16px;background:var(--base);color:var(--ink-hi);position:relative;isolation:isolate;overflow:hidden;box-shadow:0 18px 40px rgb(0 0 0/.25)}
+[data-size="200"]{font-size:32px}
+.phone{width:390px;max-width:100%;height:844px;border-radius:40px;display:flex;flex-direction:column}
+.status{height:47px;flex:none;background:var(--raised);display:flex;align-items:flex-end;justify-content:space-between;padding:0 30px 8px;font:700 16px/1 "Source Sans 3",sans-serif}
+.view{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin}
+.strip{background:var(--raised);border-bottom:1px solid var(--line);padding:0 1em .5em}
+.strip .r{display:flex;align-items:center;gap:.6em 1em;min-height:56px;flex-wrap:wrap}
+.logo{width:2em;height:2em;border-radius:.4em;background:#c8f031;display:grid;place-items:center;flex:none}
+.logo svg{width:1.2em;height:1.2em}
+.strip small{display:block;font-size:.7em;line-height:1.2;color:var(--ink-lo)}
+.strip b{font:900 1.15em/1.1 var(--disp)}
+.pct{margin-left:auto;display:flex;align-items:center;gap:.5em;font:900 1em var(--disp)}
+.tag{font:800 .7em var(--disp);background:var(--brand);color:var(--on-brand);border-radius:3px;padding:.15em .5em}
+.win{height:5px;border-radius:3px;background:var(--high)}
+.win i{display:block;width:58%;height:100%;border-radius:3px;background:var(--brand);box-shadow:inset 0 0 0 1px var(--accent)}
+.pg{padding:.85em 1em calc(96px + 1em)}
+h2.title{font:800 1.5em/1.2 var(--disp);letter-spacing:-.01em;min-height:44px;display:flex;align-items:center}
+h3.eyebrow{font-size:.84em;font-weight:700;color:var(--ink-lo);margin:1.1em 0 .45em}
+.card{background:var(--raised);border-radius:10px;box-shadow:0 0 0 1px var(--line);overflow:hidden;margin:0 1px;container-type:inline-size}
+.card+.card{margin-top:.5em}
+/* the dials, as shipped */
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4em;padding:.75em .5em;text-align:center}
+.dials.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g{min-width:0}
+.d{position:relative;width:6em;max-width:100%;height:3.5em;margin:0 auto;text-align:center}
+.d svg{display:block;width:100%;height:100%;overflow:visible}
+.d .v{position:absolute;left:0;right:0;bottom:0;font-family:var(--disp);font-weight:900;font-variant-numeric:tabular-nums;line-height:1}
+.v b{display:block;font-size:1.2em;font-weight:900}
+.v small{display:block;font-size:.66em;font-weight:800;font-family:var(--disp);line-height:1.1}
+.g h4{font:800 .82em/1.25 var(--disp);margin-top:.45em;display:flex;justify-content:center;align-items:center;gap:.3em}
+.g h4 svg{width:1em;height:1em;flex:none}
+.g p{font-size:.72em;line-height:1.3;color:var(--ink-lo)}
+.note{border-top:1px solid var(--line);padding:.6em .75em;font-size:.82em;color:var(--ink-mid);text-align:left}
+/* large text: one dial per row */
+@container (max-width:19em){.dials,.dials.two{grid-template-columns:minmax(0,1fr);gap:1em}}
+/* B: a wide odds row under two dials */
+.wide{display:flex;align-items:center;gap:.9em;border-top:1px solid var(--line);padding:.75em}
+.ring{position:relative;width:5.25em;height:5.25em;flex:none;text-align:center}
+.ring svg{display:block;width:100%;height:100%}
+.ring .v{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;font-family:var(--disp);line-height:1.05;font-variant-numeric:tabular-nums}
+.ring .v b{font-size:1.3em;font-weight:900}
+.ring .v small{font-size:.68em;font-weight:800}
+.wide h4,.big h4{font:800 1.02em/1.25 var(--disp);display:flex;align-items:center;gap:.35em}
+.wide h4 svg,.big h4 svg{width:1em;height:1em;flex:none}
+.wide p,.big p{font-size:.82em;color:var(--ink-lo);line-height:1.35}
+@container (max-width:15em){.wide{flex-direction:column;align-items:flex-start}}
+/* C: the odds get their own card with ten blocks */
+.big{padding:.75em}
+.big .top{display:flex;align-items:center;gap:.5em 1em;flex-wrap:wrap}
+.num{font:900 2.4em/1 var(--disp);font-variant-numeric:tabular-nums;white-space:nowrap}
+.num small{font-size:.42em;font-weight:800;margin-right:.3em}
+.big .top>div{flex:1;min-width:8em}
+.blocks{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:.65em}
+.blocks i{height:.6em;border-radius:2px;border:1.5px solid var(--ink-lo)}
+.blocks i.on{background:var(--ink-hi);border-color:var(--ink-hi)}
+.blocks.soft i.on{background:repeating-linear-gradient(135deg,var(--ink-hi) 0 2px,transparent 2px 5px);border-color:var(--ink-hi)}
+/* the rest of Home */
+.row{display:flex;align-items:center;gap:.75em;min-height:58px;padding:.6em .75em}
+.row+.row{border-top:1px solid var(--line)}
+.row .gr{flex:1;min-width:0;line-height:1.3}
+.row b{display:block}
+.row small{display:block;font-size:.8em;color:var(--ink-lo)}
+.av{width:2.4em;height:2.4em;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--overlay);box-shadow:0 0 0 2px var(--line-strong);font-weight:800;font-size:.9em}
+.swaphead{display:flex;justify-content:space-between;gap:1em;padding:.75em .75em .2em;font:800 1.02em var(--disp)}
+.good{color:var(--good);font-weight:800;white-space:nowrap}
+.cta{display:flex;align-items:center;justify-content:center;min-height:46px;margin:.35em .75em .75em;border-radius:6px;background:var(--brand);color:var(--on-brand);font-weight:800;text-align:center}
+.res{font:900 .8em var(--disp);border:1.5px solid var(--good);color:var(--good);border-radius:3px;padding:.15em .4em}
+@container (max-width:15em){.row{flex-wrap:wrap}.row .gr{flex:1 1 8em;overflow-wrap:anywhere}}
+/* glass tab bar, as shipped */
+.dock{position:absolute;left:8px;right:8px;bottom:12px;display:flex;justify-content:center;container-type:inline-size;pointer-events:none}
+.glass{pointer-events:auto;width:100%;max-width:19em;min-height:62px;border-radius:31px;padding:4px;background:var(--glass);-webkit-backdrop-filter:blur(20px) saturate(1.8);backdrop-filter:blur(20px) saturate(1.8);box-shadow:var(--pop),inset 0 0 0 1px var(--glass-edge),inset 0 1px 0 var(--glass-shine)}
+.tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:54px;min-width:44px;border-radius:27px;font-size:.7em;font-weight:700;line-height:1.2;color:var(--ink-mid);text-align:center}
+.tabs button.on{background:var(--brand);color:var(--on-brand);box-shadow:inset 0 0 0 1px var(--accent)}
+.tabs svg{width:22px;height:22px}
+@container (max-width:12em){.glass{border-radius:22px}.tabs{grid-auto-columns:auto}.tabs button{border-radius:14px;padding:4px 8px}}
+/* desktop */
+.deskwrap{width:100%;padding:0 24px}
+.desk{width:1280px;height:800px;margin:0 auto;display:flex;border-radius:10px}
+.side{width:15em;max-width:30%;flex:none;background:var(--raised);border-right:1px solid var(--line);padding:.75em;display:flex;flex-direction:column;gap:2px;overflow:hidden}
+.side strong{display:flex;align-items:center;gap:.5em;font:800 1.05em var(--disp);padding:.35em .5em 1em}
+.side button{display:flex;align-items:center;min-height:44px;padding:0 .75em;border-radius:6px;font-weight:600;color:var(--ink-mid)}
+.side button.on{background:var(--brand);color:var(--on-brand);font-weight:800}
+.side .lg{margin-top:auto;border:1px solid var(--line);border-radius:8px;padding:.5em .75em;line-height:1.3}
+.side .lg small{display:block;font-size:.75em;color:var(--ink-lo)}
+.main{flex:1;min-width:0;overflow-y:auto}
+.main .strip{padding:0 2em .5em}
+.main .pg{padding:.85em 2em 2em}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 2em;align-items:start}
+[data-size="200"] .cols{grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){.bar{position:static}.deskwrap{display:none}.stage{padding:0;gap:16px}.phone{width:100%;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1>Home odds</h1>
+  <label>Option <select id="option"><option value="a">A: third dial</option><option value="b">B: wide row</option><option value="c">C: own card</option></select></label>
+  <label>State <select id="state"></select></label>
+  <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label>Text <select id="size"><option value="100">100%</option><option value="200">200%</option></select></label>
+</header>
+<main class="stage">
+  <p class="about" id="about"></p>
+  <div class="phone" data-theme="light" aria-label="Phone"></div>
+  <div class="deskwrap"><div class="desk" data-theme="light" aria-label="Desktop"></div></div>
+</main>
+<script>
+const q = new URLSearchParams(location.search);
+const G = { option: q.get("option") || "a", state: q.get("state") || "bubble", theme: q.get("theme") || "light", size: q.get("size") || "100" };
+const ARROWS = '<svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#12140f" d="M8 14h13l15 18-15 18H8l15-18zM32 14h13l15 18-15 18H32l15-18z"/></svg>';
+const icon = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC = {
+  home: icon('<path d="M3 10.5 12 3l9 7.500V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z"/>'),
+  lineup: icon('<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 12h7M9 16h7"/>'),
+  matchup: icon('<path d="M14.500 17.500 3 6V3h3l11.500 11.500M13 19l6-6M16 16l4 4M14.500 6.500 18 3h3v3l-3.500 3.500M5 14l4 4M7 17l-3 3"/>'),
+  more: icon('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'),
+  cup: icon('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0ZM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'),
+};
+/* invented data. odds: a percent, "over", "under", "out", "none" (unsupported) or null (not yet) */
+const STATES = {
+  pre:     { label: "Before the season", odds: 52, rec: "0–0", soft: true, week: 1, a: "0–0, too early", line: "No games yet. Everyone is close to even." },
+  bubble:  { label: "Mid-season, on the bubble", odds: 58, rec: "5–4", week: 10, a: "record 5–4", line: "Record 5–4. Top 6 make it." },
+  safe:    { label: "Nearly safe", odds: "over", rec: "10–1", week: 12, a: "record 10–1", line: "Record 10–1. Top 6 make it." },
+  nearly:  { label: "Nearly out", odds: "under", rec: "1–10", week: 12, a: "record 1–10", line: "Record 1–10. Top 6 make it." },
+  title:   { label: "In the playoffs", odds: 31, rec: "9–5", week: 15, title: true, a: "record 9–5", line: "You're in the playoffs. Record 9–5." },
+  knocked: { label: "Knocked out in the playoffs", odds: "out", rec: "9–5", week: 16, title: true, a: "knocked out, 9–5", line: "Knocked out in round 1. Record 9–5." },
+  missed:  { label: "Missed the playoffs", odds: "out", rec: "5–9", week: 15, a: "missed, 5–9", line: "You missed the playoffs. Record 5–9." },
+  unsup:   { label: "Unsupported league", odds: "none", rec: "5–4", week: 10, a: "top 6 make it", line: "This league's playoff format isn't supported yet." },
+  calc:    { label: "Not calculated yet", odds: null, rec: "5–4", week: 10, a: "5–4, not ready yet", line: "Odds show after the next sync. Record 5–4." },
+};
+const name = (s) => s.odds === "none" ? "Playoffs" : s.title ? "Title odds" : "Playoff odds";
+/* what goes inside the dial: a small word over the number when the number alone would mislead */
+function value(s) {
+  if (s.odds === "over") return "<small>over</small><b>99%</b>";
+  if (s.odds === "under") return "<small>under</small><b>1%</b>";
+  if (s.odds === "out") return "<b>Out</b>";
+  if (s.odds === "none") return `<b>${s.rec}</b>`;
+  if (s.odds === null) return "<b>—</b>";
+  return `<b>${s.odds}%</b>`;
+}
+const fill = (s) => typeof s.odds === "number" ? s.odds / 100 : s.odds === "over" ? 1 : s.odds === "under" ? .01 : s.odds === "none" ? .62 : 0;
+const spoken = (s) => {
+  const v = typeof s.odds === "number" ? `${s.odds}%` : { over: "over 99%", under: "under 1%", out: "out", none: s.rec }[s.odds] || "not calculated yet";
+  return `${name(s)}: ${v}. ${s.line}`;
+};
+function dial(t, tone, soft, tick) {
+  const at = (x, r = 40) => [48 - r * Math.cos(Math.PI * x), 50 - r * Math.sin(Math.PI * x)].map((v) => v.toFixed(2));
+  const arc = (x) => `M${at(0)} A40 40 0 0 1 ${at(x)}`;
+  return `<svg viewBox="0 0 96 56" aria-hidden="true"><path d="${arc(1)}" fill="none" stroke="var(--high)" stroke-width="9" stroke-linecap="round"/>${t > 0 ? `<path d="${arc(t)}" fill="none" stroke="${tone}" stroke-width="9" ${soft ? 'stroke-dasharray="3 5"' : 'stroke-linecap="round"'}/>` : ""}${tick ? `<line x1="${at(tick, 47)[0]}" y1="${at(tick, 47)[1]}" x2="${at(tick, 33)[0]}" y2="${at(tick, 33)[1]}" stroke="var(--ink-hi)" stroke-width="2"/>` : ""}</svg>`;
+}
+const gauge = (t, v, title, cap, label, tone = "var(--ink-hi)", soft, tick) =>
+  `<div class="g" role="img" aria-label="${label}"><div class="d">${dial(t, tone, soft, tick)}<span class="v">${v}</span></div><h4>${title}</h4><p>${cap}</p></div>`;
+const two = (s) => {
+  const set = false;
+  return gauge(set ? 1 : 7 / 9, `<b>${set ? "9/9" : "7/9"}</b>`, "Lineup", set ? "all set" : "2 swaps to make", set ? "Lineup: all set" : "Lineup: 2 swaps to make", set ? "var(--good)" : "var(--warn)")
+    + gauge(.91, "<b>2nd</b>", "Strength", "rest of season", "Strength: 2nd of 12 for the rest of the season");
+};
+const head = (s) => `${s.title ? IC.cup : ""}${name(s)}`;
+const OPTIONS = {
+  a: { about: "A. Three dials: the third shows the odds.", html: (s) =>
+    `<div class="card"><div class="dials">${two(s)}${gauge(fill(s), value(s), head(s), s.a, spoken(s), "var(--ink-hi)", s.soft, s.odds === "none" ? .54 : 0)}</div>${s.odds === "none" ? `<p class="note">No odds: this league's playoff format isn't supported yet.</p>` : ""}</div>` },
+  b: { about: "B. Two dials, then a wide odds row in the same card.", html: (s) => {
+    const t = fill(s), c = 2 * Math.PI * 38;
+    const ring = `<svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38" fill="none" stroke="var(--high)" stroke-width="8"/>${s.soft ? `<circle cx="44" cy="44" r="38" fill="none" stroke="var(--ink-hi)" stroke-width="8" pathLength="100" stroke-dasharray="${"2 2 ".repeat(13)}0 100" transform="rotate(-90 44 44)"/>` : t > 0 ? `<circle cx="44" cy="44" r="38" fill="none" stroke="var(--ink-hi)" stroke-width="8" stroke-dasharray="${(c * t).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 44 44)"/>` : ""}</svg>`;
+    return `<div class="card"><div class="dials two">${two(s)}</div><div class="wide" role="group" aria-label="${spoken(s)}"><div class="ring">${ring}<span class="v">${value(s)}</span></div><div><h4>${head(s)}</h4><p>${s.line}</p></div></div></div>`;
+  } },
+  c: { about: "C. Odds in their own card on top, as ten blocks.", html: (s) => {
+    const big = s.odds === "over" ? "<small>over</small>99%" : s.odds === "under" ? "<small>under</small>1%" : s.odds === "out" ? "Out" : s.odds === "none" ? s.rec : s.odds === null ? "—" : `${s.odds}%`;
+    const n = s.odds === "none" ? -1 : Math.round(fill(s) * 10);
+    const blocks = n < 0 ? "" : `<div class="blocks${s.soft ? " soft" : ""}" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
+    return `<div class="card big" role="group" aria-label="${spoken(s)}"><div class="top"><span class="num">${big}</span><div><h4>${head(s)}</h4><p>${s.line}</p></div></div>${blocks}</div><div class="card"><div class="dials two">${two(s)}</div></div>`;
+  } },
+};
+const strip = `<div class="strip"><div class="r"><span class="logo">${ARROWS}</span><div><small>You</small><b>106.3</b></div><div><small>Riverside</small><b>88.0</b></div><span class="pct"><span class="tag">LIVE</span>61%</span></div><div class="win"><i></i></div></div>`;
+const section = (t, html) => `<section><h3 class="eyebrow">${t}</h3>${html}</section>`;
+const row = (av, t, sub, end = "") => `<div class="row"><span class="av" aria-hidden="true">${av}</span><span class="gr"><b>${t}</b><small>${sub}</small></span>${end}</div>`;
+function parts(s) {
+  const gauges = section(s.title ? "Sunday League, playoffs" : "Sunday League", OPTIONS[G.option].html(s));
+  const done = false; // being out changes the odds only, not the rest of Home
+  const now = done ? "" : section("Before kickoff", `<div class="card"><div class="swaphead"><span>2 swaps</span><span class="good">+9.4 pts</span></div>${row("DR", "▲ Reyes for Vell", "Vell is on bye", '<span class="good">+8.3</span>')}${row("TO", "▲ Okafor for Brandt", "Projected higher", '<span class="good">+1.1</span>')}<div class="cta">Fix my lineup</div></div>`);
+  const improve = done ? "" : section("Improve your team", `<div class="card">${row("JL", "Jace Lindqvist is a free agent", "Adds 4.2 a week to your lineup.")}</div>`);
+  const others = section("Other leagues", `<div class="card">${row("R", "Riverside Dynasty Keepers and Commissioners", "you're set")}</div>`);
+  const news = section("News on your players", `<div class="card">${row("MV", "Vell practiced in full on Friday", "Marcus Vell, 2 hours ago")}</div>`);
+  const last = s.week === 1 ? "" : section("Last week", `<div class="card"><div class="row"><span class="res">WON</span><span class="gr"><b>Week ${s.week - 1}: 118.4 to 104.0</b><small>Best call: starting Reyes. Record ${s.rec}.</small></span></div></div>`);
+  return { gauges, now, improve, others, news, last };
+}
+function draw() {
+  const s = STATES[G.state], p = parts(s);
+  const top = s.week === 1 ? strip.replace("106.3", "112.4").replace("88.0", "108.0").replace('<span class="tag">LIVE</span>', "") : strip;
+  document.documentElement.dataset.theme = G.theme;
+  document.getElementById("about").textContent = OPTIONS[G.option].about;
+  for (const f of document.querySelectorAll(".phone, .desk")) {
+    f.dataset.theme = G.theme; f.dataset.size = G.size;
+    f.innerHTML = f.classList.contains("desk")
+      ? `<aside class="side"><strong><span class="logo">${ARROWS}</span>No Huddle</strong>${["Home", "Lineup", "Matchup", "Rankings", "Waivers", "Trades", "Accuracy"].map((t, i) => `<button${i ? "" : ' class="on" aria-current="page"'}>${t}</button>`).join("")}<div class="lg">Sunday League<small>synced 4 min ago</small></div></aside><div class="main">${top}<div class="pg"><h2 class="title">Home</h2><div class="cols"><div>${p.gauges}${p.now}${p.improve}</div><div>${p.others}${p.news}${p.last}</div></div></div></div>`
+      : `<div class="status"><span>9:41</span><span>5G</span></div><div class="view" tabindex="0" aria-label="Home">${top}<div class="pg"><h2 class="title">Home</h2>${p.gauges}${p.now}${p.improve}${p.news}${p.last}${p.others}</div></div><div class="dock"><nav class="glass" aria-label="Main"><div class="tabs"><button class="on" aria-current="page">${IC.home}Home</button><button>${IC.lineup}Lineup</button><button>${IC.matchup}Matchup</button><button>${IC.more}More</button></div></nav></div>`;
+  }
+  fit();
+}
+function fit() { const d = document.querySelector(".desk"); d.style.zoom = Math.min(1, d.parentElement.clientWidth / 1280); }
+for (const [id, list] of [["state", Object.entries(STATES).map(([k, v]) => [k, v.label])]]) document.getElementById(id).innerHTML = list.map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+for (const id of ["option", "state", "theme", "size"]) { const e = document.getElementById(id); e.value = G[id]; e.onchange = () => { G[id] = e.value; draw(); }; }
+addEventListener("resize", fit);
+draw();
+</script>
+</body>
+</html>

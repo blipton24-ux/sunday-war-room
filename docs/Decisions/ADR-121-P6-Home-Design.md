@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-121: Home design: gauges, ordered list, no week switcher
 
+> Amended 2026-12-29 by [ADR-179](ADR-179-P5-Home-Shows-The-Odds-In-The-Third-Dial.md): the third dial shows the odds in place of the record, which moves to the small text beneath (built 2026-12-29).
+
 ## Context
 Step 3 (Design) of the Home loop. The owner compared six layouts (three with rings, three without, `mockups/p6-home.html`), chose R1 (rings, then one list), and refined it over several rounds: four ring looks (`mockups/p6-home-rings.html`), then the final page (`mockups/p6-home-final.html`).
 

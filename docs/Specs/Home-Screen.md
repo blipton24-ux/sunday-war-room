@@ -17,7 +17,7 @@ A manager opening the app: Sunday morning before kickoff (fix the lineup), a wee
 - **Three gauges** under the league's name ([ADR-120](../Decisions/ADR-120-P6-Home-Rings.md)):
   - **Lineup**: starting slots already at their best. "7/9, 2 swaps to make" in amber, or "9/9, all set" in green.
   - **Strength**: how his best lineup ranks in the league for the rest of the season. "2nd, rest of season".
-  - **Playoffs**: his record, filled to his place in the standings, with a tick at the cut. "6–3, top 6 make it". It is a standing, not a chance: the season simulation that would give a percentage is not built.
+  - **Playoffs**: his record, filled to his place in the standings, with a tick at the cut. "6–3, top 6 make it". Before playoff odds it was a standing, not a chance. Built 2026-12-29: this dial now shows the playoff odds, then title odds in the playoffs, with the record beneath ([ADR-179](../Decisions/ADR-179-P5-Home-Shows-The-Odds-In-The-Third-Dial.md), [Playoff Odds](Playoff-Odds.md)).
 - **Before kickoff**, shown only when something needs doing:
   - **Swaps**: one card with the number of swaps and their total gain, a line for each ("▲ Harris for ~~Allen~~, Allen is on bye, +28.3") with a "locks 1:00 pm" tag when one of the two plays later today, and the **Fix my lineup** button to Lineup.
   - **Questionable starters**: "Hockenson is questionable", what to do about it, and when his status is due.

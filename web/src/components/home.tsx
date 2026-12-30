@@ -4,7 +4,7 @@
  * Home's parts (ADR-121): gauges, the swap card, item rows, "You're set", the recap card and
  * the other leagues. Words and numbers come from lib/home.ts.
  */
-import { ArrowLeftRight, Check, ChevronRight, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronRight, Trophy, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
 import { PlayerAvatar } from "@/components/player/avatar";
@@ -43,7 +43,7 @@ function Dial({ g }: { g: Gauge }) {
   const [x1, y1] = at(1);
   const [xp, yp] = at(Math.min(Math.max(g.fill, 0), 1));
   return (
-    <svg viewBox="0 0 96 56" className="h-14 w-24" aria-hidden>
+    <svg viewBox="0 0 96 56" className="size-full" aria-hidden>
       <path
         d={`M${x0} ${y0} A${r} ${r} 0 0 1 ${x1} ${y1}`}
         fill="none"
@@ -57,7 +57,7 @@ function Dial({ g }: { g: Gauge }) {
           fill="none"
           stroke={TONE[g.tone]}
           strokeWidth={s}
-          strokeLinecap="round"
+          {...(g.soft ? { strokeDasharray: "3 5" } : { strokeLinecap: "round" as const })}
         />
       )}
       {g.tick != null && (
@@ -75,18 +75,41 @@ function Dial({ g }: { g: Gauge }) {
 }
 
 export function HomeGauges({ data }: { data: Schemas["HomeGauges"] }) {
+  const all = gauges(data);
+  const note = all.find((g) => g.note)?.note;
   return (
-    <Card className="grid grid-cols-3 gap-1.5 px-2 py-3 text-center">
-      {gauges(data).map((g) => (
-        <div key={g.title} role="img" aria-label={g.label}>
-          <div className="relative mx-auto h-14 w-24">
-            <Dial g={g} />
-            <b className="stat absolute inset-x-0 bottom-0 text-[1.2rem]">{g.value}</b>
+    <Card className="@container overflow-hidden p-0">
+      {/* three across, down to a 320px phone; large text: one dial per row */}
+      <div className="grid grid-cols-3 gap-1.5 px-2 py-3 text-center @max-[16em]:grid-cols-1 @max-[16em]:gap-4">
+        {all.map((g) => (
+          <div key={g.title} role="img" aria-label={g.label} className="min-w-0">
+            <div className="relative mx-auto aspect-[96/56] w-24 max-w-full">
+              <Dial g={g} />
+              <span className="stat absolute inset-x-0 bottom-0 leading-none">
+                {g.over && <small className="block text-[0.66rem] font-extrabold">{g.over}</small>}
+                {/* a word has to sit inside the arc: smaller than a number */}
+                <b
+                  className={cn(
+                    "block",
+                    // the longest value: shrinks with a narrow card, not when stacked
+                    g.value === "Champion"
+                      ? "pb-0.5 text-[min(0.8rem,4cqw)] @max-[16em]:text-[0.8rem]"
+                      : "text-[1.2rem]",
+                  )}
+                >
+                  {g.value}
+                </b>
+              </span>
+            </div>
+            <h4 className="mt-1.5 flex items-center justify-center gap-1 font-display text-[0.82rem] font-extrabold">
+              {g.trophy && <Trophy className="size-[1em] shrink-0" aria-hidden />}
+              {g.title}
+            </h4>
+            <p className="text-[0.72rem] leading-tight text-ink-lo">{g.caption}</p>
           </div>
-          <h4 className="mt-1.5 font-display text-[0.82rem] font-extrabold">{g.title}</h4>
-          <p className="whitespace-nowrap text-[0.7rem] leading-tight text-ink-lo">{g.caption}</p>
-        </div>
-      ))}
+        ))}
+      </div>
+      {note && <p className="border-t border-line px-3 py-2.5 text-[0.82rem] text-ink-mid">{note}</p>}
     </Card>
   );
 }

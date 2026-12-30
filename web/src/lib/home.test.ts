@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   gauges,
+  leagueHeading,
   newsSub,
   tradeSub,
   waiverSub,
@@ -13,7 +14,7 @@ import {
   swapReason,
 } from "./home";
 
-const g = {
+const g: Parameters<typeof gauges>[0] = {
   lineup_best: 7,
   lineup_slots: 9,
   strength_rank: 2,
@@ -23,6 +24,7 @@ const g = {
   ties: 0,
   place: 2,
   playoff_teams: 6,
+  odds: null,
 };
 
 describe("phoneOrder (ADR-121)", () => {
@@ -48,10 +50,7 @@ describe("gauges", () => {
     expect(lineup.fill).toBeCloseTo(7 / 9);
     expect(strength).toMatchObject({ value: "2nd", caption: "rest of season" });
     expect(strength.fill).toBeCloseTo(11 / 12);
-    expect(playoffs).toMatchObject({ value: "6–3", caption: "top 6 make it" });
-    expect(playoffs.fill).toBeCloseTo(11 / 12);
-    expect(playoffs.tick).toBeCloseTo(6.5 / 12); // between 6th and 7th place
-    expect(playoffs.label).toBe("Playoffs: 6–3, 2nd of 12, top 6 make it");
+    expect(playoffs).toMatchObject({ title: "Playoff odds", value: "–", caption: "6–3, not ready yet" });
   });
   it("a set lineup is green, one swap is singular, and unknowns show a dash", () => {
     expect(gauges({ ...g, lineup_best: 9 })[0]).toMatchObject({ value: "9/9", caption: "all set", tone: "good" });
@@ -61,7 +60,125 @@ describe("gauges", () => {
     });
     expect(lineup).toMatchObject({ value: "–", fill: 0 });
     expect(strength).toMatchObject({ value: "–", fill: 0 });
-    expect(playoffs).toMatchObject({ value: "6–3–1", caption: "2nd of 12", tick: null });
+    expect(playoffs).toMatchObject({ value: "–", caption: "6–3–1, not ready yet", tick: null });
+  });
+});
+
+describe("the odds dial (ADR-178, ADR-179)", () => {
+  const none = { playoffs: null, title: null, in_playoffs: false, result: null, out_round: null, reason: null, off_season: false };
+  const third = (odds: Partial<NonNullable<(typeof g)["odds"]>> | null, over: Partial<typeof g> = {}) =>
+    gauges({ ...g, ...over, odds: odds && { ...none, ...odds } })[2];
+
+  it("before the season: a dashed arc and no record to lean on", () => {
+    expect(third({ playoffs: 0.52, title: 0.09 }, { wins: 0, losses: 0 })).toMatchObject({
+      title: "Playoff odds",
+      value: "52%",
+      soft: true,
+      caption: "0–0, too early",
+      label: "Playoff odds: 52%. No games yet. Everyone is close to even.",
+    });
+  });
+  it("mid-season: whole percentages with the record beneath", () => {
+    const d = third({ playoffs: 0.5849, title: 0.1 });
+    expect(d).toMatchObject({ value: "58%", over: undefined, soft: false, caption: "record 6–3", trophy: false });
+    expect(d.fill).toBeCloseTo(0.5849);
+    expect(d.label).toBe("Playoff odds: 58%. Record 6–3. Top 6 make it.");
+  });
+  it("never claims certainty", () => {
+    expect(third({ playoffs: 1 })).toMatchObject({ over: "over", value: "99%", fill: 1 });
+    expect(third({ playoffs: 0.991 })).toMatchObject({ over: "over", value: "99%" });
+    expect(third({ playoffs: 0.99 })).toMatchObject({ over: undefined, value: "99%" });
+    expect(third({ playoffs: 0 })).toMatchObject({ over: "under", value: "1%" });
+    expect(third({ playoffs: 0 }).label).toBe("Playoff odds: under 1%. Record 6–3. Top 6 make it.");
+    expect(third({ playoffs: 0.01 })).toMatchObject({ over: undefined, value: "1%" });
+  });
+  it("in the playoffs it turns to title odds, with a trophy", () => {
+    expect(third({ playoffs: 1, title: 0.31, in_playoffs: true })).toMatchObject({
+      title: "Title odds",
+      value: "31%",
+      trophy: true,
+      caption: "record 6–3",
+      label: "Title odds: 31%. You're in the playoffs. Record 6–3.",
+    });
+  });
+  it("out is out: knocked out, or never in", () => {
+    expect(third({ playoffs: 1, title: 0, in_playoffs: true, result: "knocked", out_round: 1 })).toMatchObject({
+      title: "Title odds",
+      value: "Out",
+      fill: 0,
+      trophy: true,
+      caption: "knocked out, 6–3",
+      label: "Title odds: out. Knocked out in round 1. Record 6–3.",
+    });
+    expect(third({ playoffs: 0, title: 0, in_playoffs: true, result: "missed" })).toMatchObject({
+      title: "Playoff odds",
+      value: "Out",
+      trophy: false,
+      caption: "missed, 6–3",
+      label: "Playoff odds: out. You missed the playoffs. Record 6–3.",
+    });
+  });
+  it("an unsupported league keeps the record and says why", () => {
+    const d = third({ reason: "we don't support this league's home team bonus yet" });
+    expect(d).toMatchObject({
+      title: "Playoffs",
+      value: "6–3",
+      caption: "top 6 make it",
+      note: "No odds: we don't support this league's home team bonus yet.",
+      label: "Playoffs: 6–3, top 6 make it. No odds: we don't support this league's home team bonus yet.",
+    });
+    expect(d.tick).toBeCloseTo(6.5 / 12);
+    expect(third({ reason: "x" }, { playoff_teams: null }).caption).toBe("2nd of 12");
+  });
+  it("a champion is named, not given odds", () => {
+    expect(third({ playoffs: 1, title: 1, in_playoffs: true, result: "champion" })).toMatchObject({
+      title: "Title odds",
+      value: "Champion",
+      over: undefined,
+      fill: 1,
+      trophy: true,
+      caption: "record 6–3",
+      label: "Title odds: Champion. You won the title. Record 6–3.",
+    });
+  });
+  it("a settled result shows even when the odds were refused", () => {
+    const d = third({ in_playoffs: true, result: "knocked", out_round: 2, reason: "x" });
+    expect(d).toMatchObject({ title: "Title odds", value: "Out", note: undefined });
+  });
+  it("after the season, with no result, it is just the record", () => {
+    expect(third({ off_season: true })).toMatchObject({
+      title: "Playoffs",
+      value: "6–3",
+      caption: "top 6 make it",
+      note: undefined,
+      label: "Playoffs: 6–3, top 6 make it.",
+    });
+  });
+  it("in the playoffs with nothing saved it already says title odds", () => {
+    expect(third({ in_playoffs: true })).toMatchObject({ title: "Title odds", value: "–", trophy: true });
+  });
+  it("not calculated yet", () => {
+    expect(third(null)).toMatchObject({
+      title: "Playoff odds",
+      value: "–",
+      fill: 0,
+      caption: "6–3, not ready yet",
+      label: "Playoff odds: not calculated yet. Odds show once they can be worked out. Record 6–3.",
+    });
+  });
+});
+
+describe("leagueHeading", () => {
+  const odds = { playoffs: 1, title: 0.3, in_playoffs: true, result: null, out_round: null, reason: null, off_season: false };
+  it("says playoffs only while the team is, or was, in them", () => {
+    expect(leagueHeading("Sunday", odds)).toBe("Sunday, playoffs");
+    expect(leagueHeading("Sunday", { ...odds, result: "knocked" })).toBe("Sunday, playoffs");
+    expect(leagueHeading("Sunday", { ...odds, result: "missed" })).toBe("Sunday");
+    expect(leagueHeading("Sunday", { ...odds, in_playoffs: false })).toBe("Sunday");
+    expect(leagueHeading("Sunday", null)).toBe("Sunday");
+    expect(leagueHeading("Sunday", { ...odds, result: "champion", off_season: true })).toBe(
+      "Sunday",
+    );
   });
 });
 

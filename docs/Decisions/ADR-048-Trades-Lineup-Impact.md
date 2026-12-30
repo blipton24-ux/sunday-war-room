@@ -6,7 +6,7 @@ status: accepted
 ---
 # ADR-048: Trade analyzer
 
-> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): Trades is P5 part 3.
+> Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md) and [ADR-171](ADR-171-P5-Moves-Ranked-By-Playoff-Then-Title-Odds.md): Trades is P5 part 3, and moves are to be ranked by playoff odds, then title odds (not built).
 
 ## Options considered
 On the same example: you give one star WR for two good RBs.

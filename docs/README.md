@@ -11,7 +11,7 @@ The source of truth for every decision, spec and explanation behind No Huddle (f
 **Status (2026-12-28):**
 - **Built and merged into `main`:** P1-P4 (Sleeper, waivers and trades, live game day, ESPN, and a machine-learning projection model, 2.1.0, for every position).
 - **Closed: P6, the UI/UX overhaul** ([ADR-168](Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)). Everything built in it is merged, Accuracy and Settings included ([P6 Build Plan](Build-Plan/P6-Build-Plan.md)).
-- **Next: P5 Strategy** (playoff odds, trades, season-long waivers, then the AI chat; [P5 Build Plan](Build-Plan/P5-Build-Plan.md)), no code yet. Then P7 Yahoo, and P8 deploy + push alerts with sign-in and onboarding. Nothing is deployed yet; the app runs locally.
+- **Next: P5 Strategy** (playoff odds, trades, season-long waivers, then the AI chat; [P5 Build Plan](Build-Plan/P5-Build-Plan.md)): the floating glass tab bar is merged (PR #17) and playoff odds (part 1) is built. Then P7 Yahoo, and P8 deploy + push alerts with sign-in and onboarding. Nothing is deployed yet; the app runs locally.
 
 All work follows [the loop](Process.md) ([ADR-094](Decisions/ADR-094-One-Loop-Process-And-Note-Templates.md)).
 
@@ -23,7 +23,7 @@ All work follows [the loop](Process.md) ([ADR-094](Decisions/ADR-094-One-Loop-Pr
 - [The loop](Process.md): how every piece of work is planned, decided, built, reviewed, tested, shipped and learned, and which tool each step uses
 
 ## Sections
-- [Decisions](Decisions/INDEX.md): 160 ADRs (ADR-001 to ADR-172), one per choice, with options and trade-offs
+- [Decisions](Decisions/INDEX.md): 166 ADRs (ADR-001 to ADR-179), one per choice, with options and trade-offs
 - [Concepts](Concepts/INDEX.md): plain-language explainers for every technology used
 - [Specs](Specs/INDEX.md): vision, features, architecture, data model, API, projection model, design system, one spec per P6 screen, non-goals, open questions
 - [Build Plan](Build-Plan/INDEX.md): build plans P1-P6, [CI](Build-Plan/CI.md), [Verification Gaps](Build-Plan/Verification-Gaps.md), model reports; [phases outline](Build-Plan/P2-P8-Outline.md) (P2-P8); [Improvement Backlog](Build-Plan/Improvement-Backlog.md) of things to improve later

@@ -2667,6 +2667,16 @@
               }
             ],
             "title": "Playoff Teams"
+          },
+          "odds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HomeOdds"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2679,7 +2689,8 @@
           "losses",
           "ties",
           "place",
-          "playoff_teams"
+          "playoff_teams",
+          "odds"
         ],
         "title": "HomeGauges",
         "description": "The three gauges (ADR-120, ADR-121)."
@@ -2827,6 +2838,90 @@
           "published"
         ],
         "title": "HomeNewsItem"
+      },
+      "HomeOdds": {
+        "properties": {
+          "playoffs": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Playoffs"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "in_playoffs": {
+            "type": "boolean",
+            "title": "In Playoffs"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "champion",
+                  "knocked",
+                  "missed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "out_round": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Out Round"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "off_season": {
+            "type": "boolean",
+            "title": "Off Season"
+          }
+        },
+        "type": "object",
+        "required": [
+          "playoffs",
+          "title",
+          "in_playoffs",
+          "result",
+          "out_round",
+          "reason",
+          "off_season"
+        ],
+        "title": "HomeOdds",
+        "description": "The saved playoff and title odds for my team (P5, ADR-178)."
       },
       "HomeOut": {
         "properties": {

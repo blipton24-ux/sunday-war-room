@@ -38,7 +38,7 @@ Plan: [P3 Build Plan](../Build-Plan/P3-Build-Plan.md).
 A machine-learning projection model ([ADR-060](../Decisions/ADR-060-P4-Machine-Learning-Stats-Then-Score.md)): XGBoost predicts each player's stats from a table of signals known before kickoff (role, team volume, betting market, opponent, injuries and depth), and each league's own scoring turns them into points, with ranges and plain "why this number" factors. It ships only if it beats the current model on four held-out seasons and the current season's weeks ([ADR-061](../Decisions/ADR-061-P4-How-The-ML-Model-Is-Tested-And-Shipped.md)). Plan: [P4 Build Plan](../Build-Plan/P4-Build-Plan.md). Shipped as model 2.1.0 for every position ([ADR-087](../Decisions/ADR-087-P4-Ship-By-Backtest.md), [ADR-088](../Decisions/ADR-088-P4-Kickers-And-Defenses-2-1-0.md)), with rest-of-season projections, ranges per projection band, player news, the chance a player plays, and a **Rankings** screen ([ADR-090](../Decisions/ADR-090-P4-Rankings-Screen.md)). IDP players and dynasty/keeper value are later.
 
 ## P5 — Strategy (next)
-How do I win this season? Widened from "AI assistant + strategy tendencies" on 2026-12-28 ([ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)). In order: playoff odds, the Strategy screen, trades, season-long waivers, the move builder, tendencies and track record, then the AI chat. Plan: [P5 Build Plan](../Build-Plan/P5-Build-Plan.md). Not built.
+How do I win this season? Widened from "AI assistant + strategy tendencies" on 2026-12-28 ([ADR-168](../Decisions/ADR-168-P5-Strategy-Phase-And-P6-Closed.md)). In order: playoff odds, the Strategy screen, trades, season-long waivers, the move builder, tendencies and track record, then the AI chat. Plan: [P5 Build Plan](../Build-Plan/P5-Build-Plan.md). The floating glass tab bar is merged (PR #17) and playoff odds (part 1) is built.
 
 The assistant and tendencies, as scoped earlier:
 - **Ask** (the AI chat, a button on every screen, [ADR-170](../Decisions/ADR-170-P5-Ask-Button-On-Every-Screen.md)): Claude agent with read-only tools over No Huddle data plus news search (RAG) ([ADR-018](../Decisions/ADR-018-AI-Agent-With-RAG.md)).
@@ -74,6 +74,6 @@ Push alerts (starter ruled OUT, close matchup late, big swing; needs a real HTTP
 paid tier (Stripe) ([ADR-011](../Decisions/ADR-011-Monetization.md)) · AWS + Terraform migration ([ADR-022](../Decisions/ADR-022-Hosting-Container-Platform.md)).
 
 ## Status
-2026-12-28: P1-P4 built and merged into `main`; P6 closed, everything built in it merged. P5 planned, no code yet. P7 and P8 not started. Nothing is deployed yet.
+2026-12-28: P1-P4 built and merged into `main`; P6 closed, everything built in it merged. P5 next: the floating glass tab bar merged (PR #17) and playoff odds built. P7 and P8 not started. Nothing is deployed yet.
 
 Related: [Product Vision](Product-Vision.md) · [P1 Build Plan](../Build-Plan/P1-Build-Plan.md) · [Later Phases Outline](../Build-Plan/P2-P8-Outline.md)

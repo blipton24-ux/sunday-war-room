@@ -1,5 +1,6 @@
 """League sync into Postgres, the job wrappers, and one real Redis + ARQ worker run."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -10,21 +11,27 @@ from arq.worker import Worker
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.adapters.base import AdapterError, Bracket, ScheduledGame
 from app.config import get_settings
 from app.db.models import (
     League,
     LeagueMembership,
+    LeagueSchedule,
     LeagueTransaction,
     Matchup,
     PlatformAccount,
     Player,
     PlayerWeekStats,
     RosterEntry,
+    SeasonOdds,
     SyncRun,
     Team,
 )
+from app.jobs import league_jobs
 from app.jobs.league_jobs import connect_sleeper, sync_all_leagues, sync_league_job
 from app.jobs.tracking import create_run, stale_after
+from app.services import home, season_odds
+from app.services.projections import projection_pool
 from app.services.sync import sync_league, upsert_platform_players
 from tests.conftest import make_user
 from tests.sleeper_fixtures import LEAGUE_ID, fx
@@ -140,6 +147,116 @@ async def test_sync_job_first_run_backfills_history(db: AsyncSession, ctx: dict[
     assert sorted(weeks) == list(range(1, 10))
     await db.refresh(run)
     assert run.status == "done"
+    assert await count(db, SeasonOdds, SeasonOdds.week == 9) == 12
+
+
+async def test_odds_that_fail_never_fail_the_sync(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_: Any, **__: Any) -> Any:
+        raise RuntimeError("no odds today")
+
+    monkeypatch.setattr(season_odds, "simulate_season", broken)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    result = await sync_league_job(ctx, run.id, league.id)
+
+    assert result["computed"] > 0
+    await db.refresh(run)
+    await db.refresh(league)
+    assert run.status == "done"
+    assert await count(db, SeasonOdds) == 0
+
+
+def playoffs_from_week_9(ctx: dict[str, Any], **bracket: Any) -> Any:
+    """The fixture league, but already in its playoffs; returns the bracket's route."""
+    league = fx("league")
+    league["settings"] = {**league["settings"], "playoff_week_start": 9}
+    ctx["router"].get(f"/league/{LEAGUE_ID}").respond(json=league)
+    return ctx["router"].get(f"/league/{LEAGUE_ID}/winners_bracket").respond(**bracket)
+
+
+async def test_in_the_playoffs_the_sync_reads_the_bracket(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    route = playoffs_from_week_9(ctx, json=[])
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    await sync_league_job(ctx, run.id, league.id)
+
+    assert route.called
+    assert await count(db, SeasonOdds, SeasonOdds.result == "missed") == 4  # 8 of 12 make it
+
+
+async def test_a_bracket_that_cannot_be_read_leaves_the_sync_done(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    playoffs_from_week_9(ctx, status_code=404)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    await sync_league_job(ctx, run.id, league.id)
+
+    await db.refresh(run)
+    assert run.status == "done"
+    assert await count(db, SeasonOdds) == 0
+
+
+@pytest.mark.parametrize("fault", ["a week keeps failing", "unknown team", "a team twice"])
+async def test_a_schedule_that_cannot_be_saved_costs_only_the_schedule(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    adapter = ctx["adapters"]["sleeper"]
+    if fault == "a week keeps failing":
+        ctx["router"].get(f"/league/{LEAGUE_ID}/matchups/12").respond(500)
+    else:
+        second = "999" if fault == "unknown team" else "3"
+        away = [ScheduledGame(1, "1", "2"), ScheduledGame(1, "1", second)]
+
+        async def bad(*_: Any) -> list[ScheduledGame]:
+            return away
+
+        monkeypatch.setattr(adapter, "fetch_schedule", bad)
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    result = await sync_league_job(ctx, run.id, league.id)
+
+    assert result["computed"] > 0
+    await db.refresh(run)
+    await db.refresh(league)
+    assert run.status == "done" and league.last_synced_at is not None
+    assert await count(db, RosterEntry, RosterEntry.week == 9) > 0
+    assert await count(db, Matchup, Matchup.week == 8) == 6
+    assert await count(db, LeagueSchedule) == 0
+
+
+@pytest.mark.parametrize("season_type", ["post", "off", "pre"])
+async def test_no_odds_outside_the_nfl_regular_season(
+    db: AsyncSession, ctx: dict[str, Any], season_type: str
+) -> None:
+    ctx["router"].get("/state/nfl").respond(json={**fx("state"), "season_type": season_type})
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+
+    await sync_league_job(ctx, run.id, league.id)
+
+    await db.refresh(run)
+    await db.refresh(league)
+    assert run.status == "done" and league.off_season
+    assert await count(db, SeasonOdds) == 0
 
 
 async def test_sync_job_refetches_past_weeks_not_synced_after_they_ended(
@@ -333,3 +450,238 @@ async def test_a_failed_ingest_does_not_stop_the_next_catch_up(db: AsyncSession)
     db.add(SyncRun(kind="ingest_nflverse", status="queued", created_at=t0 + timedelta(minutes=5)))
     await db.commit()
     assert await last_counted_ingest(db) == t0 + timedelta(minutes=5)
+
+
+# --------------------------------------------------------------------------- schedule (P5)
+async def schedule(db: AsyncSession, league: League) -> dict[int, int]:
+    rows = await db.execute(
+        select(LeagueSchedule.week, func.count())
+        .where(LeagueSchedule.league_id == league.id)
+        .group_by(LeagueSchedule.week)
+    )
+    return {week: n for week, n in rows}
+
+
+async def test_sync_saves_the_regular_season_schedule_and_asks_once(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    adapter = ctx["adapters"]["sleeper"]
+    await upsert_platform_players(db, "sleeper", await adapter.fetch_players())
+    asked: list[list[int]] = []
+    real = adapter.fetch_schedule
+
+    async def spy(data: Any, weeks: Any) -> Any:
+        asked.append(list(weeks))
+        return await real(data, weeks)
+
+    adapter.fetch_schedule = spy
+    try:
+        for _ in range(2):
+            league = await sync_league(db, adapter, LEAGUE_ID, current_week=9)
+    finally:
+        adapter.fetch_schedule = real
+
+    assert asked == [list(range(1, 15))]  # playoffs start week 15; the second sync asks nothing
+    assert await schedule(db, league) == {w: 6 for w in range(1, 15)}
+    team = await db.scalar(select(Team).where(Team.league_id == league.id, Team.external_id == "1"))
+    assert team is not None and team.points_for > 0 and team.division is None
+
+
+async def test_a_changed_pairing_this_week_reads_the_schedule_again(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    adapter = ctx["adapters"]["sleeper"]
+    await upsert_platform_players(db, "sleeper", await adapter.fetch_players())
+    league = await sync_league(db, adapter, LEAGUE_ID, current_week=9)
+    teams = (await db.scalars(select(Team).where(Team.league_id == league.id))).all()
+    ids = {t.external_id: t.id for t in teams}
+    # as if the commissioner had changed this week since the schedule was saved
+    await db.execute(
+        delete(LeagueSchedule).where(
+            LeagueSchedule.league_id == league.id, LeagueSchedule.week == 9
+        )
+    )
+    db.add(LeagueSchedule(league_id=league.id, week=9, home_team_id=ids["1"], away_team_id=None))
+    await db.commit()
+
+    await sync_league(db, adapter, LEAGUE_ID, current_week=9)
+
+    assert await schedule(db, league) == {w: 6 for w in range(1, 15)}
+
+
+# --------------------------------------------------------------------------- second review
+async def connected(db: AsyncSession) -> tuple[League, int]:
+    league = League(platform="sleeper", external_id=LEAGUE_ID, season=2026, name="stub")
+    db.add(league)
+    await db.commit()
+    run = await create_run(db, "sync_league", league_id=league.id)
+    return league, run.id
+
+
+async def test_the_odds_a_sync_just_made_count_as_current(
+    db: AsyncSession, ctx: dict[str, Any]
+) -> None:
+    league, run_id = await connected(db)
+    await sync_league_job(ctx, run_id, league.id)
+    await db.refresh(league)
+    team_id = await db.scalar(select(Team.id).where(Team.league_id == league.id).limit(1))
+
+    assert team_id is not None
+
+    odds = await home._odds(db, league, team_id, 9)  # real times: the run's and the rows'
+
+    assert odds is not None and odds.playoffs is not None
+
+
+async def test_a_past_league_is_marked_off_season_as_the_sync_is_saved(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ctx["router"].get("/state/nfl").respond(json={**fx("state"), "season_type": "post"})
+    league, run_id = await connected(db)
+    seen: list[bool] = []
+    real_pool = projection_pool
+
+    async def spy(session: AsyncSession, synced: League, week: int) -> Any:
+        async with ctx["sessionmaker"]() as other:  # what Home would read at this moment
+            now = await other.get(League, league.id)
+            seen.append(now.off_season)
+        return await real_pool(session, synced, week)
+
+    monkeypatch.setattr(league_jobs, "projection_pool", spy)
+    await sync_league_job(ctx, run_id, league.id)
+
+    assert seen == [True]
+
+
+async def test_a_slow_bracket_is_given_up_on(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    playoffs_from_week_9(ctx, json=[])
+
+    async def slow(_: str) -> Bracket:
+        await asyncio.sleep(1)
+        return Bracket(())
+
+    monkeypatch.setattr(ctx["adapters"]["sleeper"], "fetch_bracket", slow)
+    monkeypatch.setattr(league_jobs, "BRACKET_SECONDS", 0.05, raising=False)
+    league, run_id = await connected(db)
+
+    await sync_league_job(ctx, run_id, league.id)
+
+    assert await count(db, SeasonOdds) == 0
+
+
+async def test_changed_pairings_that_cannot_be_read_again_give_no_odds(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    league, run_id = await connected(db)
+    await sync_league_job(ctx, run_id, league.id)
+    assert await count(db, SeasonOdds) > 0
+    # what we saved for this week no longer matches what is being played
+    mine = select(Team.id).where(Team.league_id == league.id).order_by(Team.id)
+    ids = list(await db.scalars(mine))
+    this_week = (LeagueSchedule.league_id == league.id, LeagueSchedule.week == 9)
+    await db.execute(delete(LeagueSchedule).where(*this_week))
+    db.add_all(
+        LeagueSchedule(league_id=league.id, week=9, home_team_id=a, away_team_id=b)
+        for a, b in zip(ids[:6], reversed(ids[6:]), strict=True)
+    )
+    await db.execute(delete(SeasonOdds))
+    await db.commit()
+
+    async def down(*_: Any) -> Any:
+        raise AdapterError("no schedule today")
+
+    monkeypatch.setattr(ctx["adapters"]["sleeper"], "fetch_schedule", down)
+    again = await create_run(db, "sync_league", league_id=league.id)
+    await sync_league_job(ctx, again.id, league.id)
+
+    assert await count(db, LeagueSchedule) == 0
+    assert await count(db, SeasonOdds) == 0
+
+
+# the NFL season is over: one results-only read of the bracket
+def season_over(ctx: dict[str, Any], final: dict[str, Any], season_type: str = "post") -> Any:
+    """Playoffs in weeks 16-18 (one game a week, two teams), after week 18."""
+    league = fx("league")
+    league["settings"] = {**league["settings"], "playoff_week_start": 18, "playoff_teams": 2}
+    ctx["router"].get(f"/league/{LEAGUE_ID}").respond(json=league)
+    ctx["router"].get("/state/nfl").respond(json={**fx("state"), "season_type": season_type})
+    ctx["router"].get(f"/league/{LEAGUE_ID}/matchups/18").respond(
+        json=[
+            {"roster_id": 1, "matchup_id": 1, "points": 90.0, "players": [], "starters": []},
+            {"roster_id": 2, "matchup_id": 1, "points": 80.0, "players": [], "starters": []},
+        ]
+    )
+    game = {"r": 1, "m": 1, "t1": 1, "t2": 2, **final}
+    return ctx["router"].get(f"/league/{LEAGUE_ID}/winners_bracket").respond(json=[game])
+
+
+async def champions(db: AsyncSession) -> list[tuple[str, int]]:
+    rows = await db.execute(
+        select(Team.external_id, SeasonOdds.week)
+        .join(SeasonOdds, SeasonOdds.team_id == Team.id)
+        .where(SeasonOdds.result == "champion")
+    )
+    return [(ext, week) for ext, week in rows]
+
+
+async def sync_again(db: AsyncSession, ctx: dict[str, Any], league_id: int) -> None:
+    run = await create_run(db, "sync_league", league_id=league_id)
+    await sync_league_job(ctx, run.id, league_id)
+
+
+@pytest.mark.parametrize("final", [{"w": 1}, {}], ids=["marked", "by the scores"])
+async def test_a_final_in_the_last_week_is_read_after_the_season(
+    db: AsyncSession, ctx: dict[str, Any], final: dict[str, Any]
+) -> None:
+    route = season_over(ctx, final)
+    league, run_id = await connected(db)
+
+    await sync_league_job(ctx, run_id, league.id)
+    await sync_again(db, ctx, league.id)
+
+    assert await champions(db) == [("1", 18)]
+    assert await count(db, SeasonOdds, SeasonOdds.title.is_not(None)) == 0
+    assert route.call_count == 1  # settled: never asked again
+
+
+@pytest.mark.parametrize(("season_type", "asked_next_day"), [("post", 2), ("off", 1)])
+async def test_an_unsettled_final_is_not_asked_for_all_winter(
+    db: AsyncSession, ctx: dict[str, Any], season_type: str, asked_next_day: int
+) -> None:
+    route = season_over(ctx, {}, season_type)
+    ctx["router"].get(f"/league/{LEAGUE_ID}/matchups/18").respond(json=[])  # no scores either
+    league, run_id = await connected(db)
+
+    await sync_league_job(ctx, run_id, league.id)
+    await sync_again(db, ctx, league.id)  # an hour later
+    assert route.call_count == 1
+
+    await db.refresh(league)
+    assert league.results_read_at is not None
+    league.results_read_at -= timedelta(days=1, minutes=1)
+    await db.commit()
+    await sync_again(db, ctx, league.id)
+    assert route.call_count == asked_next_day
+
+
+async def test_the_scores_are_still_read_after_a_refused_login_on_the_bracket(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    season_over(ctx, {"w": 1})
+    real_bracket = league_jobs._bracket
+
+    async def refused_first(*args: Any) -> Any:
+        bracket = await real_bracket(*args)
+        # what one follower's dead cookies leave behind, though the next one's worked
+        await args[1].execute(select(1))
+        await args[1].rollback()
+        return bracket
+
+    monkeypatch.setattr(league_jobs, "_bracket", refused_first)
+    league, run_id = await connected(db)
+
+    await sync_league_job(ctx, run_id, league.id)
+
+    assert await champions(db) == [("1", 18)]

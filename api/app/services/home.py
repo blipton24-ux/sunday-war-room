@@ -13,16 +13,19 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.models import League, LeagueMembership, Matchup, RosterEntry, User
 from app.errors import ApiError
+from app.logging import get_logger
 from app.model.lineup import ELIGIBLE
 from app.model.value import best_lineup_points, starting_slots
 from app.schemas import (
     HomeGauges,
     HomeLeague,
     HomeNewsItem,
+    HomeOdds,
     HomeOut,
     HomeRecap,
     LineupOut,
@@ -32,6 +35,7 @@ from app.schemas import (
     WaiverPlayer,
 )
 from app.services.credentials import require_working_access
+from app.services.season_odds import latest_odds, saved_odds, synced_since
 from app.services.trades import (
     LeagueTrades,
     _season_flags,
@@ -41,6 +45,7 @@ from app.services.trades import (
 from app.services.views import lineup_view, load_week, player_line
 from app.services.waivers import waivers_view
 
+log = get_logger("home")
 EASTERN = ZoneInfo("America/New_York")  # the NFL's clock: game days and "today"
 MIN_GAIN_PER_WEEK = 1.0  # a waiver add or trade idea worth showing on Home (ADR-122)
 NEWS_SHOWN = 3
@@ -164,6 +169,7 @@ async def _league_home(
     lineup = await lineup_view(db, league, m, None, preview=preview, with_outlook=False)
     assert m.my_team_id is not None
     ctx = await load_league_trades(db, league)
+    odds = await _odds(db, league, m.my_team_id, lineup.week)
     results = (
         await db.scalars(
             select(Matchup).where(Matchup.league_id == league.id, Matchup.week < lineup.week)
@@ -178,7 +184,7 @@ async def _league_home(
         league_id=league.id,
         name=league.name,
         week=lineup.week,
-        gauges=_gauges(league, ctx, m.my_team_id, lineup, results),
+        gauges=_gauges(league, ctx, m.my_team_id, lineup, results, odds),
         swaps=lineup.swaps,
         questionable=lineup.questionable,
         waiver=await _waiver(db, league, m, now),
@@ -207,6 +213,7 @@ def _gauges(
     my_id: int,
     lineup: LineupOut,
     results: Sequence[Matchup],
+    odds: HomeOdds | None,
 ) -> HomeGauges:
     slots = starting_slots(league.roster_slots)
     points_for = {tid: 0.0 for tid in ctx.teams}
@@ -236,6 +243,41 @@ def _gauges(
         ties=me.ties,
         place=standing_place(my_id, record),
         playoff_teams=(league.season_rules or {}).get("playoff_teams"),
+        odds=odds,
+    )
+
+
+async def _odds(db: AsyncSession, league: League, team_id: int, week: int) -> HomeOdds | None:
+    """The saved odds; Home shows without them rather than failing."""
+    start = (league.season_rules or {}).get("playoff_week_start")
+    stale = False
+    try:
+        async with db.begin_nested():
+            row = None if league.off_season else await saved_odds(db, team_id, week)
+            stale = row is not None and await synced_since(db, league.id, row.computed_at)
+            # no row for this week (off-season, or the bracket read failed): what was settled
+            # still stands
+            held = row or await latest_odds(db, team_id)
+    except SQLAlchemyError as exc:
+        log.warning("home_odds_failed", team_id=team_id, error=str(exc))
+        return None
+    result = held.result if held else None
+    if league.off_season:
+        in_playoffs = result in ("champion", "knocked")
+    else:
+        in_playoffs = bool(start and week >= start)
+    # with nothing to show, the screen still needs to know the playoffs are on, or are over
+    if row is None and not (result or in_playoffs or league.off_season):
+        return None
+    current = None if stale else row
+    return HomeOdds(
+        playoffs=current.playoffs if current else None,
+        title=current.title if current else None,
+        in_playoffs=in_playoffs,
+        result=result,
+        out_round=held.out_round if held else None,
+        reason=current.reason if current else None,
+        off_season=league.off_season,
     )
 
 

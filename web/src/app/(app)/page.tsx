@@ -20,7 +20,7 @@ import { Gate } from "@/components/screen";
 import { Section } from "@/components/ui/primitives";
 import { ApiError, type Schemas } from "@/lib/api/client";
 import { useHome } from "@/lib/api/queries";
-import { phoneOrder, record, type SectionKey } from "@/lib/home";
+import { leagueHeading, phoneOrder, record, type SectionKey } from "@/lib/home";
 
 export default function HomePage() {
   const { leagueId, setLeagueId } = useLeague();
@@ -78,7 +78,7 @@ function HomeSections({
 
   const sections: Record<SectionKey, React.ReactNode> = {
     gauges: g && (
-      <Section title={l.name}>
+      <Section title={leagueHeading(l.name, g.odds)}>
         <HomeGauges data={g} />
       </Section>
     ),

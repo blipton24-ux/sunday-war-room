@@ -178,6 +178,10 @@ class League(Base):
     season_rules: Mapped[dict[str, Any]] = mapped_column(
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
+    # set by each sync: the NFL regular season this league belongs to isn't being played
+    off_season: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # when the bracket was last asked how the season ended (after the NFL regular season)
+    results_read_at: Mapped[datetime | None] = mapped_column(TZ)
 
 
 class Team(Base):
@@ -196,6 +200,8 @@ class Team(Base):
     ties: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     waiver_position: Mapped[int | None] = mapped_column(Integer)
     waiver_budget_used: Mapped[int | None] = mapped_column(Integer)
+    points_for: Mapped[float] = mapped_column(Float, default=0.0, server_default="0")
+    division: Mapped[int | None] = mapped_column(Integer)
 
 
 class RosterEntry(Base):
@@ -232,6 +238,43 @@ class Matchup(Base):
         JSONB, default=dict, server_default=text("'{}'::jsonb")
     )
     updated_at: Mapped[datetime | None] = mapped_column(TZ)
+
+
+class LeagueSchedule(Base):
+    """The regular season's pairings, played or not (P5, playoff odds). Kept apart from
+    `matchups`, which holds scores and is what live games and recaps read."""
+
+    __tablename__ = "league_schedule"
+    __table_args__ = (UniqueConstraint("league_id", "week", "home_team_id"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id", ondelete="CASCADE"), index=True)
+    week: Mapped[int] = mapped_column(Integer)
+    home_team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    away_team_id: Mapped[int | None] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+
+
+class SeasonOdds(Base):
+    """A team's playoff and title odds as worked out in one week (P5). One row per team per
+    week, so the odds keep a history; a league that can't be simulated stores why instead."""
+
+    __tablename__ = "season_odds"
+    __table_args__ = (UniqueConstraint("team_id", "week"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id", ondelete="CASCADE"), index=True)
+    team_id: Mapped[int] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    week: Mapped[int] = mapped_column(Integer)
+    playoffs: Mapped[float | None] = mapped_column(Float)  # 0..1; None with a `reason`
+    title: Mapped[float | None] = mapped_column(Float)
+    bye: Mapped[float | None] = mapped_column(Float)
+    expected_wins: Mapped[float | None] = mapped_column(Float)
+    seeds: Mapped[list[float] | None] = mapped_column(JSONB)  # chance of each place, first first
+    games: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)  # odds after each game
+    result: Mapped[str | None] = mapped_column(String(8))  # "champion" / "knocked" / "missed"
+    out_round: Mapped[int | None] = mapped_column(Integer)  # the playoff round he lost in
+    reason: Mapped[str | None] = mapped_column(String(200))  # why there are no odds
+    computed_at: Mapped[datetime] = mapped_column(TZ, server_default=func.now())
 
 
 class LineupSnapshot(Base):

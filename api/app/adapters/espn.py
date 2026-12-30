@@ -18,6 +18,7 @@ import asyncio
 import json
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -31,6 +32,8 @@ from app.adapters.base import (
     AdapterError,
     AdapterSchemaError,
     AuthRequired,
+    Bracket,
+    BracketGame,
     CredentialsInvalid,
     LeagueData,
     LeagueRef,
@@ -40,8 +43,10 @@ from app.adapters.base import (
     PlayerHint,
     PlayoffRound,
     RosterSpot,
+    ScheduledGame,
     SeasonRules,
     TeamData,
+    Tiebreaker,
     TransactionData,
     TransactionKind,
     UnsupportedLeague,
@@ -178,6 +183,7 @@ class _Overall(_Raw):
     wins: int = 0
     losses: int = 0
     ties: int = 0
+    pointsFor: float = 0.0
 
 
 class _Record(_Raw):
@@ -199,6 +205,7 @@ class _Team(_Raw):
     logo: str | None = None
     waiverRank: int | None = None
     record: _Record = _Record()
+    divisionId: int | None = None
     transactionCounter: _Counter = _Counter()
     roster: _RosterBlock | None = None
 
@@ -213,6 +220,7 @@ class _Member(_Raw):
 class _ScoringSettings(_Raw):
     scoringType: str | None = None
     scoringItems: list[dict[str, Any]]
+    homeTeamBonus: float = 0.0
 
 
 class _RosterSettings(_Raw):
@@ -224,6 +232,9 @@ class _Schedule(_Raw):
     matchupPeriods: dict[str, list[int]] = Field(default_factory=dict)
     playoffTeamCount: int | None = None
     playoffMatchupPeriodLength: int | None = None
+    playoffSeedingRule: str | None = None
+    playoffReseed: bool = False
+    divisions: list[dict[str, Any]] = Field(default_factory=list)
 
 
 class _Acquisition(_Raw):
@@ -281,6 +292,29 @@ class _MatchupDoc(_Raw):
     settings: _Settings
     status: _Status = _Status()
     schedule: list[_ScheduleItem] = Field(default_factory=list)
+
+
+class _BracketItem(_Raw):
+    matchupPeriodId: int
+    playoffTierType: str | None = None
+    winner: str | None = None
+    home: _Side
+    away: _Side | None = None
+
+
+class _SeededTeam(_Raw):
+    id: int
+    playoffSeed: int | None = None
+
+
+class _BracketSettings(_Raw):
+    scheduleSettings: _Schedule
+
+
+class _BracketDoc(_Raw):
+    settings: _BracketSettings
+    teams: list[_SeededTeam] = Field(default_factory=list)
+    schedule: list[_BracketItem] = Field(default_factory=list)
 
 
 class _TxItem(_Raw):
@@ -525,6 +559,8 @@ class EspnAdapter:
                     ties=t.record.overall.ties,
                     waiver_position=t.waiverRank,
                     waiver_budget_used=t.transactionCounter.acquisitionBudgetSpent,
+                    points_for=t.record.overall.pointsFor,
+                    division=t.divisionId,
                     roster=build_roster(t.roster.entries if t.roster else []),
                 )
             )
@@ -575,6 +611,51 @@ class EspnAdapter:
                     )
                 )
         return rows
+
+    async def fetch_schedule(self, league: LeagueData, weeks: Sequence[int]) -> list[ScheduledGame]:
+        """Pairings for `weeks`. Without a scoring period ESPN sends every matchup of the
+        season, so one request covers them all."""
+        data = await self._http.get(
+            self._league_url(league.ref.external_id),
+            [("view", "mSettings"), ("view", "mMatchupScore")],
+            self._credentials,
+            what="schedule",
+        )
+        doc: _MatchupDoc = _parse(_MatchupDoc, data, "schedule")
+        periods = doc.settings.scheduleSettings.matchupPeriods
+        games = [
+            ScheduledGame(week, str(item.home.teamId), str(item.away.teamId) if item.away else None)
+            for item in doc.schedule
+            for week in periods.get(str(item.matchupPeriodId), [item.matchupPeriodId])
+            if week in weeks
+        ]
+        return sorted(games, key=lambda g: g.week)
+
+    async def fetch_bracket(self, league_id: str) -> Bracket:
+        data = await self._http.get(
+            self._league_url(league_id),
+            [("view", "mSettings"), ("view", "mTeam"), ("view", "mMatchupScore")],
+            self._credentials,
+            what="bracket",
+        )
+        doc: _BracketDoc = _parse(_BracketDoc, data, "bracket")
+        regular = doc.settings.scheduleSettings.matchupPeriodCount or 0
+        games = [
+            BracketGame(
+                item.matchupPeriodId - regular,
+                str(item.home.teamId),
+                str(item.away.teamId) if item.away else None,
+                str(item.home.teamId)
+                if item.winner == "HOME"
+                else str(item.away.teamId)
+                if item.winner == "AWAY" and item.away
+                else None,
+            )
+            for item in doc.schedule
+            if item.playoffTierType == "WINNERS_BRACKET"
+        ]
+        seeds = {str(t.id): t.playoffSeed for t in doc.teams if t.playoffSeed}
+        return Bracket(tuple(sorted(games, key=lambda g: g.round)), seeds)
 
     # -- transactions --------------------------------------------------------
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]:
@@ -695,8 +776,24 @@ def season_rules(st: _Settings, status: _Status) -> SeasonRules:
         playoff_start = weeks[0] if weeks else sched.matchupPeriodCount + 1
     round_length = sched.playoffMatchupPeriodLength or 1
     playoff_round: PlayoffRound = "two_week_rounds" if round_length >= 2 else "one_week"
+    tiebreaker = _TIEBREAKERS.get(sched.playoffSeedingRule or "TOTAL_POINTS_SCORED")
+    unsupported = None
+    if tiebreaker is None:
+        unsupported = "playoff tiebreaker"
+    elif st.scoringSettings.homeTeamBonus:
+        unsupported = "home team bonus"
+    elif any(
+        len(weeks) > 1 and int(period) <= (sched.matchupPeriodCount or 0)
+        for period, weeks in sched.matchupPeriods.items()
+    ):
+        # one result for two weeks: playing each week out would count it twice
+        unsupported = "two-week matchups"
     return SeasonRules(
         kind="redraft",
+        tiebreaker=tiebreaker or "points_for",
+        divisions=len(sched.divisions) if len(sched.divisions) > 1 else 0,
+        playoff_reseed=sched.playoffReseed,
+        unsupported=unsupported,
         start_week=status.firstScoringPeriod or 1,
         playoff_week_start=playoff_start,
         playoff_teams=sched.playoffTeamCount or None,
@@ -704,6 +801,12 @@ def season_rules(st: _Settings, status: _Status) -> SeasonRules:
         trade_deadline=None,  # ESPN gives a date, not a week; backlog item
         trades_allowed=True,
     )
+
+
+_TIEBREAKERS: dict[str, Tiebreaker] = {
+    "TOTAL_POINTS_SCORED": "points_for",
+    "H2H_RECORD": "head_to_head",
+}
 
 
 def matchup_period_for(sched: _Schedule, week: int, status: _Status) -> int:

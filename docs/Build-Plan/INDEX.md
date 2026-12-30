@@ -28,6 +28,7 @@ tags: [index, build-plan]
 
 **Supporting:**
 - [Ranges Report 2.1.0](Ranges-Report-2.1.0.md): do the 80% ranges hold 80%? The ranges in use today
+- [Playoff Odds Replay](Playoff-Odds-Report.md): are the playoff and title odds better than simple guesses? The gate and its results
 - [Ranges Report](Ranges-Report.md): the same for 2.0.0, replaced by the one above
 - [ML Training Report](ML-Training-Report.md): each predicted stat against a simple baseline, season by season
 - [Missing Lines Check](Missing-Lines-Check.md): what a missing betting line does and how close the estimate lands

@@ -12,8 +12,10 @@ import respx
 from app.adapters.base import (
     AdapterError,
     AdapterSchemaError,
+    BracketGame,
     LeagueAdapter,
     NotFoundOnPlatform,
+    SeasonRules,
 )
 from app.adapters.sleeper import (
     SleeperAdapter,
@@ -22,6 +24,7 @@ from app.adapters.sleeper import (
     season_rules,
     waiver_rules,
 )
+from app.model.season_sim import PlayoffGame, Playoffs, real_results
 from tests.sleeper_fixtures import LEAGUE_ID, ME, fx, mock_sleeper
 
 
@@ -254,3 +257,117 @@ def test_two_way_player_gets_his_fantasy_position() -> None:
     assert fantasy_position("DB", ["DB", "WR"]) == "WR"  # recorded: Travis Hunter
     assert fantasy_position("QB", ["QB"]) == "QB"
     assert fantasy_position("LB", ["LB"]) is None
+
+
+@pytest.mark.parametrize(
+    ("settings", "expected"),
+    [
+        ({}, (False, 0, False, None)),
+        (
+            {"playoff_seed_type": 1, "divisions": 2, "league_average_match": 1},
+            (True, 2, True, None),
+        ),
+        ({"playoff_seed_type": 2}, (False, 0, False, "playoff seeding")),
+    ],
+)
+def test_season_rules_for_the_standings(
+    settings: dict[str, int], expected: tuple[bool, int, bool, str | None]
+) -> None:
+    r = season_rules(_LeagueSettings(**settings))
+    assert r.tiebreaker == "points_for"
+    assert (r.playoff_reseed, r.divisions, r.median_game, r.unsupported) == expected
+
+
+async def test_teams_carry_points_scored(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, _ = sleeper
+    teams = await adapter.fetch_teams(await adapter.fetch_league(LEAGUE_ID))
+    first = fx("rosters")[0]["settings"]
+    assert teams[0].points_for == first["fpts"] + first["fpts_decimal"] / 100
+    assert teams[0].division is None
+
+
+async def test_the_schedule_is_asked_week_by_week(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    league = await adapter.fetch_league(LEAGUE_ID)
+    before = len(router.calls)
+    games = await adapter.fetch_schedule(league, [8, 9])
+    assert len(router.calls) == before + 2
+    assert [g.week for g in games] == [8] * 6 + [9] * 6
+    assert (games[0].home_external_id, games[0].away_external_id) == ("1", "11")
+
+
+async def test_a_week_the_platform_has_not_paired_yet_has_no_schedule(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    router.get(f"/league/{LEAGUE_ID}/matchups/12").respond(
+        json=[{"roster_id": 1, "matchup_id": None}, {"roster_id": 2, "matchup_id": None}]
+    )
+    league = await adapter.fetch_league(LEAGUE_ID)
+    assert await adapter.fetch_schedule(league, [12]) == []
+
+
+async def test_the_bracket_is_the_title_path_only(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    router.get(f"/league/{LEAGUE_ID}/winners_bracket").respond(
+        json=[
+            {"r": 1, "m": 1, "t1": 4, "t2": 5, "w": 5, "l": 4},
+            {"r": 1, "m": 2, "t1": 3, "t2": 6, "w": None, "l": None},
+            {"r": 2, "m": 3, "t1": 1, "t2": 5, "t2_from": {"w": 1}},
+            {"r": 2, "m": 4, "t1": 2, "t2": None, "t2_from": {"w": 2}},
+            {"r": 2, "m": 5, "t1": 4, "t2": None, "t1_from": {"l": 1}, "t2_from": {"l": 2}},
+            {"r": 3, "m": 6, "p": 1, "t1": None, "t2": None, "t1_from": {"w": 3}},
+            {"r": 3, "m": 7, "p": 3, "t1": 1, "t2": 2, "t1_from": {"l": 3}},
+            {"r": 3, "m": 8, "p": 5, "t1": 4, "t2": 6, "t1_from": {"w": 5}},
+        ]
+    )
+
+    bracket = await adapter.fetch_bracket(LEAGUE_ID)
+
+    assert bracket.games == (
+        BracketGame(1, "4", "5", "5"),
+        BracketGame(1, "3", "6", None),
+        BracketGame(2, "1", "5", None),
+        BracketGame(2, "2", None, None),  # a bye team, its opponent still to be decided
+    )
+    assert bracket.seeds == {}
+
+
+async def test_a_beaten_team_in_the_third_place_game_is_still_out(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    router.get(f"/league/{LEAGUE_ID}/winners_bracket").respond(
+        json=[
+            {"r": 1, "m": 1, "t1": 1, "t2": 4, "w": 1, "l": 4},
+            {"r": 1, "m": 2, "t1": 2, "t2": 3, "w": 2, "l": 3},
+            {"r": 2, "m": 3, "t1": 1, "t2": 2, "w": 2, "p": 1},
+            {"r": 2, "m": 4, "t1": 4, "t2": 3, "p": 3, "t1_from": {"l": 1}, "t2_from": {"l": 2}},
+        ]
+    )
+    bracket = await adapter.fetch_bracket(LEAGUE_ID)
+    games = tuple(
+        PlayoffGame(
+            g.round,
+            int(g.team_external_id),
+            int(g.opponent_external_id or 0) or None,
+            int(g.winner_external_id or 0) or None,
+        )
+        for g in bracket.games
+    )
+    rules = SeasonRules(playoff_week_start=15, playoff_teams=4)
+
+    found = real_results(Playoffs(games), rules, [1, 2, 3, 4], 17, {})
+
+    assert found == {
+        1: ("knocked", 2),
+        2: ("champion", None),
+        3: ("knocked", 1),
+        4: ("knocked", 1),
+    }

@@ -202,7 +202,13 @@ Latest first to read: ADR-168 gives the order in force (with ADR-050).
 - [ADR-167 Settings desktop columns](ADR-167-P6-Settings-Desktop-Appearance-On-The-Left.md): Appearance moves to the left column; amends ADR-165 and ADR-161
 - [ADR-169 Five-button bar](ADR-169-P5-Five-Button-Bar-And-Moves-In-More.md): Home, Lineup, Matchup, Strategy, More; Moves in More; amends ADR-025 and ADR-166
 - [ADR-170 Ask button](ADR-170-P5-Ask-Button-On-Every-Screen.md): the AI chat is a button on every screen, not a tab; amends ADR-097
+- [ADR-171 What moves are ranked by](ADR-171-P5-Moves-Ranked-By-Playoff-Then-Title-Odds.md): playoff odds until fairly safe (about 75%), then title odds
 - [ADR-172 Floating glass tab bar](ADR-172-P5-Floating-Glass-Tab-Bar-And-Ask-Button.md): a glass pill with a glass Ask button beside it; glass on those two only; amends ADR-110, ADR-112, ADR-169 and ADR-170
+- [ADR-174 Future injuries in playoff odds](ADR-174-P5-Playoff-Odds-Use-Average-Injury-Rates-By-Position.md): average rates by position; players randomly miss games in each simulated season
+- [ADR-176 Season simulation](ADR-176-P5-The-Season-Simulation-Is-Written-New.md): written new, player by player; ideas from the earlier project, no code copied
+- [ADR-177 How the simulation works](ADR-177-P5-How-The-Season-Simulation-Works.md): best lineups, no guessed moves, whole percentages, no odds for unsupported rules, saved after each sync
+- [ADR-178 Where each odds number is used](ADR-178-P5-Home-Shows-Playoff-Odds-Moves-Turn-To-Title-Odds.md): Home shows playoff odds, then title odds in the playoffs; moves turn to title odds; amends ADR-171 and ADR-120
+- [ADR-179 The odds on Home](ADR-179-P5-Home-Shows-The-Odds-In-The-Third-Dial.md): the third dial shows them, record beneath; a trophy marks title odds; amends ADR-120 and ADR-121
 
 ## Replaced
 Kept for history; the entry says what replaced each one. ADR-017, ADR-028 and ADR-043 above are partly or fully replaced too.

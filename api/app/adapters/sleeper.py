@@ -8,6 +8,7 @@ AdapterSchemaError (fail loudly); optional fields default to None (fail softly).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -21,6 +22,8 @@ from app.adapters.base import (
     TAXI,
     AdapterError,
     AdapterSchemaError,
+    Bracket,
+    BracketGame,
     LeagueData,
     LeagueKind,
     LeagueRef,
@@ -32,6 +35,7 @@ from app.adapters.base import (
     PlayerData,
     PlayoffRound,
     RosterSpot,
+    ScheduledGame,
     SeasonRules,
     TeamData,
     TransactionData,
@@ -69,6 +73,9 @@ class _LeagueSettings(_Raw):
     playoff_round_type: int | None = None
     trade_deadline: int | None = None
     disable_trades: int | None = None
+    playoff_seed_type: int | None = None
+    divisions: int | None = None
+    league_average_match: int | None = None
     waiver_type: int | None = None
     waiver_budget: int | None = None
     waiver_bid_min: int | None = None
@@ -103,6 +110,9 @@ class _RosterSettings(_Raw):
     ties: int = 0
     waiver_position: int | None = None
     waiver_budget_used: int | None = None
+    fpts: int = 0  # whole points; the hundredths are sent apart
+    fpts_decimal: int = 0
+    division: int | None = None
 
 
 class _Roster(_Raw):
@@ -126,6 +136,17 @@ class _Matchup(_Raw):
 
 class _TxSettings(_Raw):
     waiver_bid: int | None = None
+
+
+class _BracketMatch(_Raw):
+    r: int
+    m: int
+    t1: int | None = None
+    t2: int | None = None
+    w: int | None = None
+    p: int | None = None
+    t1_from: dict[str, int] | None = None
+    t2_from: dict[str, int] | None = None
 
 
 class _Transaction(_Raw):
@@ -266,6 +287,8 @@ class SleeperAdapter:
                     ties=r.settings.ties,
                     waiver_position=r.settings.waiver_position,
                     waiver_budget_used=r.settings.waiver_budget_used,
+                    points_for=r.settings.fpts + r.settings.fpts_decimal / 100,
+                    division=r.settings.division,
                     roster=build_roster(
                         league.roster_slots, r.starters, r.players, r.reserve, r.taxi
                     ),
@@ -287,6 +310,44 @@ class SleeperAdapter:
             )
             for m in rows
         ]
+
+    async def fetch_schedule(self, league: LeagueData, weeks: Sequence[int]) -> list[ScheduledGame]:
+        """Pairings for `weeks`, one request each. A week not paired yet gives nothing."""
+        games: list[ScheduledGame] = []
+        for week in weeks:
+            data = await self._get(f"/league/{league.ref.external_id}/matchups/{week}") or []
+            rows: list[_Matchup] = _parse(list[_Matchup], data, "matchups")
+            if all(m.matchup_id is None for m in rows):
+                continue
+            pairs: dict[int, list[int]] = {}
+            for m in sorted(rows, key=lambda r: r.roster_id):
+                if m.matchup_id is None:
+                    games.append(ScheduledGame(week, str(m.roster_id), None))
+                else:
+                    pairs.setdefault(m.matchup_id, []).append(m.roster_id)
+            for ids in pairs.values():
+                away = str(ids[1]) if len(ids) > 1 else None
+                games.append(ScheduledGame(week, str(ids[0]), away))
+        return games
+
+    async def fetch_bracket(self, league_id: str) -> Bracket:
+        """Sleeper's winners bracket also holds placing games: those fed by a loser, and those
+        with a place other than first."""
+        data = await self._get(f"/league/{league_id}/winners_bracket") or []
+        rows: list[_BracketMatch] = _parse(list[_BracketMatch], data, "winners bracket")
+        aside: set[int] = set()
+        games: list[BracketGame] = []
+        for m in sorted(rows, key=lambda r: (r.r, r.m)):
+            feeds = [m.t1_from or {}, m.t2_from or {}]
+            if m.p not in (None, 1) or any("l" in f or f.get("w") in aside for f in feeds):
+                aside.add(m.m)
+            else:
+                named = [str(t) for t in (m.t1, m.t2) if t is not None]
+                if named:  # one name: a team with a bye, its opponent not decided yet
+                    opponent = named[1] if len(named) > 1 else None
+                    winner = None if m.w is None else str(m.w)
+                    games.append(BracketGame(m.r, named[0], opponent, winner))
+        return Bracket(tuple(games))
 
     async def fetch_transactions(self, league: LeagueData, week: int) -> list[TransactionData]:
         """Adds, drops, claims and trades processed in one week ("leg") of the league."""
@@ -379,7 +440,12 @@ def waiver_rules(st: _LeagueSettings) -> WaiverRules:
 
 
 def season_rules(st: _LeagueSettings) -> SeasonRules:
+    seed_type = st.playoff_seed_type or 0  # 0: fixed bracket, 1: reseeded each round
     return SeasonRules(
+        divisions=st.divisions if st.divisions and st.divisions > 1 else 0,
+        playoff_reseed=seed_type == 1,
+        median_game=bool(st.league_average_match),
+        unsupported=None if seed_type in (0, 1) else "playoff seeding",
         kind=_LEAGUE_KINDS.get(st.type if st.type is not None else 0, "redraft"),
         start_week=st.start_week or 1,
         playoff_week_start=st.playoff_week_start or None,
