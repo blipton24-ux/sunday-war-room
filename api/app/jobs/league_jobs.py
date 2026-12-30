@@ -139,6 +139,7 @@ async def final_results_step(
         league.results_read_at = now  # before asking: a failure waits its turn too
         await db.commit()
         bracket = await _bracket(ctx, db, league, external_id)
+        await db.refresh(league)  # a refused ESPN login rolls back and expires it
         last = last_fantasy_week(start, rules.playoff_teams, rules.playoff_round)
         scores = await read_league(
             ctx,

@@ -664,3 +664,24 @@ async def test_an_unsettled_final_is_not_asked_for_all_winter(
     await db.commit()
     await sync_again(db, ctx, league.id)
     assert route.call_count == asked_next_day
+
+
+async def test_the_scores_are_still_read_after_a_refused_login_on_the_bracket(
+    db: AsyncSession, ctx: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    season_over(ctx, {"w": 1})
+    real_bracket = league_jobs._bracket
+
+    async def refused_first(*args: Any) -> Any:
+        bracket = await real_bracket(*args)
+        # what one follower's dead cookies leave behind, though the next one's worked
+        await args[1].execute(select(1))
+        await args[1].rollback()
+        return bracket
+
+    monkeypatch.setattr(league_jobs, "_bracket", refused_first)
+    league, run_id = await connected(db)
+
+    await sync_league_job(ctx, run_id, league.id)
+
+    assert await champions(db) == [("1", 18)]
