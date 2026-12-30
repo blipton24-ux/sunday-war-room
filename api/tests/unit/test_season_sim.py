@@ -542,3 +542,57 @@ def test_a_later_listing_counts_once_the_two_weeks_are_over() -> None:
     league = rules(playoff_teams=4, playoff_round="two_week_rounds")
     found = real_results(Playoffs(tuple(EARLY)), league, [1, 2, 3, 4], 5, banked)
     assert found == {4: ("knocked", 1)}
+
+
+# --------------------------------------------------------------------------- M-53
+# 4 lost to 1, and the commissioner put him through to the final by hand
+PUT_THROUGH = [PlayoffGame(1, 1, 4, 1), PlayoffGame(1, 2, 3, 2), PlayoffGame(2, 4, 2, None)]
+
+
+def test_a_beaten_team_the_next_round_names_is_not_out() -> None:
+    found = real_results(Playoffs(tuple(PUT_THROUGH)), rules(playoff_teams=4), [1, 2, 3, 4], 4, {})
+    assert found == {3: ("knocked", 1)}
+
+    # no run of ours can have him in the final: the odds are refused, the results are not
+    with pytest.raises(SimulationRefused, match="bracket"):
+        playoffs(seeded([10] * 4), PUT_THROUGH, 4)
+
+
+def test_a_loss_on_points_is_ignored_for_a_team_named_again_two_week_rounds() -> None:
+    # 1 outscored 4, and the next round names them both
+    games = (
+        PlayoffGame(1, 1, 4, None),
+        PlayoffGame(1, 2, 3, None),
+        PlayoffGame(2, 1, None, None),
+        PlayoffGame(2, 4, None, None),
+    )
+    banked = {1: {3: 90.0, 4: 90.0}, 2: {3: 80.0, 4: 80.0}, 3: {3: 1.0, 4: 1.0}}
+    banked[4] = {3: 2.0, 4: 2.0}
+    league = rules(playoff_teams=4, playoff_round="two_week_rounds")
+    found = real_results(Playoffs(games), league, [1, 2, 3, 4], 5, banked)
+    assert found == {3: ("knocked", 1)}
+
+
+def test_a_beaten_team_named_alone_like_a_bye_is_not_out() -> None:
+    games = (PlayoffGame(1, 2, 3, 2), PlayoffGame(2, 3, None, None))
+    found = real_results(Playoffs(games), rules(playoff_teams=3), [1, 2, 3], 4, {})
+    assert 3 not in found
+
+
+@pytest.mark.parametrize("order", [1, -1])
+def test_a_team_put_through_can_still_win_the_title(order: int) -> None:
+    games = [*PUT_THROUGH[:2], PlayoffGame(2, 4, 2, 4)]
+    league = rules(playoff_teams=4)
+    found = real_results(Playoffs(tuple(games[::order])), league, [1, 2, 3, 4], 5, {})
+    assert (found[4], found[2], found[3]) == (("champion", None), ("knocked", 2), ("knocked", 1))
+
+
+def test_a_properly_beaten_team_is_still_out_and_the_winner_champion() -> None:
+    games = (PlayoffGame(1, 1, 4, 1), PlayoffGame(1, 2, 3, 2), PlayoffGame(2, 1, 2, 2))
+    found = real_results(Playoffs(games), rules(playoff_teams=4), [1, 2, 3, 4], 5, {})
+    assert found == {
+        1: ("knocked", 2),
+        2: ("champion", None),
+        3: ("knocked", 1),
+        4: ("knocked", 1),
+    }

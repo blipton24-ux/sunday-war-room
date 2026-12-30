@@ -15,6 +15,7 @@ from app.adapters.base import (
     BracketGame,
     LeagueAdapter,
     NotFoundOnPlatform,
+    SeasonRules,
 )
 from app.adapters.sleeper import (
     SleeperAdapter,
@@ -23,6 +24,7 @@ from app.adapters.sleeper import (
     season_rules,
     waiver_rules,
 )
+from app.model.season_sim import PlayoffGame, Playoffs, real_results
 from tests.sleeper_fixtures import LEAGUE_ID, ME, fx, mock_sleeper
 
 
@@ -335,3 +337,37 @@ async def test_the_bracket_is_the_title_path_only(
         BracketGame(2, "2", None, None),  # a bye team, its opponent still to be decided
     )
     assert bracket.seeds == {}
+
+
+async def test_a_beaten_team_in_the_third_place_game_is_still_out(
+    sleeper: tuple[SleeperAdapter, respx.MockRouter],
+) -> None:
+    adapter, router = sleeper
+    router.get(f"/league/{LEAGUE_ID}/winners_bracket").respond(
+        json=[
+            {"r": 1, "m": 1, "t1": 1, "t2": 4, "w": 1, "l": 4},
+            {"r": 1, "m": 2, "t1": 2, "t2": 3, "w": 2, "l": 3},
+            {"r": 2, "m": 3, "t1": 1, "t2": 2, "w": 2, "p": 1},
+            {"r": 2, "m": 4, "t1": 4, "t2": 3, "p": 3, "t1_from": {"l": 1}, "t2_from": {"l": 2}},
+        ]
+    )
+    bracket = await adapter.fetch_bracket(LEAGUE_ID)
+    games = tuple(
+        PlayoffGame(
+            g.round,
+            int(g.team_external_id),
+            int(g.opponent_external_id or 0) or None,
+            int(g.winner_external_id or 0) or None,
+        )
+        for g in bracket.games
+    )
+    rules = SeasonRules(playoff_week_start=15, playoff_teams=4)
+
+    found = real_results(Playoffs(games), rules, [1, 2, 3, 4], 17, {})
+
+    assert found == {
+        1: ("knocked", 2),
+        2: ("champion", None),
+        3: ("knocked", 1),
+        4: ("knocked", 1),
+    }

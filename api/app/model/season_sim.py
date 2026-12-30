@@ -357,7 +357,10 @@ def real_results(
                 winner = g.team if one > other else g.opponent
         if winner is None:
             continue
-        out[g.opponent if winner == g.team else g.team] = ("knocked", g.round)
+        loser = g.opponent if winner == g.team else g.team
+        # still named further on (a commissioner put him through by hand): he is playing
+        if not any(n.round > g.round and loser in (n.team, n.opponent) for n in playoffs.games):
+            out[loser] = ("knocked", g.round)
         if g.round == len(rounds):
             out[winner] = ("champion", None)
     return out
