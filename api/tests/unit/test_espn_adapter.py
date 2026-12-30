@@ -476,3 +476,27 @@ async def test_the_bracket_is_the_winners_games_with_seeds(http: EspnHttp) -> No
         BracketGame(2, "2", "3", None),
     )
     assert bracket.seeds == {"1": 2, "2": 1}
+
+
+async def test_the_bracket_reads_past_lineups_that_name_no_player_id(http: EspnHttp) -> None:
+    doc = fx.matchup_doc()
+    doc["teams"] = [{"id": 1, "playoffSeed": 1}, {"id": 2, "playoffSeed": 2}]
+    doc["settings"]["scheduleSettings"]["matchupPeriodCount"] = 8
+    doc["schedule"][0] |= {"playoffTierType": "WINNERS_BRACKET", "winner": "UNDECIDED"}
+    with respx.mock() as r:
+        r.get(url__regex=fx.BASE).mock(return_value=httpx.Response(200, json=fx.season_view(doc)))
+        bracket = await adapter(http).fetch_bracket("424242")
+
+    assert bracket.games == (BracketGame(1, "1", "2", None),)
+    assert bracket.seeds == {"1": 1, "2": 2}
+
+
+async def test_a_weeks_lineups_still_need_a_player_id(router: Any, http: EspnHttp) -> None:
+    a = adapter(http)
+    data = await league(a)
+    reply = httpx.Response(200, json=fx.season_view(fx.matchup_doc()))
+    router.routes.clear()
+    router.get(url__regex=fx.BASE).mock(return_value=reply)
+
+    with pytest.raises(AdapterSchemaError, match="playerId"):
+        await a.fetch_matchups(data, 9)

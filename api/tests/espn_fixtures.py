@@ -253,6 +253,18 @@ def matchup_doc(week: int = 9) -> dict[str, Any]:
     }
 
 
+def season_view(doc: dict[str, Any]) -> dict[str, Any]:
+    """A matchup reply as ESPN sends it when no scoring period is asked for (the schedule and
+    bracket reads): the current week's games still carry lineups, whose entries name no player
+    id outside `playerPoolEntry`."""
+    doc = deepcopy(doc)
+    for item in doc["schedule"]:
+        for side in (item["home"], item.get("away") or {}):
+            for entry in side.get("rosterForCurrentScoringPeriod", {}).get("entries", []):
+                entry.pop("playerId", None)
+    return doc
+
+
 def transactions_doc() -> dict[str, Any]:
     ms = 1_730_000_000_000
     return {
@@ -361,7 +373,8 @@ def mock_espn(
             ]
             return httpx.Response(200, json=doc)
         if "mMatchupScore" in views:
-            return httpx.Response(200, json=matchup_doc(int(week or 9)))
+            doc = matchup_doc(int(week or 9))
+            return httpx.Response(200, json=doc if week else season_view(doc))
         return httpx.Response(200, json=deepcopy(league_doc(league_id)))
 
     def fan(request: httpx.Request) -> httpx.Response:

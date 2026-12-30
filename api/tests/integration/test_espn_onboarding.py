@@ -22,7 +22,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.adapters.base import AuthRequired, CredentialsInvalid, NotFoundOnPlatform
 from app.adapters.espn import EspnCredentials, EspnHttp, adapter_factory
 from app.crypto import get_cipher
-from app.db.models import League, LeagueMembership, NflGame, PlatformAccount, SyncRun, Team, User
+from app.db.models import (
+    League,
+    LeagueMembership,
+    LeagueSchedule,
+    NflGame,
+    PlatformAccount,
+    SyncRun,
+    Team,
+    User,
+)
 from app.jobs.league_jobs import (
     connect_espn,
     probe_espn,
@@ -815,3 +824,14 @@ async def test_reconnecting_during_a_disconnect_does_not_leave_it_disconnected_w
 
     assert (await request).status_code == 202
     assert await statuses(db) == {user_id: "pending"}
+
+
+# --------------------------------------------------------------------------- what the odds read
+async def test_an_espn_sync_saves_the_leagues_schedule(
+    client: httpx.AsyncClient, db: AsyncSession, queue: FakeQueue, espn_ctx: dict[str, Any]
+) -> None:
+    await two_followers(client, db, queue, espn_ctx)
+
+    weeks = set(await db.scalars(select(LeagueSchedule.week)))
+
+    assert {9, 10, 11, 12, 13, 14} <= weeks

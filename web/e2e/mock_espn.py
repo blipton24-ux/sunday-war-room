@@ -56,7 +56,14 @@ def league(path: str, query: dict[str, list[str]], headers: object) -> tuple[int
         ]
         return 200, doc
     if "mMatchupScore" in views:
-        return 200, load("matchup")
+        doc = load("matchup")
+        if "scoringPeriodId" not in query:
+            # like ESPN: the current week's lineups name no player id in the season-wide reply
+            for item in doc["schedule"]:  # type: ignore[index]
+                for side in (item["home"], item.get("away") or {}):
+                    for entry in side.get("rosterForCurrentScoringPeriod", {}).get("entries", []):
+                        entry.pop("playerId", None)
+        return 200, doc
     return 200, load(f"league_{league_id}")
 
 
