@@ -303,12 +303,13 @@ BRACKET_MISFIT = "this league's playoff bracket isn't one we can follow yet"
 NO_RESULTS = "the playoff results aren't in yet"
 
 
-def _advanced(games: Sequence[PlayoffGame]) -> list[PlayoffGame]:
+def _advanced(games: Sequence[PlayoffGame], finished: int) -> list[PlayoffGame]:
     """The games with winners filled in where a later round says who went through: the platform
-    can name a team there without ever marking the tie that sent him."""
+    can name a team there without ever marking the tie that sent him. Only for the first
+    `finished` rounds: a platform may list later rounds while a game is still on."""
     out = []
     for g in games:
-        if g.winner is None and g.opponent is not None:
+        if g.winner is None and g.opponent is not None and g.round <= finished:
             later = {t for n in games if n.round > g.round for t in (n.team, n.opponent)}
             through = [t for t in (g.team, g.opponent) if t in later]
             if len(through) == 1:
@@ -341,7 +342,8 @@ def real_results(
     in_it = seeded | named  # a game he is in outranks a seed that says he missed
     if playoffs.seeds or playoffs.games:
         out = {t: ("missed", None) for t in teams if t not in in_it}
-    for g in _advanced(playoffs.games):
+    finished = sum(weeks[-1] < current_week for weeks in rounds)
+    for g in _advanced(playoffs.games, finished):
         if g.opponent is None or not 1 <= g.round <= len(rounds):
             continue
         winner = g.winner
@@ -520,7 +522,8 @@ def simulate_season(
     results: dict[int, tuple[str, int | None]] = {}
     if under_way and playoffs is not None:
         have = banked or {}
-        for g in _advanced(playoffs.games):
+        finished = sum(round_weeks[-1] < current_week for round_weeks in playoff_rounds)
+        for g in _advanced(playoffs.games, finished):
             if not 1 <= g.round <= len(real):
                 continue
             named = [t for t in (g.team, g.opponent) if t is not None]

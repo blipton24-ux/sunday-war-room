@@ -511,3 +511,34 @@ def test_an_unmarked_tie_is_never_decided_by_us(games: list[PlayoffGame], week: 
     banked = {t: {3: 50.0, 4: 50.0} for t in (1, 2, 3, 4)}
     with pytest.raises(SimulationRefused, match="results"):
         playoffs(seeded([10] * 4), games, week, banked=banked)
+
+
+# --------------------------------------------------------------------------- M-52
+# the platform can list a later round before the earlier one is over
+EARLY = [PlayoffGame(1, 1, 4, None), PlayoffGame(1, 2, 3, None), PlayoffGame(2, 1, None, None)]
+
+
+@pytest.mark.parametrize(
+    ("length", "week"),
+    [("one_week", 3), ("two_week_rounds", 4)],  # the second: one of its two weeks still to play
+)
+def test_a_later_listing_beats_no_one_while_the_round_is_on(length: str, week: int) -> None:
+    banked = {t: {3: 50.0 + t} for t in (1, 2, 3, 4)} if week > 3 else {}
+    league = rules(playoff_teams=4, playoff_round=length)
+    assert real_results(Playoffs(tuple(EARLY)), league, [1, 2, 3, 4], week, banked) == {}
+
+    odds = playoffs(seeded([10, 10, 10, 30]), EARLY, week, rules=league, banked=banked)
+    assert (odds[4].result, odds[4].title > 0) == (None, True)
+
+
+def test_a_bye_team_listed_early_in_the_next_round_beats_no_one() -> None:
+    games = (PlayoffGame(1, 1, None, None), PlayoffGame(1, 2, 3, None), PlayoffGame(2, 1, 2, None))
+    league = rules(playoff_teams=3)
+    assert real_results(Playoffs(games), league, [1, 2, 3], 3, {}) == {}
+
+
+def test_a_later_listing_counts_once_the_two_weeks_are_over() -> None:
+    banked = {t: {3: 50.0, 4: 50.0} for t in (1, 2, 3, 4)}  # level: only the listing tells
+    league = rules(playoff_teams=4, playoff_round="two_week_rounds")
+    found = real_results(Playoffs(tuple(EARLY)), league, [1, 2, 3, 4], 5, banked)
+    assert found == {4: ("knocked", 1)}
