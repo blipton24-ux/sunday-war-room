@@ -6,6 +6,8 @@ status: accepted
 ---
 # ADR-047: Waivers
 
+> Amended 2026-12-28 by [ADR-171](ADR-171-P5-Moves-Ranked-By-Playoff-Then-Title-Odds.md): moves are to be ranked by playoff odds, then title odds (not built).
+
 ## Options considered
 | Horizon | Good for | Weakness |
 |---|---|---|

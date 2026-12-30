@@ -33,4 +33,7 @@ What No Huddle is and how it's put together. Read these before building.
 - [Accuracy](Accuracy-Screen.md): the lineup-call record, then how close the projections were, as four posters (merged 2026-12-22)
 - [Settings](Settings-Screen.md): leagues first, one row each with a panel, then connections, appearance and account (merged 2026-12-24)
 
+## One spec per feature (P5)
+- [Playoff Odds](Playoff-Odds.md): the season simulation behind playoff and title odds, and how its accuracy is proved
+
 Up: [Home](../README.md)

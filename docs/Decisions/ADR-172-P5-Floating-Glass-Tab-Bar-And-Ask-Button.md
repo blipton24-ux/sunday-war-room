@@ -27,7 +27,7 @@ Option A, chosen by the owner on 2026-12-28.
 - **Solid fallback** when blur is not supported, or the user asks for reduced transparency or more contrast.
 - **Rollout:** the bar ships first with today's four buttons (Home, Lineup, Matchup, More). Strategy and Ask appear when they work.
 
-2026-12-28: built, reviewed and tested 2026-12-28, both small fixes done and retested; merged 2026-12-28 (PR #17); not deployed anywhere, and not yet in the local live app; no real iPhone yet, so V-81 to V-86 stay open.
+2026-12-28: built, reviewed and tested 2026-12-28, both small fixes done and retested; merged 2026-12-28 (PR #17); in the local live app 2026-12-29 (with PR #18); not deployed publicly; no real iPhone yet, so V-81 to V-86 stay open.
 
 ## Why
 - Ask stays one tap from any screen without reading as a tab.

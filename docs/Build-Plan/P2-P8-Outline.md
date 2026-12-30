@@ -12,7 +12,7 @@ Each phase gets its own detailed plan, owner decisions and build after the previ
 |---|---|
 | P2, P3, P4 | Built and merged |
 | P6 | Closed; everything built is merged |
-| **P5** | **Next**: planned, no code yet |
+| **P5** | **Next**: the floating glass tab bar merged (PR #17); playoff odds built |
 | P7, then P8 | Not started, in that order |
 
 ## P2 — Waivers, trades, live game day (done)

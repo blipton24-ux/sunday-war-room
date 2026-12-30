@@ -8,6 +8,10 @@ status: accepted
 
 > Amended 2026-12-28 by [ADR-168](ADR-168-P5-Strategy-Phase-And-P6-Closed.md): the playoff simulation is P5 part 1, Playoff odds.
 
+> Amended 2026-12-28 by [ADR-178](ADR-178-P5-Home-Shows-Playoff-Odds-Moves-Turn-To-Title-Odds.md): the third gauge shows playoff odds in the regular season and title odds once the playoffs start.
+
+> Amended 2026-12-29 by [ADR-179](ADR-179-P5-Home-Shows-The-Odds-In-The-Third-Dial.md): the third gauge shows the odds with the record beneath, labelled Playoff odds, then Title odds (built 2026-12-29).
+
 ## Context
 The owner liked the three rings at the top of the WHOOP app (sleep, recovery, strain): one glance tells you how you stand. The owner asked for something similar on Home, for how good the team is and its playoff chances.
 
