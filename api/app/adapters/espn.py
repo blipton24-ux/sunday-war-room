@@ -294,12 +294,18 @@ class _MatchupDoc(_Raw):
     schedule: list[_ScheduleItem] = Field(default_factory=list)
 
 
-class _BracketItem(_Raw):
+# The schedule and bracket reads want only who plays whom. Their replies hold lineups for the
+# current week too, shaped unlike a week's own reply (no `playerId`), so no roster is read here.
+class _TeamRef(_Raw):
+    teamId: int
+
+
+class _Pairing(_Raw):
     matchupPeriodId: int
     playoffTierType: str | None = None
     winner: str | None = None
-    home: _Side
-    away: _Side | None = None
+    home: _TeamRef
+    away: _TeamRef | None = None  # a bye has no opponent
 
 
 class _SeededTeam(_Raw):
@@ -311,10 +317,13 @@ class _BracketSettings(_Raw):
     scheduleSettings: _Schedule
 
 
-class _BracketDoc(_Raw):
+class _ScheduleDoc(_Raw):
     settings: _BracketSettings
+    schedule: list[_Pairing] = Field(default_factory=list)
+
+
+class _BracketDoc(_ScheduleDoc):
     teams: list[_SeededTeam] = Field(default_factory=list)
-    schedule: list[_BracketItem] = Field(default_factory=list)
 
 
 class _TxItem(_Raw):
@@ -585,6 +594,8 @@ class EspnAdapter:
             what=f"matchups week {week}",
         )
         doc: _MatchupDoc = _parse(_MatchupDoc, data, "matchups")
+        if season_over(doc.settings.scheduleSettings, week):
+            return []
         period = matchup_period_for(doc.settings.scheduleSettings, week, doc.status)
         rows: list[MatchupData] = []
         for item in doc.schedule:
@@ -621,7 +632,7 @@ class EspnAdapter:
             self._credentials,
             what="schedule",
         )
-        doc: _MatchupDoc = _parse(_MatchupDoc, data, "schedule")
+        doc: _ScheduleDoc = _parse(_ScheduleDoc, data, "schedule")
         periods = doc.settings.scheduleSettings.matchupPeriods
         games = [
             ScheduledGame(week, str(item.home.teamId), str(item.away.teamId) if item.away else None)
@@ -807,6 +818,12 @@ _TIEBREAKERS: dict[str, Tiebreaker] = {
     "TOTAL_POINTS_SCORED": "points_for",
     "H2H_RECORD": "head_to_head",
 }
+
+
+def season_over(sched: _Schedule, week: int) -> bool:
+    """True past the league's last matchup period, such as NFL week 18."""
+    weeks = [w for period in sched.matchupPeriods.values() for w in period]
+    return bool(weeks) and week > max(weeks)
 
 
 def matchup_period_for(sched: _Schedule, week: int, status: _Status) -> int:
